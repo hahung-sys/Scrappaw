@@ -681,9 +681,11 @@ namespace Scrappaw.Gameplay
             {
                 bool hasCrowbar = equippedMelee != null && equippedMelee.isCrowbarUtility;
                 bool hasKey = !string.IsNullOrEmpty(_nearbyCrate.requiredKeyId) && InventorySystem.Instance != null && InventorySystem.Instance.HasKeyFor(_nearbyCrate.requiredKeyId);
-                currentInteractPrompt = (_nearbyCrate.isLocked && !hasCrowbar && !hasKey)
+                currentInteractPrompt = (_nearbyCrate.NeedsUnlock && !hasCrowbar && !hasKey)
                     ? "[Cần Xà Beng / Rìu Cứu Hỏa hoặc Chìa khóa]"
-                    : $"[E] Mở {_nearbyCrate.crateName}";
+                    : (_nearbyCrate.RemainingCount > 0
+                        ? $"[E] Lấy nốt {_nearbyCrate.RemainingCount} món trong {_nearbyCrate.crateName}"
+                        : $"[E] Mở {_nearbyCrate.crateName}");
                 if (kb.eKey.wasPressedThisFrame)
                     _nearbyCrate.OpenCrate(this);
             }

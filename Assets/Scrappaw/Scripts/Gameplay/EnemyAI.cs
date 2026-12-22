@@ -598,6 +598,7 @@ namespace Scrappaw.Gameplay
             dropGo.transform.position = new Vector3(transform.position.x, 0.35f, transform.position.z);
             var box = dropGo.AddComponent<BoxCollider>();
             box.size = new Vector3(0.9f, 0.7f, 0.9f);
+            box.isTrigger = true; // lootable, but never blocks doorways for the player or AI
             var crate = dropGo.AddComponent<LootCrate>();
             crate.crateName = "Túi của " + displayName;
             crate.lootPool = archetype == EnemyArchetype.BossScar ? "vip" : (IsRobotic ? "tech" : "general");

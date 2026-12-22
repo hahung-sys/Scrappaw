@@ -658,8 +658,15 @@ namespace Scrappaw.UI
                 GUILayout.EndHorizontal();
             }
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Cất hết vào Kho (giữ ô 🔒)", _btnStyle, GUILayout.Height(28))) inv.DepositAllUnlockedToStash();
-            if (GUILayout.Button("Bán hết Đồ Giá Trị lấy Xu", _btnStyle, GUILayout.Height(28))) inv.SellValuables();
+            if (gm.InBunker)
+            {
+                if (GUILayout.Button("Cất hết vào Kho (giữ ô 🔒)", _btnStyle, GUILayout.Height(28))) inv.DepositAllUnlockedToStash();
+                if (GUILayout.Button("Bán hết Đồ Giá Trị lấy Xu", _btnStyle, GUILayout.Height(28))) inv.SellValuables();
+            }
+            else
+            {
+                GUILayout.Label("Cất kho & bán đồ: chỉ dùng được trong Căn cứ.", _smallStyle);
+            }
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(275), GUILayout.Height(485));
@@ -682,7 +689,7 @@ namespace Scrappaw.UI
             }
             else
             {
-                if (GUILayout.Button("Về Căn cứ An Toàn (Bunker)", _btnStyle, GUILayout.Height(32))) gm.EnterBunkerHub();
+                GUILayout.Label($"Đang trong trận — về Căn cứ bằng cách rút lui: {gm.OpenExtractSummary()} (xem Bản đồ [M])", _smallStyle);
             }
             GUILayout.EndVertical();
 

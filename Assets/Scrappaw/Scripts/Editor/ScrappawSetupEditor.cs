@@ -47,8 +47,14 @@ namespace Scrappaw.Editor
             navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             navSurface.BuildNavMesh();
 
+            // Keep the baked data in its own asset: embedding it forces the whole scene file to binary.
+            const string navPath = "Assets/Scrappaw/Scenes/HemChoCu_NavMesh.asset";
+            AssetDatabase.DeleteAsset(navPath);
+            AssetDatabase.CreateAsset(navSurface.navMeshData, navPath);
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, path);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[SCRAPPAW] Built Upgraded 180x180m Map 1 + Baked NavMesh at " + path + " — Press PLAY!");
         }
@@ -94,7 +100,11 @@ namespace Scrappaw.Editor
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath) != null)
                 AssetDatabase.DeleteAsset(profilePath);
             AssetDatabase.CreateAsset(profile, profilePath);
-            vol.profile = profile;
+            // Overrides are separate objects: without this they are saved as null references.
+            foreach (var component in profile.components)
+                AssetDatabase.AddObjectToAsset(component, profile);
+            AssetDatabase.SaveAssets();
+            vol.sharedProfile = profile; // 'profile' is a runtime-only instance and is not serialized
         }
 
         private static GameObject BuildExpandedDistrictGeometry()
@@ -834,6 +844,8 @@ namespace Scrappaw.Editor
             l.intensity = 4f;
             l.color = Palette.DangerCoral;
 
+            AddBoxObstacle(root, new Vector3(0f, 0.85f, 0f), new Vector3(2.3f, 1.7f, 1.5f));
+
             var gen = root.AddComponent<PowerGenerator>();
             gen.generatorName = "Máy Phát Điện Trạm Biến Áp";
             gen.linkedExtractId = "E4";
@@ -848,6 +860,8 @@ namespace Scrappaw.Editor
                 Palette.MakeToyMaterial(color, 0.32f, (locked || longWeaponCase) ? 0.35f : 0.06f));
             MakeBox("LidRim", go.transform, pos + new Vector3(0f, size.y + 0.03f, 0f), new Vector3(size.x * 0.92f, 0.08f, size.z * 0.92f),
                 Palette.MakeToyMaterial(locked ? Palette.DangerCoral : Palette.WallTrim, 0.3f, 0.2f));
+
+            AddBoxObstacle(go, Vector3.zero, Vector3.one);
 
             var c = go.AddComponent<LootCrate>();
             c.crateName = name;
@@ -917,6 +931,16 @@ namespace Scrappaw.Editor
             ez.requiresCrowbar = needsCrowbar;
             ez.requiresPower = needsPower;
             ez.alwaysOpen = alwaysOpen;
+        }
+
+        /// <summary>Solid props outside the baked map root must carve the NavMesh or AI walks into them.</summary>
+        private static void AddBoxObstacle(GameObject go, Vector3 localCenter, Vector3 localSize)
+        {
+            var obs = go.AddComponent<NavMeshObstacle>();
+            obs.shape = NavMeshObstacleShape.Box;
+            obs.center = localCenter;
+            obs.size = localSize;
+            obs.carving = true;
         }
 
         private static GameObject MakeBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)

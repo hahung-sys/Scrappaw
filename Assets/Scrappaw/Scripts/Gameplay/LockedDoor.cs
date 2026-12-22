@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using Scrappaw.Core;
+using Scrappaw.Data;
+using Scrappaw.Inventory;
+
+namespace Scrappaw.Gameplay
+{
+    // -----------------------------------------------------------------------------------------
+    // LOCKED DOOR — opened by key (registered or carried) or pried with a Crowbar / Fire Axe (loud!)
+    // -----------------------------------------------------------------------------------------
+    public class LockedDoor : MapInteractable
+    {
+        public string doorName = "Cửa Phòng Két VIP";
+        public string requiredKeyId = "backroom_vip";
+        public bool allowCrowbarBreach = true;
+        public float breachTime = 4.5f;
+        public float slideDistance = 3.8f;
+        public string questIdOnOpen = "q10_vault";
+        public bool IsOpen { get; private set; }
+
+        private Transform _panel;
+        private Vector3 _closedLocal;
+        private NavMeshObstacle _obstacle;
+        private float _openT;
+
+        private void Awake()
+        {
+            _panel = transform.Find("Panel");
+            if (_panel == null && transform.childCount > 0) _panel = transform.GetChild(0);
+            if (_panel != null) _closedLocal = _panel.localPosition;
+            _obstacle = GetComponent<NavMeshObstacle>();
+        }
+
+        private bool HasKey() => InventorySystem.Instance != null && InventorySystem.Instance.HasKeyFor(requiredKeyId);
+
+        public override string GetPrompt(PlayerController p)
+        {
+            if (IsOpen) return "";
+            if (HasKey()) return $"[Giữ E] Mở {doorName} bằng chìa";
+            if (allowCrowbarBreach && HasCrowbar(p)) return $"[Giữ E] Cạy {doorName} (RẤT ỒN!)";
+            return $"[Khóa] {doorName} — cần Chìa Khóa Phòng Két hoặc Xà Beng / Rìu";
+        }
+
+        public override bool CanInteract(PlayerController p) => !IsOpen && (HasKey() || (allowCrowbarBreach && HasCrowbar(p)));
+
+        public override float GetHoldDuration(PlayerController p) => HasKey() ? 0.6f : breachTime;
+
+        public override void OnHoldStart(PlayerController p)
+        {
+            if (!HasKey())
+            {
+                AudioSynth.Play("clang", 0.6f);
+                NoiseSystem.Emit(transform.position, 14f, p.gameObject, true);
+            }
+        }
+
+        public override void Interact(PlayerController p)
+        {
+            if (IsOpen) return;
+            bool usedKey = HasKey();
+            IsOpen = true;
+            if (_obstacle != null) _obstacle.enabled = false;
+            AudioSynth.Play("door", 0.8f);
+            if (!usedKey)
+            {
+                AudioSynth.Play("clang", 0.8f);
+                NoiseSystem.Emit(transform.position, 24f, p.gameObject, true);
+                TopDownCameraRig.Shake(0.15f, 0.12f);
+            }
+            GameManager.Instance?.PushToast(usedKey ? $"Đã mở khóa {doorName}!" : $"Đã cạy tung {doorName}! Tiếng ồn vang khắp kho…");
+            if (!string.IsNullOrEmpty(questIdOnOpen)) InventorySystem.Instance?.AddQuestProgress(questIdOnOpen, 1);
+        }
+
+        public override void ResetForRaid()
+        {
+            IsOpen = false;
+            _openT = 0f;
+            if (_obstacle != null) _obstacle.enabled = true;
+            if (_panel != null) _panel.localPosition = _closedLocal;
+        }
+
+        private void Update()
+        {
+            if (_panel == null) return;
+            float target = IsOpen ? 1f : 0f;
+            if (Mathf.Approximately(_openT, target)) return;
+            _openT = Mathf.MoveTowards(_openT, target, Time.deltaTime * 1.6f);
+            float e = 1f - Mathf.Pow(1f - _openT, 3f);
+            _panel.localPosition = _closedLocal + Vector3.right * (slideDistance * e);
+        }
+    }
+}

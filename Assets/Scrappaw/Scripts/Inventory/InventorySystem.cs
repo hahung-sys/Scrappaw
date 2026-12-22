@@ -311,7 +311,8 @@ namespace Scrappaw.Inventory
                 GameManager.Instance?.PushToast("Cần 1 Vải bạt hoặc 1 Cuộn băng keo trong Kho/Ba lô!");
                 return;
             }
-            TryAddItem(ItemCatalog.Get("medkit"), 1);
+            if (!TryAddItem(ItemCatalog.Get("medkit"), 1))
+                AddToStashMerged(new ItemStack(ItemCatalog.Get("medkit"), 1));
             AudioSynth.Play("heal", 0.7f);
             GameManager.Instance?.PushToast("Đã chế tạo +1 Túi Sơ Cứu IFAK tại Bàn Chế Tạo!");
         }
