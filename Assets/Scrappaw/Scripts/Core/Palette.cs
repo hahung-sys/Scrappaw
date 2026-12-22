@@ -67,6 +67,21 @@ namespace Scrappaw.Core
         public static readonly Color NpcWolfGray    = Hex("#6C7684");
         public static readonly Color NpcButter      = Hex("#EBCB7A");
 
+        // Streets at dusk after the rain
+        public static readonly Color DuskSun        = Hex("#FFD3A6");
+        public static readonly Color DuskSky        = Hex("#8296CC");
+        public static readonly Color DuskHorizon    = Hex("#8B86A2");
+        public static readonly Color DuskGround     = Hex("#57555F");
+        public static readonly Color DuskFog        = Hex("#544F62");
+        public static readonly Color DuskZenith     = Hex("#3C4A74");
+        public static readonly Color DuskGlow       = Hex("#F0A070");
+
+        // Street facades
+        public static readonly Color HouseOchre     = Hex("#D6BC8A");
+        public static readonly Color HouseMint      = Hex("#9DBBA6");
+        public static readonly Color HouseRose      = Hex("#C09A8C");
+        public static readonly Color HouseSea       = Hex("#6F93A6");
+
         // Gameplay Signifiers
         public static readonly Color ExtractGreen   = Hex("#2ECC71");
         public static readonly Color DangerCoral    = Hex("#E74C3C");
@@ -81,12 +96,19 @@ namespace Scrappaw.Core
         public static readonly Color RarityEpic     = Hex("#B97CFF");
         public static readonly Color RarityLegend   = Hex("#F5B041");
 
-        // UI Surfaces
-        public static readonly Color UiPanelDark    = new Color(0.11f, 0.12f, 0.15f, 0.90f);
-        public static readonly Color UiPanelCard    = new Color(0.17f, 0.18f, 0.22f, 0.95f);
-        public static readonly Color UiTextLight    = Hex("#F4EFE6");
-        public static readonly Color UiTextMuted    = Hex("#AEB4C0");
+        // UI Surfaces: warm plum charcoal with stitched amber trim
+        public static readonly Color UiPanelDark    = new Color(0.125f, 0.110f, 0.145f, 0.95f);
+        public static readonly Color UiPanelCard    = new Color(0.180f, 0.160f, 0.200f, 0.96f);
+        public static readonly Color UiSlot         = Hex("#3D3745");
+        public static readonly Color UiSlotEmpty    = new Color(0.10f, 0.09f, 0.12f, 0.70f);
+        public static readonly Color UiLine         = Hex("#5E5265");
+        public static readonly Color UiInk          = Hex("#17131A");
+        public static readonly Color UiTextLight    = Hex("#F7F0E4");
+        public static readonly Color UiTextMuted    = Hex("#B9B0BE");
         public static readonly Color UiAccent       = Hex("#F5B041");
+        public static readonly Color UiPrimary      = Hex("#D9743F");
+        public static readonly Color UiGood         = Hex("#5FD68B");
+        public static readonly Color UiBad          = Hex("#FF7A66");
 
         public static Color Hex(string hex)
         {

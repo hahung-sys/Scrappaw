@@ -33,6 +33,7 @@ namespace Scrappaw.Core
         public Vector3 raidSpawn = new Vector3(0f, 1f, -54f);
 
         public string ToastMessage { get; private set; } = "";
+        public string[] ToastIcons { get; private set; } = System.Array.Empty<string>();
         private float _toastTimer;
 
         /// <summary>0 = clear, 1 = black. Covers the jump from the manhole to the bunker.</summary>
@@ -149,7 +150,8 @@ namespace Scrappaw.Core
                 }
             }
 
-            if (phase == GamePhase.Playing && !InBunker && !InventoryOpen)
+            // The streets do not wait while the bag is open, so neither does the clock
+            if (phase == GamePhase.Playing && !InBunker)
             {
                 raidTimeRemaining -= Time.deltaTime;
                 if (raidTimeRemaining <= 0f)
@@ -222,9 +224,11 @@ namespace Scrappaw.Core
             ActiveExtractRemaining = 0f;
         }
 
-        public void PushToast(string message)
+        /// <param name="iconIds">Items the message is about; the HUD draws their pictures after the text.</param>
+        public void PushToast(string message, params string[] iconIds)
         {
             ToastMessage = message;
+            ToastIcons = iconIds;
             _toastTimer = 3.4f;
         }
 
@@ -387,6 +391,7 @@ namespace Scrappaw.Core
             cc.enabled = false;
             p.transform.position = position;
             cc.enabled = true;
+            p.CancelReload();
 
             if (TopDownCameraRig.Instance != null) TopDownCameraRig.Instance.SnapTo(position);
             var turtle = FindFirstObjectByType<TurtleCompanion>();
@@ -403,6 +408,7 @@ namespace Scrappaw.Core
             raidTimeRemaining = 960f;
             ClearExtractStatus();
             InventorySystem.Instance?.ClearRaidFinds();
+            LootFeed.Clear();
 
             BeginRaidState(firstRaid: false);
 
@@ -418,6 +424,13 @@ namespace Scrappaw.Core
                 p.secondaryAmmo = p.EffectiveMagSize(p.secondaryGun, p.secondaryMods);
             }
             SaveSystem.Save();
+            if (p != null && (p.ReserveAmmo(p.primaryGun) == 0 || p.ReserveAmmo(p.secondaryGun) == 0))
+            {
+                string a = p.primaryGun.AmmoId, b = p.secondaryGun.AmmoId;
+                bool noA = p.ReserveAmmo(p.primaryGun) == 0, noB = b != a && p.ReserveAmmo(p.secondaryGun) == 0;
+                PushToast("Chỉ có đạn trong băng! Không mang đạn dự trữ loại:", noA && noB ? new[] { a, b } : new[] { noA ? a : b });
+                return;
+            }
             PushToast($"Xuất kích Khu Chợ Cũ! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
         }
 
@@ -442,6 +455,8 @@ namespace Scrappaw.Core
                 gp.ResetPickup(randomize: !firstRaid);
             foreach (var it in FindObjectsByType<MapInteractable>(FindObjectsSortMode.None))
                 it.ResetForRaid();
+            foreach (var barrel in FindObjectsByType<GasBarrel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                barrel.ResetForRaid();
 
             RandomizeExtracts();
             AirdropDirector.Instance?.ScheduleForNewRaid();

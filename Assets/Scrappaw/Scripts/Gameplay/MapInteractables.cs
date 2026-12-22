@@ -33,12 +33,14 @@ namespace Scrappaw.Gameplay
     {
         /// <summary>Empty string = nothing to show / not interactable at all.</summary>
         public abstract string GetPrompt(PlayerController p);
+        /// <summary>Item ids drawn as icons next to the prompt: what is needed or will be used.</summary>
+        public virtual string[] GetPromptIcons(PlayerController p) => null;
         public abstract bool CanInteract(PlayerController p);
         public virtual float GetHoldDuration(PlayerController p) => 0f;
         public virtual void OnHoldStart(PlayerController p) { }
         public abstract void Interact(PlayerController p);
         public virtual void ResetForRaid() { }
 
-        protected static bool HasCrowbar(PlayerController p) => p != null && p.equippedMelee != null && p.equippedMelee.isCrowbarUtility;
+        protected static bool CanBreachSteel(PlayerController p) => p != null && p.equippedMelee != null && p.equippedMelee.breachesSteel;
     }
 }

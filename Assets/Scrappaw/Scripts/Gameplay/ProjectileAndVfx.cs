@@ -20,6 +20,7 @@ namespace Scrappaw.Gameplay
         {
             public Vector3 worldPos;
             public string text;
+            public string iconId; // item picture shown in front of the text
             public Color color;
             public float life;
             public float maxLife;
@@ -27,13 +28,14 @@ namespace Scrappaw.Gameplay
 
         public static readonly List<Entry> Entries = new List<Entry>();
 
-        public static void Spawn(Vector3 pos, string text, Color color, float duration = 0.75f)
+        public static void Spawn(Vector3 pos, string text, Color color, float duration = 0.75f, string iconId = null)
         {
             if (Entries.Count > 36) Entries.RemoveAt(0);
             Entries.Add(new Entry
             {
                 worldPos = pos + new Vector3(Random.Range(-0.35f, 0.35f), 1.6f, Random.Range(-0.2f, 0.2f)),
                 text = text,
+                iconId = iconId,
                 color = color,
                 life = duration,
                 maxLife = duration
@@ -267,9 +269,9 @@ namespace Scrappaw.Gameplay
             Vector3 step = _velocity * dt;
             float dist = step.magnitude;
 
-            if (Physics.Raycast(transform.position, _velocity.normalized, out RaycastHit hit, dist + 0.1f))
+            if (Physics.Raycast(transform.position, _velocity.normalized, out RaycastHit hit, dist + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (hit.collider.gameObject != _owner && !hit.collider.isTrigger)
+                if (hit.collider.gameObject != _owner)
                 {
                     var dmg = hit.collider.GetComponentInParent<IDamageable>();
                     if (dmg != null && dmg.IsAlive)
@@ -349,9 +351,9 @@ namespace Scrappaw.Gameplay
                 _velocity.x *= 0.62f;
                 _velocity.z *= 0.62f;
             }
-            if (Physics.Raycast(transform.position, new Vector3(_velocity.x, 0f, _velocity.z).normalized, out RaycastHit hit, 0.45f))
+            if (Physics.Raycast(transform.position, new Vector3(_velocity.x, 0f, _velocity.z).normalized, out RaycastHit hit, 0.45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (!hit.collider.isTrigger && hit.collider.gameObject != _owner)
+                if (hit.collider.gameObject != _owner)
                 {
                     Vector3 flat = Vector3.Reflect(new Vector3(_velocity.x, 0f, _velocity.z), hit.normal) * 0.55f;
                     _velocity.x = flat.x;

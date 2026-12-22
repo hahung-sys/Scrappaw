@@ -36,7 +36,8 @@ namespace Scrappaw.Editor
             BuildPlayerAndTurtle();
             BuildLootPickupsInteractablesAndExtracts();
             BuildEnemies();
-            BuildLanterns(mapRoot.transform); // last: poles look for free ground between everything else
+            BuildLanterns(mapRoot.transform); // after the rest: poles look for free ground between everything else
+            Object.FindFirstObjectByType<BunkerAmbience>().streets = DistrictBuilder.Build(mapRoot.transform);
 
             System.IO.Directory.CreateDirectory("Assets/Scrappaw/Scenes");
             string path = "Assets/Scrappaw/Scenes/HemChoCu.unity";
@@ -65,21 +66,25 @@ namespace Scrappaw.Editor
             var sunGo = new GameObject("Sun_DuskKey");
             var sun = sunGo.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Palette.SunWarm;
-            sun.intensity = 1.25f;
+            sun.color = Palette.DuskSun;
+            sun.intensity = 1.9f;
+            sun.shadowStrength = 0.82f;
             sun.shadows = LightShadows.Soft;
             sunGo.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Palette.AmbientSky;
-            RenderSettings.ambientEquatorColor = Palette.AmbientMid;
-            RenderSettings.ambientGroundColor = Palette.AmbientGround;
+            RenderSettings.ambientSkyColor = Palette.DuskSky;
+            RenderSettings.ambientEquatorColor = Palette.DuskHorizon;
+            RenderSettings.ambientGroundColor = Palette.DuskGround;
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Palette.FogDusk;
+            RenderSettings.fogColor = Palette.DuskFog;
             RenderSettings.fogStartDistance = 40f;
             RenderSettings.fogEndDistance = 138f;
+
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = BuildDuskReflection();
 
             var volGo = new GameObject("GlobalVolume_Dusk");
             var vol = volGo.AddComponent<Volume>();
@@ -107,6 +112,52 @@ namespace Scrappaw.Editor
             AssetDatabase.SaveAssets();
             vol.sharedProfile = profile; // 'profile' is a runtime-only instance and is not serialized
             return sun;
+        }
+
+        /// <summary>Evening sky for reflections in puddles, glass and car paint. The sky itself is never on screen.</summary>
+        private static Cubemap BuildDuskReflection()
+        {
+            const int size = 64;
+            var cube = new Cubemap(size, TextureFormat.RGBAHalf, true);
+            Vector3 toSun = Quaternion.Euler(42f, -35f, 0f) * Vector3.back;
+            for (int f = 0; f < 6; f++)
+            {
+                var face = (CubemapFace)f;
+                var px = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = (x + 0.5f) / size * 2f - 1f, v = 1f - (y + 0.5f) / size * 2f;
+                        Vector3 d;
+                        switch (face)
+                        {
+                            case CubemapFace.PositiveX: d = new Vector3(1f, v, -u); break;
+                            case CubemapFace.NegativeX: d = new Vector3(-1f, v, u); break;
+                            case CubemapFace.PositiveY: d = new Vector3(u, 1f, -v); break;
+                            case CubemapFace.NegativeY: d = new Vector3(u, -1f, v); break;
+                            case CubemapFace.PositiveZ: d = new Vector3(u, v, 1f); break;
+                            default: d = new Vector3(-u, v, -1f); break;
+                        }
+                        d.Normalize();
+                        Color c = d.y < 0f
+                            ? Color.Lerp(Palette.DuskHorizon.linear * 0.35f, Palette.DuskGround.linear * 0.3f, -d.y * 4f)
+                            : Color.Lerp(Palette.DuskGlow.linear * 1.1f, Palette.DuskZenith.linear * 2.2f, Mathf.Pow(d.y, 0.55f));
+                        float cloud = Mathf.PerlinNoise(d.x * 3.1f + 5f, d.z * 6.3f + 9f) * 0.7f + Mathf.PerlinNoise(d.x * 9f + 2f, d.z * 15f + 4f) * 0.3f;
+                        if (d.y > 0f) c = Color.Lerp(c, Palette.DuskGlow.linear * 1.5f, Mathf.Clamp01((cloud - 0.45f) * 3.2f) * 0.75f);
+                        float glow = Mathf.Pow(Mathf.Clamp01(Vector3.Dot(d, toSun)), 14f);
+                        c += Palette.DuskSun.linear * glow * 1.6f;
+                        c.a = 1f;
+                        px[y * size + x] = c;
+                    }
+                cube.SetPixels(px, face);
+            }
+            cube.Apply(true);
+            cube.SmoothEdges(2);
+            const string path = "Assets/Scrappaw/Settings/HemChoCu_DuskReflection.cubemap";
+            System.IO.Directory.CreateDirectory("Assets/Scrappaw/Settings");
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(cube, path);
+            return cube;
         }
 
         private static GameObject BuildExpandedDistrictGeometry()
@@ -814,10 +865,10 @@ namespace Scrappaw.Editor
             MakeLoosePickup(root, new Vector3(44f, 0.2f, 11f), "surv12", "meds");
 
             // --- 4 extraction manholes with beacon poles ---
-            MakeExtract(root, "E1", "E1: Nắp Cống Phía Bắc (10s)", new Vector3(0f, 0.05f, 80f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
-            MakeExtract(root, "E2", "E2: Nắp Cống Kỹ Thuật ĐB (Xà Beng/Rìu - 5s)", new Vector3(76f, 0.05f, 74f), 5f, needsCrowbar: true, needsPower: false, alwaysOpen: true);
-            MakeExtract(root, "E3", "E3: Nắp Cống Bến Xe Tải Tây Bắc (10s)", new Vector3(-76f, 0.05f, 74f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
-            MakeExtract(root, "E4", "E4: Nắp Cống Điện Bãi Container (Cần Máy Phát - 7s)", new Vector3(78f, 0.05f, -34f), 7f, needsCrowbar: false, needsPower: true, alwaysOpen: true);
+            MakeExtract(root, "E1", "E1: Nắp Cống Phía Bắc", new Vector3(0f, 0.05f, 80f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
+            MakeExtract(root, "E2", "E2: Nắp Cống Kỹ Thuật Đông Bắc", new Vector3(76f, 0.05f, 74f), 5f, needsCrowbar: true, needsPower: false, alwaysOpen: true);
+            MakeExtract(root, "E3", "E3: Nắp Cống Bến Xe Tải Tây Bắc", new Vector3(-76f, 0.05f, 74f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
+            MakeExtract(root, "E4", "E4: Nắp Cống Điện Bãi Container", new Vector3(78f, 0.05f, -34f), 7f, needsCrowbar: false, needsPower: true, alwaysOpen: true);
         }
 
         private static void BuildBunkerGateInteractable(Transform parent, Vector3 pos)
@@ -862,7 +913,7 @@ namespace Scrappaw.Editor
             var ld = root.AddComponent<LockedDoor>();
             ld.doorName = "Cửa Thép Phòng Két VIP";
             ld.requiredKeyId = "backroom_vip";
-            ld.allowCrowbarBreach = true;
+            ld.allowAxeBreach = true;
             ld.breachTime = 4.2f;
             ld.slideDistance = 3.2f;
             ld.questIdOnOpen = "q10_vault";

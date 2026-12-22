@@ -8,13 +8,13 @@ using Scrappaw.Inventory;
 namespace Scrappaw.Gameplay
 {
     // -----------------------------------------------------------------------------------------
-    // LOCKED DOOR — opened by key (registered or carried) or pried with a Crowbar / Fire Axe (loud!)
+    // LOCKED DOOR — opened by key (registered or carried) or chopped open with the Fire Axe (loud!)
     // -----------------------------------------------------------------------------------------
     public class LockedDoor : MapInteractable
     {
         public string doorName = "Cửa Phòng Két VIP";
         public string requiredKeyId = "backroom_vip";
-        public bool allowCrowbarBreach = true;
+        public bool allowAxeBreach = true;
         public float breachTime = 4.5f;
         public float slideDistance = 3.8f;
         public string questIdOnOpen = "q10_vault";
@@ -38,12 +38,22 @@ namespace Scrappaw.Gameplay
         public override string GetPrompt(PlayerController p)
         {
             if (IsOpen) return "";
-            if (HasKey()) return $"[Giữ E] Mở {doorName} bằng chìa";
-            if (allowCrowbarBreach && HasCrowbar(p)) return $"[Giữ E] Cạy {doorName} (RẤT ỒN!)";
-            return $"[Khóa] {doorName} — cần Chìa Khóa Phòng Két hoặc Xà Beng / Rìu";
+            if (HasKey()) return $"[Giữ E] Mở {doorName}";
+            if (CanForce(p)) return $"[Giữ E] Phá {doorName} (RẤT ỒN!)";
+            return $"[Khóa] {doorName} — cần";
         }
 
-        public override bool CanInteract(PlayerController p) => !IsOpen && (HasKey() || (allowCrowbarBreach && HasCrowbar(p)));
+        public override string[] GetPromptIcons(PlayerController p)
+        {
+            if (HasKey()) return new[] { KeyItemId };
+            return CanForce(p) ? new[] { AxeId } : new[] { KeyItemId, AxeId };
+        }
+
+        private const string AxeId = "melee_axe";
+        private string KeyItemId => ItemCatalog.KeyFor(requiredKeyId)?.id;
+        private bool CanForce(PlayerController p) => allowAxeBreach && CanBreachSteel(p);
+
+        public override bool CanInteract(PlayerController p) => !IsOpen && (HasKey() || CanForce(p));
 
         public override float GetHoldDuration(PlayerController p) => HasKey() ? 0.6f : breachTime;
 
@@ -69,7 +79,7 @@ namespace Scrappaw.Gameplay
                 NoiseSystem.Emit(transform.position, 24f, p.gameObject, true);
                 TopDownCameraRig.Shake(0.15f, 0.12f);
             }
-            GameManager.Instance?.PushToast(usedKey ? $"Đã mở khóa {doorName}!" : $"Đã cạy tung {doorName}! Tiếng ồn vang khắp kho…");
+            GameManager.Instance?.PushToast(usedKey ? $"Đã mở khóa {doorName}!" : $"Đã phá tung {doorName}! Tiếng ồn vang khắp kho…");
             if (!string.IsNullOrEmpty(questIdOnOpen)) InventorySystem.Instance?.AddQuestProgress(questIdOnOpen, 1);
         }
 

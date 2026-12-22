@@ -10,6 +10,7 @@ namespace Scrappaw.Gameplay
     {
         public string crateName = "Thùng gỗ tiếp tế";
         public string lootPool = "general";
+        [System.NonSerialized] public float ammoChance = -1f; // below zero: by loot pool
         public string guaranteedItemId;
         public int lootCount = 2;
         public bool isLocked;
@@ -22,10 +23,40 @@ namespace Scrappaw.Gameplay
         /// <summary>A crate only has to be unlocked once per raid.</summary>
         public bool NeedsUnlock => isLocked && _contents == null;
 
+        /// <summary>Key-locked safes only give in to their key or the fire axe; plain locks also to a crowbar.</summary>
+        public bool CanUnlock(PlayerController p) => InventorySystem.Instance != null && InventorySystem.Instance.HasKeyFor(requiredKeyId) || CanForce(p);
+
+        private bool CanForce(PlayerController p)
+            => p.equippedMelee != null && (string.IsNullOrEmpty(requiredKeyId) ? p.equippedMelee.isCrowbarUtility : p.equippedMelee.breachesSteel);
+
+        /// <summary>Ids of the items that open this crate, for the prompt.</summary>
+        public string[] UnlockItemIds()
+        {
+            if (string.IsNullOrEmpty(requiredKeyId)) return new[] { "melee_crowbar", "melee_axe" };
+            ItemDef key = ItemCatalog.KeyFor(requiredKeyId);
+            return key != null ? new[] { key.id, "melee_axe" } : new[] { "melee_axe" };
+        }
+
         private Vector3 _initialScale;
         private List<ItemDef> _contents; // null = not opened yet this raid
+        private Transform _lid;          // hinged lid of the street models; airdrops and enemy bags have none
+        private float _lidAngle;
+        private const float LidOpenAngle = 82f;
 
-        private void Awake() => _initialScale = transform.localScale;
+        private void Awake()
+        {
+            _initialScale = transform.localScale;
+            _lid = transform.Find("Model/Lid");
+        }
+
+        private void Update()
+        {
+            if (_lid == null) return;
+            float target = _contents != null ? LidOpenAngle : 0f;
+            if (Mathf.Approximately(_lidAngle, target)) return;
+            _lidAngle = Mathf.MoveTowards(_lidAngle, target, 260f * Time.deltaTime);
+            _lid.localRotation = Quaternion.Euler(_lidAngle, 0f, 0f);
+        }
 
         public void ResetCrate()
         {
@@ -41,17 +72,18 @@ namespace Scrappaw.Gameplay
 
             if (_contents == null)
             {
-                bool hasCrowbar = player.equippedMelee != null && player.equippedMelee.isCrowbarUtility;
-                if (isLocked && !hasCrowbar && !inv.HasKeyFor(requiredKeyId))
+                bool hasCrowbar = CanForce(player);
+                if (isLocked && !CanUnlock(player))
                 {
-                    GameManager.Instance?.PushToast("Cần Xà Beng / Rìu Cứu Hỏa hoặc Chìa khóa / Thẻ từ đã đăng ký!");
+                    GameManager.Instance?.PushToast("Đang khóa! Cần một trong các món:", UnlockItemIds());
                     return;
                 }
 
                 RollContents();
                 AudioSynth.Play(hasCrowbar ? "clang" : "loot", 0.55f);
-                NoiseSystem.Emit(transform.position, hasCrowbar ? 5.5f : 11f, player.gameObject, false);
-                transform.localScale = new Vector3(_initialScale.x, _initialScale.y * 0.45f, _initialScale.z);
+                bool smashed = isLocked && !string.IsNullOrEmpty(requiredKeyId) && !inv.HasKeyFor(requiredKeyId);
+                NoiseSystem.Emit(transform.position, smashed ? 16f : hasCrowbar ? 5.5f : 11f, player.gameObject, false);
+                if (_lid == null) transform.localScale = new Vector3(_initialScale.x, _initialScale.y * 0.45f, _initialScale.z);
                 if (!string.IsNullOrEmpty(questIdOnOpen)) inv.AddQuestProgress(questIdOnOpen, 1);
             }
 
@@ -68,6 +100,15 @@ namespace Scrappaw.Gameplay
                 ItemDef item = ItemCatalog.RollRandomLoot(lootPool);
                 if (item != null) _contents.Add(item);
             }
+            if (Random.value < (ammoChance >= 0f ? ammoChance : ItemCatalog.AmmoChance(lootPool))) _contents.Add(RollAmmo());
+        }
+
+        /// <summary>Mostly rounds for a gun the player carries, so that a find is usually of use.</summary>
+        private static ItemDef RollAmmo()
+        {
+            var p = PlayerController.Instance;
+            GunDef gun = p == null || Random.value > 0.75f ? null : Random.value < 0.65f ? p.primaryGun : p.secondaryGun;
+            return ItemCatalog.Get(gun != null ? gun.AmmoId : ItemCatalog.AmmoIds[Random.Range(0, ItemCatalog.AmmoIds.Length)]);
         }
 
         private void TakeContents(InventorySystem inv)
@@ -77,12 +118,10 @@ namespace Scrappaw.Gameplay
             for (int i = 0; i < _contents.Count;)
             {
                 ItemDef item = _contents[i];
-                if (!inv.TryAddItem(item, 1)) { i++; continue; }
+                if (!inv.TryAddItem(item, item.bundle)) { i++; continue; }
 
                 _contents.RemoveAt(i);
-                string label = $"{(inv.IsQuestWantedItem(item) ? "★ " : "+ ")}{item.displayName}";
-                GameManager.Instance?.PushToast(label);
-                if (taken == 0) FloatingCombatText.Spawn(transform.position, label, item.RarityColor(), 0.95f);
+                FloatingCombatText.Spawn(transform.position + Vector3.right * (taken * 1.5f), inv.IsQuestWantedItem(item) ? "★" : $"+{item.bundle}", item.RarityColor(), 1.1f, item.id);
                 if (item.rarity >= ItemRarity.Rare) gotRare = true;
                 taken++;
             }
@@ -90,7 +129,7 @@ namespace Scrappaw.Gameplay
             if (gotRare) AudioSynth.Play("rare", 0.7f);
             IsEmpty = _contents.Count == 0;
             if (!IsEmpty)
-                GameManager.Instance?.PushToast($"Ba lô đầy! Còn {_contents.Count} món trong {crateName} — nhấn Tab dọn chỗ rồi quay lại lấy.");
+                GameManager.Instance?.PushToast($"Ba lô đầy! Còn {_contents.Count} món trong {crateName} — mở [B] dọn chỗ rồi quay lại lấy.");
         }
     }
 }

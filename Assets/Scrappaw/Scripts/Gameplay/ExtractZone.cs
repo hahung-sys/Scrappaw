@@ -96,7 +96,7 @@ namespace Scrappaw.Gameplay
             {
                 if (!isOpenThisRaid) return "ĐÓNG lượt này";
                 if (requiresPower && !isPowered) return "Cần điện (Máy Phát)";
-                if (requiresCrowbar) return "Mở • cần Xà Beng/Rìu";
+                if (requiresCrowbar) return "Mở • phải cạy nắp";
                 return "MỞ";
             }
         }
@@ -160,7 +160,7 @@ namespace Scrappaw.Gameplay
             if (requiresCrowbar && (p.equippedMelee == null || !p.equippedMelee.isCrowbarUtility))
             {
                 isPlayerInside = false;
-                GameManager.Instance.PushToast("Cần trang bị Xà Beng / Rìu Cứu Hỏa để cạy nắp cống!");
+                GameManager.Instance.PushToast("Muốn cạy nắp cống này phải cầm:", "melee_crowbar", "melee_axe");
                 return;
             }
 

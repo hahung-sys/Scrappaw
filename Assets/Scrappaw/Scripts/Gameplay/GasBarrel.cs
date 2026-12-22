@@ -8,8 +8,20 @@ namespace Scrappaw.Gameplay
     public class GasBarrel : MonoBehaviour, IDamageable
     {
         public float hp = 35f;
+        private float _fullHp;
         private bool _exploded;
         public bool IsAlive => !_exploded;
+
+        private void Awake() => _fullHp = hp;
+
+        /// <summary>A new raid finds every barrel back in its place.</summary>
+        public void ResetForRaid()
+        {
+            if (!_exploded) { if (_fullHp > 0f) hp = _fullHp; return; }
+            _exploded = false;
+            hp = _fullHp;
+            gameObject.SetActive(true);
+        }
 
         public void TakeDamage(float amount, int armorPen, Vector3 hitPoint, Vector3 pushDir, float knockback, GameObject attacker)
         {
@@ -30,7 +42,7 @@ namespace Scrappaw.Gameplay
                     if (d != null && d.IsAlive)
                         d.TakeDamage(110f, 3, col.transform.position, (col.transform.position - transform.position).normalized, 9f, attacker);
                 }
-                Destroy(gameObject);
+                gameObject.SetActive(false);
             }
         }
     }

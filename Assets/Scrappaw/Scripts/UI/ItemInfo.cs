@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Scrappaw.Core;
+using Scrappaw.Data;
+
+namespace Scrappaw.UI
+{
+    /// <summary>
+    /// What the interface knows about anything with an id: items, guns, attachments, melee weapons, throwables,
+    /// armour and meals. The picture stands for the item everywhere; name and stats appear when it is pointed at.
+    /// </summary>
+    public class ItemInfo
+    {
+        public struct Line
+        {
+            public Glyph glyph;
+            public string text;
+        }
+
+        public string name;
+        public string kind;
+        public Color color = Palette.RarityCommon;
+        public int value;
+        public Texture2D icon;
+        public readonly List<Line> lines = new List<Line>();
+
+        private static readonly Dictionary<string, ItemInfo> Cache = new Dictionary<string, ItemInfo>();
+        private static readonly Color[] TierColors =
+            { Palette.RarityCommon, Palette.RarityCommon, Palette.RarityUncommon, Palette.RarityRare, Palette.RarityLegend };
+
+        /// <summary>Never null; unknown ids get a question mark without a picture.</summary>
+        public static ItemInfo Of(string id)
+        {
+            if (string.IsNullOrEmpty(id)) id = "?";
+            if (Cache.TryGetValue(id, out ItemInfo info)) return info;
+            info = Describe(id) ?? new ItemInfo { name = id, kind = "" };
+            info.icon = Resources.Load<Texture2D>("ItemIcons/" + PictureId(id));
+            Cache[id] = info;
+            return info;
+        }
+
+        /// <summary>Guns and attachments found in crates use the picture of the real thing.</summary>
+        public static string PictureId(string id)
+        {
+            ItemDef def = ItemCatalog.Get(id);
+            if (def == null) return id;
+            if (!string.IsNullOrEmpty(def.unlocksGunId)) return def.unlocksGunId;
+            return string.IsNullOrEmpty(def.unlocksAttachmentId) ? id : def.unlocksAttachmentId;
+        }
+
+        private void Add(Glyph glyph, string text) => lines.Add(new Line { glyph = glyph, text = text });
+
+        private static ItemInfo Describe(string id)
+        {
+            ItemDef item = ItemCatalog.Get(id);
+            if (item != null) return FromItem(item);
+            GunDef gun = ArsenalCatalog.Guns.Find(g => g.id == id);
+            if (gun != null) return FromGun(gun);
+            AttachmentDef part = ArsenalCatalog.Attachments.Find(a => a.id == id);
+            if (part != null)
+            {
+                var info = new ItemInfo { name = part.displayName, kind = SlotName(part.slot), value = part.price, color = part.price == 0 ? Palette.RarityCommon : part.price < 180 ? Palette.RarityUncommon : Palette.RarityRare };
+                info.Add(Glyph.Sparkle, part.summary);
+                return info;
+            }
+            MeleeDef melee = ArsenalCatalog.Melees.Find(m => m.id == id);
+            if (melee != null) return FromMelee(melee);
+            ThrowableDef thrown = ArsenalCatalog.Throwables.Find(t => t.id == id);
+            if (thrown != null)
+            {
+                var info = new ItemInfo { name = thrown.displayName, kind = "Đồ ném", color = Palette.RarityUncommon };
+                if (thrown.damage > 0f) info.Add(Glyph.Target, $"Sát thương {thrown.damage:0}");
+                info.Add(Glyph.Ruler, $"Bán kính {thrown.radius:0.0} m  •  ném xa {thrown.maxRange:0} m");
+                info.Add(Glyph.Timer, thrown.duration > 0.5f ? $"Tác dụng {thrown.duration:0.0} giây" : $"Nổ sau {thrown.fuseTime:0.0} giây");
+                return info;
+            }
+            ArmorDef armor = ItemCatalog.Armors.Find(a => a.id == id);
+            if (armor != null)
+            {
+                var info = new ItemInfo { name = armor.displayName, kind = "Áo giáp", value = armor.price, color = TierColors[Mathf.Min(armor.armorTier + 1, 4)] };
+                info.Add(Glyph.Shield, armor.maxArmorPoints > 0f ? $"{armor.maxArmorPoints:0} điểm giáp, cấp {armor.armorTier}" : "Không có giáp");
+                return info;
+            }
+            MealBuffDef meal = ItemCatalog.Meals.Find(m => m.id == id);
+            if (meal != null)
+            {
+                var info = new ItemInfo { name = meal.displayName, kind = "Món ăn", color = Palette.RarityUncommon };
+                info.Add(Glyph.Sparkle, meal.description);
+                info.Add(Glyph.Timer, $"Kéo dài {meal.duration / 60f:0.#} phút");
+                return info;
+            }
+            return null;
+        }
+
+        private static ItemInfo FromItem(ItemDef item)
+        {
+            var info = new ItemInfo { name = item.displayName, color = item.RarityColor(), value = item.value };
+            string category = item.category switch
+            {
+                ItemCategory.Scrap => "Vật liệu",
+                ItemCategory.Valuable => "Đồ giá trị",
+                ItemCategory.Survival => "Đồ ăn & thuốc",
+                ItemCategory.Equipment => "Trang bị",
+                ItemCategory.Ammo => "Đạn",
+                _ => item.isKey ? "Chìa khóa" : "Vật phẩm đặc biệt"
+            };
+            string rarity = item.rarity switch
+            {
+                ItemRarity.Common => "Thường",
+                ItemRarity.Uncommon => "Khá",
+                ItemRarity.Rare => "Hiếm",
+                ItemRarity.Epic => "Rất hiếm",
+                _ => "Huyền thoại"
+            };
+            info.kind = $"{category}  •  {rarity}";
+            if (item.healAmount > 0f) info.Add(Glyph.Heart, $"Hồi {item.healAmount:0} máu");
+            if (item.staminaRestore > 0f) info.Add(Glyph.Lightning, $"Hồi {item.staminaRestore:0} thể lực");
+            if (item.spookRestore > 0f) info.Add(Glyph.Ghost, $"Giảm {item.spookRestore:0} hoảng loạn");
+            if (item.IsAmmo) info.Add(Glyph.Crosshair, "Dùng cho " + GunsUsing(item.id));
+            if (item.isKey) info.Add(Glyph.Key, "Mang về Căn cứ để lưu vĩnh viễn");
+            info.Add(Glyph.Scales, $"{item.weight:0.##} kg{(item.maxStack > 1 ? $"  •  xếp chồng {item.maxStack}" : "")}");
+            return info;
+        }
+
+        private static ItemInfo FromGun(GunDef gun)
+        {
+            var info = new ItemInfo { name = gun.displayName, kind = $"{CategoryName(gun.category)}  •  cấp {gun.tier}", value = gun.price, color = TierColors[Mathf.Clamp(gun.tier, 0, 4)] };
+            info.Add(Glyph.Target, $"Sát thương {gun.damage:0}{(gun.pellets > 1 ? $" × {gun.pellets}" : "")}  •  xuyên giáp {gun.armorPen}");
+            info.Add(Glyph.Gauge, $"{gun.rpm:0} viên/phút  •  băng {gun.magSize} viên");
+            info.Add(Glyph.Ruler, $"Tầm bắn {gun.range:0} m");
+            info.Add(Glyph.Crosshair, "Dùng " + ItemCatalog.Get(gun.AmmoId).displayName);
+            return info;
+        }
+
+        private static string GunsUsing(string ammoId)
+        {
+            var kinds = new List<string>();
+            foreach (var gun in ArsenalCatalog.Guns)
+            {
+                string kind = gun.isEmpShock ? gun.displayName : CategoryName(gun.category).ToLowerInvariant();
+                if (gun.AmmoId == ammoId && !kinds.Contains(kind)) kinds.Add(kind);
+            }
+            return string.Join(", ", kinds);
+        }
+
+        private static ItemInfo FromMelee(MeleeDef melee)
+        {
+            var info = new ItemInfo { name = melee.displayName, kind = $"Cận chiến  •  cấp {melee.tier}", value = melee.price, color = TierColors[Mathf.Clamp(melee.tier, 0, 4)] };
+            info.Add(Glyph.Target, $"Đánh nhẹ {melee.lightDamage:0}  •  đánh mạnh {melee.heavyDamage:0}");
+            info.Add(Glyph.Ruler, $"Tầm {melee.reach:0.0} m  •  mỗi {melee.attackCooldown:0.00} giây");
+            info.Add(Glyph.Ghost, $"Đánh lén ×{melee.stealthMultiplier:0.0}");
+            if (melee.isCrowbarUtility) info.Add(Glyph.LockOpen, melee.breachesSteel ? "Cạy hòm, nắp cống và phá cả cửa két" : "Cạy hòm khóa và nắp cống");
+            if (melee.blocksBackShots) info.Add(Glyph.Shield, "Đỡ đạn bắn sau lưng");
+            if (melee.isElectricStun) info.Add(Glyph.Lightning, "Giật điện làm choáng");
+            if (melee.dashDistance > 0f) info.Add(Glyph.Run, "Lướt tới khi chém");
+            return info;
+        }
+
+        public static string SlotName(AttachmentSlot slot) => slot switch
+        {
+            AttachmentSlot.Muzzle => "Đầu nòng",
+            AttachmentSlot.Optic => "Kính ngắm",
+            AttachmentSlot.Underbarrel => "Đèn / Laser",
+            AttachmentSlot.Magazine => "Băng đạn",
+            _ => "Loại đạn"
+        };
+
+        private static string CategoryName(WeaponCategory c) => c switch
+        {
+            WeaponCategory.Pistol => "Súng ngắn",
+            WeaponCategory.SMG => "Tiểu liên",
+            WeaponCategory.Shotgun => "Súng hoa cải",
+            WeaponCategory.AR => "Súng trường",
+            WeaponCategory.DMR => "Súng trường thiện xạ",
+            WeaponCategory.Sniper => "Súng bắn tỉa",
+            _ => "Vũ khí đặc biệt"
+        };
+    }
+}

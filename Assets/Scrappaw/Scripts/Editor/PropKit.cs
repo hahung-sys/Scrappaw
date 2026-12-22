@@ -186,6 +186,129 @@ namespace Scrappaw.Editor
                 }
         }
 
+        /// <summary>Straight pipe with a visible hole through it.</summary>
+        public void Hollow(Material mat, Vector3 from, Vector3 to, float outer, float inner, int sides = 28)
+        {
+            Buffer b = Get(mat);
+            Vector3 axis = to - from;
+            float len = axis.magnitude;
+            Matrix4x4 m = _frame * Matrix4x4.TRS(from, Quaternion.FromToRotation(Vector3.up, axis / len), Vector3.one);
+            Vector3 top = Vector3.up * len;
+            int[] prev = null;
+            for (int i = 0; i <= sides; i++)
+            {
+                float ang = i * Mathf.PI * 2f / sides;
+                var r = new Vector3(Mathf.Cos(ang), 0f, Mathf.Sin(ang));
+                float u = ang * outer;
+                int[] cur =
+                {
+                    Add(b, m, r * outer, r, new Vector2(u, 0f)), Add(b, m, r * outer + top, r, new Vector2(u, len)),
+                    Add(b, m, r * outer + top, Vector3.up, new Vector2(u, 0f)), Add(b, m, r * inner + top, Vector3.up, new Vector2(u, outer - inner)),
+                    Add(b, m, r * inner + top, -r, new Vector2(u, len)), Add(b, m, r * inner, -r, new Vector2(u, 0f)),
+                    Add(b, m, r * inner, Vector3.down, new Vector2(u, outer - inner)), Add(b, m, r * outer, Vector3.down, new Vector2(u, 0f))
+                };
+                if (prev != null)
+                    for (int k = 0; k < 8; k += 2) Quad(b, prev[k], cur[k], cur[k + 1], prev[k + 1]);
+                prev = cur;
+            }
+        }
+
+        /// <summary>
+        /// Plate cut along an outline in the XY plane and centred on <paramref name="z"/>. Soft edges, and gentle
+        /// corners are shaded round, so arcs may be given as a few points.
+        /// </summary>
+        public void Prism(Material mat, IList<Vector2> outline, float z, float depth, float bevel = 0.02f)
+        {
+            var pts = new List<Vector2>(outline);
+            float area = 0f;
+            for (int i = 0; i < pts.Count; i++) area += Cross(pts[i], pts[(i + 1) % pts.Count]);
+            if (area < 0f) pts.Reverse();
+            int n = pts.Count;
+            Buffer b = Get(mat);
+            bevel = Mathf.Min(bevel, depth * 0.4f);
+
+            var edge = new Vector2[n]; // outward normal of the edge that starts at each point
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 d = (pts[(i + 1) % n] - pts[i]).normalized;
+                edge[i] = new Vector2(d.y, -d.x);
+            }
+            var inset = new Vector2[n];
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 a = edge[(i + n - 1) % n], c = edge[i], mid = (a + c).normalized;
+                inset[i] = pts[i] - mid * (bevel / Mathf.Max(0.5f, Vector2.Dot(mid, c)));
+            }
+
+            List<int> tris = EarClip(inset);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float zFace = z + side * depth * 0.5f, zEdge = z + side * (depth * 0.5f - bevel);
+                Vector3 face = Vector3.forward * side;
+                int start = b.pos.Count;
+                foreach (Vector2 p in inset) Add(b, _frame, new Vector3(p.x, p.y, zFace), face, p);
+                for (int i = 0; i < tris.Count; i += 3) Tri(b, start + tris[i], start + tris[i + 1], start + tris[i + 2]);
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    Vector3 ni = Soft(edge, i, i), nj = Soft(edge, i, j);
+                    int q = Add(b, _frame, new Vector3(inset[i].x, inset[i].y, zFace), (face + ni * 0.4f).normalized, inset[i]);
+                    Add(b, _frame, new Vector3(inset[j].x, inset[j].y, zFace), (face + nj * 0.4f).normalized, inset[j]);
+                    Add(b, _frame, new Vector3(pts[j].x, pts[j].y, zEdge), nj, pts[j]);
+                    Add(b, _frame, new Vector3(pts[i].x, pts[i].y, zEdge), ni, pts[i]);
+                    Quad(b, q, q + 1, q + 2, q + 3);
+                }
+            }
+            float half = depth * 0.5f - bevel, run = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                Vector3 ni = Soft(edge, i, i), nj = Soft(edge, i, j);
+                float len = Vector2.Distance(pts[i], pts[j]);
+                int q = Add(b, _frame, new Vector3(pts[i].x, pts[i].y, z - half), ni, new Vector2(run, 0f));
+                Add(b, _frame, new Vector3(pts[j].x, pts[j].y, z - half), nj, new Vector2(run + len, 0f));
+                Add(b, _frame, new Vector3(pts[j].x, pts[j].y, z + half), nj, new Vector2(run + len, depth));
+                Add(b, _frame, new Vector3(pts[i].x, pts[i].y, z + half), ni, new Vector2(run, depth));
+                Quad(b, q, q + 1, q + 2, q + 3);
+                run += len;
+            }
+        }
+
+        /// <summary>Normal of edge <paramref name="e"/> at one of its ends, blended with the neighbour when the corner is gentle.</summary>
+        private static Vector3 Soft(Vector2[] edge, int e, int corner)
+        {
+            int n = edge.Length;
+            Vector2 other = corner == e ? edge[(e + n - 1) % n] : edge[corner];
+            return Vector2.Dot(edge[e], other) > 0.76f ? (edge[e] + other).normalized : edge[e];
+        }
+
+        private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        private static List<int> EarClip(Vector2[] p)
+        {
+            var tris = new List<int>();
+            var left = new List<int>();
+            for (int i = 0; i < p.Length; i++) left.Add(i);
+            int guard = p.Length * p.Length;
+            while (left.Count > 2 && guard-- > 0)
+                for (int i = 0; i < left.Count; i++)
+                {
+                    int a = left[(i + left.Count - 1) % left.Count], c = left[i], d = left[(i + 1) % left.Count];
+                    if (Cross(p[c] - p[a], p[d] - p[c]) <= 0f && left.Count > 3) continue;
+                    bool ear = true;
+                    foreach (int o in left)
+                        if (o != a && o != c && o != d && Inside(p[o], p[a], p[c], p[d])) { ear = false; break; }
+                    if (!ear) continue;
+                    tris.Add(a); tris.Add(c); tris.Add(d);
+                    left.RemoveAt(i);
+                    break;
+                }
+            return tris;
+        }
+
+        private static bool Inside(Vector2 q, Vector2 a, Vector2 b, Vector2 c)
+            => Cross(b - a, q - a) >= 0f && Cross(c - b, q - b) >= 0f && Cross(a - c, q - c) >= 0f;
+
         /// <summary>
         /// Flat picture showing the whole texture once. Without rotation it faces the camera side (-Z);
         /// Euler(90,0,0) lays it on the floor.
@@ -202,7 +325,7 @@ namespace Scrappaw.Editor
             Quad(b, i, i + 1, i + 2, i + 3);
         }
 
-        /// <summary>Creates one child renderer per material and stores the meshes in the given asset.</summary>
+        /// <summary>Creates one child renderer per material and stores the meshes in the given asset (null = keep them in memory).</summary>
         public GameObject Build(string name, Transform parent, Object meshAsset, bool castShadows = true)
         {
             var root = new GameObject(name);
@@ -217,8 +340,9 @@ namespace Scrappaw.Editor
                 mesh.SetUVs(0, b.uv);
                 mesh.SetTriangles(b.tris, 0);
                 mesh.RecalculateTangents();
+                Pack(mesh);
                 mesh.RecalculateBounds();
-                AssetDatabase.AddObjectToAsset(mesh, meshAsset);
+                if (meshAsset != null) AssetDatabase.AddObjectToAsset(mesh, meshAsset);
 
                 var part = new GameObject(pair.Key.name);
                 part.transform.SetParent(root.transform, false);
@@ -230,6 +354,47 @@ namespace Scrappaw.Editor
             }
             return root;
         }
+
+        private struct PackedVertex
+        {
+            public Vector3 pos;
+            public short nx, ny, nz, nw;
+            public sbyte tx, ty, tz, tw;
+            public Vector2 uv;
+        }
+
+        private static readonly VertexAttributeDescriptor[] PackedLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+            new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.SNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2)
+        };
+
+        /// <summary>
+        /// 32 bytes a vertex instead of 48, which keeps the mesh files small enough for GitHub.
+        /// UVs stay full floats: they repeat across whole streets, where half floats would visibly swim.
+        /// </summary>
+        private static void Pack(Mesh mesh)
+        {
+            Vector3[] pos = mesh.vertices, normal = mesh.normals;
+            Vector4[] tangent = mesh.tangents;
+            Vector2[] uv = mesh.uv;
+            var data = new PackedVertex[pos.Length];
+            for (int i = 0; i < data.Length; i++)
+                data[i] = new PackedVertex
+                {
+                    pos = pos[i],
+                    nx = Short(normal[i].x), ny = Short(normal[i].y), nz = Short(normal[i].z),
+                    tx = Byte(tangent[i].x), ty = Byte(tangent[i].y), tz = Byte(tangent[i].z), tw = Byte(tangent[i].w),
+                    uv = uv[i]
+                };
+            mesh.SetVertexBufferParams(data.Length, PackedLayout);
+            mesh.SetVertexBufferData(data, 0, 0, data.Length);
+        }
+
+        private static short Short(float v) => (short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f);
+        private static sbyte Byte(float v) => (sbyte)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 127f);
 
         private Buffer Get(Material mat)
         {

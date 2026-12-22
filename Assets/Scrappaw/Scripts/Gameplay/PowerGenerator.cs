@@ -60,9 +60,14 @@ namespace Scrappaw.Gameplay
                 case GenState.Running:    return "";
             }
             string fuel = FindFuel();
-            if (fuel == null) return $"[{generatorName}] Cần 1 Cầu Chì Cao Áp / Can Xăng 5L / Ắc Quy 12V";
-            ItemDef def = ItemCatalog.Get(fuel);
-            return $"[Giữ E] Lắp {(def != null ? def.displayName : fuel)} & khởi động {generatorName}";
+            return fuel == null ? $"[Khóa] {generatorName} — cần 1 trong" : $"[Giữ E] Khởi động {generatorName} bằng";
+        }
+
+        public override string[] GetPromptIcons(PlayerController p)
+        {
+            if (State != GenState.Off) return null;
+            string fuel = FindFuel();
+            return fuel == null ? FuelIds : new[] { fuel };
         }
 
         public override bool CanInteract(PlayerController p) => State == GenState.Off && FindFuel() != null;

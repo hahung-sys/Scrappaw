@@ -4,7 +4,7 @@ using Scrappaw.Core;
 
 namespace Scrappaw.Data
 {
-    public enum ItemCategory { Scrap, Valuable, Survival, Equipment, KeyOrQuest }
+    public enum ItemCategory { Scrap, Valuable, Survival, Equipment, KeyOrQuest, Ammo }
     public enum ItemRarity { Common, Uncommon, Rare, Epic, Legend }
 
     [System.Serializable]
@@ -43,6 +43,7 @@ namespace Scrappaw.Data
         public int value;
         public float weight;
         public int maxStack = 1;
+        public int bundle = 1; // how many come together when found or bought (rounds)
         public float healAmount;
         public float staminaRestore;
         public float spookRestore;
@@ -52,6 +53,9 @@ namespace Scrappaw.Data
         public string questTag;
         public string unlocksGunId;
         public string unlocksAttachmentId;
+
+        public bool IsAmmo => category == ItemCategory.Ammo;
+        public int BundlePrice => value * bundle;
 
         public Color RarityColor()
         {
@@ -96,6 +100,14 @@ namespace Scrappaw.Data
             new ArmorDef { id = "arm_2", displayName = "Áo Giáp 6B13 Tác Chiến (Cấp 2)", armorTier = 2, maxArmorPoints = 90f, price = 380, vestColor = Palette.EnemyGuard },
             new ArmorDef { id = "arm_3", displayName = "Giáp Nặng Defender-2 (Cấp 3)", armorTier = 3, maxArmorPoints = 140f, price = 680, vestColor = Palette.GearSlate }
         };
+
+        /// <summary>The key that opens a door or safe, or null.</summary>
+        public static ItemDef KeyFor(string doorId)
+        {
+            foreach (var item in All.Values)
+                if (item.isKey && item.keyDoorId == doorId) return item;
+            return null;
+        }
 
         public static readonly List<MealBuffDef> Meals = new List<MealBuffDef>
         {
@@ -189,9 +201,28 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "boss_badge", displayName = "Huy Hiệu Chỉ Huy Chợ Đêm", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, value = 900, weight = 0.2f, maxStack = 1, questTag = "boss" });
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
+
+            // 5. Rounds: carried loose in the bags, reloading takes them from there
+            Add(new ItemDef { id = "rounds_pistol", displayName = "Đạn 9mm", category = ItemCategory.Ammo, rarity = ItemRarity.Common, value = 1, weight = 0.01f, maxStack = 120, bundle = 30 });
+            Add(new ItemDef { id = "rounds_rifle", displayName = "Đạn Súng Trường", category = ItemCategory.Ammo, rarity = ItemRarity.Uncommon, value = 2, weight = 0.015f, maxStack = 90, bundle = 30 });
+            Add(new ItemDef { id = "rounds_shell", displayName = "Đạn Hoa Cải", category = ItemCategory.Ammo, rarity = ItemRarity.Uncommon, value = 4, weight = 0.04f, maxStack = 40, bundle = 8 });
+            Add(new ItemDef { id = "rounds_sniper", displayName = "Đạn Bắn Tỉa", category = ItemCategory.Ammo, rarity = ItemRarity.Rare, value = 5, weight = 0.03f, maxStack = 40, bundle = 10 });
+            Add(new ItemDef { id = "rounds_cell", displayName = "Pin Xung Điện", category = ItemCategory.Ammo, rarity = ItemRarity.Rare, value = 4, weight = 0.03f, maxStack = 40, bundle = 10 });
         }
 
         private static void Add(ItemDef def) => _items[def.id] = def;
+
+        public static readonly string[] AmmoIds = { "rounds_pistol", "rounds_rifle", "rounds_shell", "rounds_sniper", "rounds_cell" };
+
+        /// <summary>Chance that a crate of this pool holds a bundle of rounds on top of its usual contents.</summary>
+        public static float AmmoChance(string poolType) => poolType switch
+        {
+            "weapon" => 1f,
+            "airdrop" => 1f,
+            "vip" => 0.6f,
+            "general" => 0.25f,
+            _ => 0.08f
+        };
 
         public static ItemDef RollRandomLoot(string poolType)
         {

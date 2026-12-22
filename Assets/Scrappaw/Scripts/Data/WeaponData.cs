@@ -122,6 +122,19 @@ namespace Scrappaw.Data
         public bool hasSuppressor;
         public bool hasLaser;
         public bool isEmpShock;
+
+        /// <summary>Item id of the rounds this gun is loaded with.</summary>
+        public string AmmoId => category switch
+        {
+            WeaponCategory.Pistol => "rounds_pistol",
+            WeaponCategory.SMG => "rounds_pistol",
+            WeaponCategory.Shotgun => "rounds_shell",
+            WeaponCategory.AR => "rounds_rifle",
+            WeaponCategory.DMR => "rounds_sniper",
+            WeaponCategory.Sniper => "rounds_sniper",
+            _ => "rounds_cell"
+        };
+
         public string sfxKey = "pistol";
         public float weight;
         public Color bodyColor;
@@ -147,6 +160,7 @@ namespace Scrappaw.Data
         public float noiseRadius = 4f;
         public float dashDistance;
         public bool isCrowbarUtility;
+        public bool breachesSteel; // strong enough for the vault door and key-locked safes
         public bool blocksBackShots;
         public bool isElectricStun;
         public bool keptOnDeath = true;
@@ -335,7 +349,7 @@ namespace Scrappaw.Data
                 id = "melee_axe", displayName = "Rìu Cứu Hỏa", pattern = MeleePattern.HeavySlam, tier = 3, price = 260,
                 lightDamage = 44f, heavyDamage = 86f, attackCooldown = 0.70f, reach = 2.3f, arcAngle = 115f,
                 staminaLight = 16f, staminaHeavy = 30f, knockback = 6.5f, stealthMultiplier = 2.2f,
-                noiseRadius = 6f, isCrowbarUtility = true, bladeColor = Palette.PropGasRed
+                noiseRadius = 6f, isCrowbarUtility = true, breachesSteel = true, bladeColor = Palette.PropGasRed
             },
             new MeleeDef {
                 id = "melee_baton", displayName = "Dùi Cui Điện Stun Baton", pattern = MeleePattern.Thrust, tier = 3, price = 300,

@@ -498,9 +498,9 @@ namespace Scrappaw.Gameplay
             if (Vector3.Angle(transform.forward, toP) > sightAngle * 0.5f && toP.magnitude > 2.8f) return false;
             if (SmokeCloud.BlocksLine(transform.position, _player.position)) return false;
 
-            if (Physics.Raycast(transform.position + Vector3.up * 1f, toP.normalized, out RaycastHit hit, toP.magnitude))
+            if (Physics.Raycast(transform.position + Vector3.up * 1f, toP.normalized, out RaycastHit hit, toP.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                if (hit.collider.GetComponentInParent<PlayerController>() == null && !hit.collider.isTrigger)
+                if (hit.collider.GetComponentInParent<PlayerController>() == null)
                     return false;
             }
             return true;
@@ -571,7 +571,8 @@ namespace Scrappaw.Gameplay
             if (knockback > 0f && archetype != EnemyArchetype.BossScar)
                 _cc.Move(pushDir * (knockback * 0.25f));
 
-            if (attacker != null && attacker.GetComponent<PlayerController>() != null && state == AiState.Patrol)
+            if (attacker != null && attacker.GetComponent<PlayerController>() != null
+                && (state == AiState.Patrol || state == AiState.Suspicious || state == AiState.Search))
             {
                 _lastKnownPos = attacker.transform.position;
                 state = AiState.Combat;
@@ -604,6 +605,7 @@ namespace Scrappaw.Gameplay
             crate.lootPool = archetype == EnemyArchetype.BossScar ? "vip" : (IsRobotic ? "tech" : "general");
             crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic ? "robo_core" : null);
             crate.lootCount = archetype == EnemyArchetype.BossScar ? 4 : 2;
+            crate.ammoChance = archetype == EnemyArchetype.BossScar ? 1f : IsRobotic ? 0.2f : 0.65f;
 
             var vis = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(vis.GetComponent<Collider>());

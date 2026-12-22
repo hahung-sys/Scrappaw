@@ -55,6 +55,8 @@ namespace Scrappaw.Gameplay
         public float currentRecoilYaw;   // Subtle horizontal aim deflection from sustained recoil
         public float reticleRecoilPulse; // Visual reticle kick pulse
         public string currentInteractPrompt = "";
+        public string[] currentInteractIcons; // item ids drawn next to the prompt
+        public ItemDef currentInteractItem;   // loose item in reach, shown with its worth
         public float interactHoldProgress;
 
         private CharacterController _cc;
@@ -170,7 +172,14 @@ namespace Scrappaw.Gameplay
         private void Update()
         {
             FloatingCombatText.Tick(Time.deltaTime);
-            if (!IsAlive || GameManager.Instance == null || GameManager.Instance.IsUiBlocking) return;
+            if (!IsAlive || GameManager.Instance == null || GameManager.Instance.IsUiBlocking)
+            {
+                // The key or button may be let go while a window is open, so nothing half-done is kept
+                _isAimingThrow = false;
+                _throwArc.enabled = false;
+                _isChargingHeavy = false;
+                return;
+            }
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             if (kb == null || mouse == null) return;
@@ -255,7 +264,7 @@ namespace Scrappaw.Gameplay
                     float range = ActiveGun.range * (ActiveMods != null ? ActiveMods.RangeMult : 1f);
                     Vector3 origin = _rig.weaponMount.position + _rig.weaponMount.forward * 0.7f;
                     Vector3 end = origin + transform.forward * Mathf.Min(22f, range);
-                    if (Physics.Raycast(origin, transform.forward, out RaycastHit hit, Mathf.Min(22f, range)))
+                    if (Physics.Raycast(origin, transform.forward, out RaycastHit hit, Mathf.Min(22f, range), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         end = hit.point;
                     _rig.laserLine.SetPosition(0, origin);
                     _rig.laserLine.SetPosition(1, end);
@@ -325,11 +334,49 @@ namespace Scrappaw.Gameplay
             if (kb.digit6Key.wasPressedThisFrame) selectedThrowIndex = 2;
         }
 
+        public void CancelReload()
+        {
+            isReloading = false;
+            reloadProgress = 0f;
+            activeReloadLocked = false;
+        }
+
+        /// <summary>Rounds in the bags that fit this gun, without those already in the magazine.</summary>
+        public int ReserveAmmo(GunDef gun) => gun != null && InventorySystem.Instance != null ? InventorySystem.Instance.CountInRaidBags(gun.AmmoId) : 0;
+
+        /// <summary>The bunker armoury tops up magazines for free; out in the streets only carried rounds count.</summary>
+        private static bool FreeAmmo => GameManager.Instance != null && GameManager.Instance.InBunker;
+
+        private void StartReload(GunDef gun)
+        {
+            CancelReload();
+            if (!FreeAmmo && ReserveAmmo(gun) <= 0)
+            {
+                AudioSynth.Play("reload", 0.3f, 0.3f);
+                GameManager.Instance?.PushToast("Hết đạn dự trữ cho súng này:", gun.AmmoId);
+                return;
+            }
+            isReloading = true;
+            AudioSynth.Play("reload", 0.35f, 0.2f);
+        }
+
+        /// <summary>Only the missing rounds are taken; what is still in the magazine is never lost.</summary>
+        private void FinishReload(int maxMag)
+        {
+            int missing = Mathf.Max(0, maxMag - ActiveAmmo);
+            if (!FreeAmmo)
+            {
+                missing = Mathf.Min(missing, ReserveAmmo(ActiveGun));
+                InventorySystem.Instance?.ConsumeFromRaidBags(ActiveGun.AmmoId, missing);
+            }
+            ActiveAmmo += missing;
+            CancelReload();
+        }
+
         public void SwitchSlot(ActiveSlotType slot)
         {
             activeSlot = slot;
-            isReloading = false;
-            reloadProgress = 0f;
+            CancelReload();
             _isChargingHeavy = false;
             UpdateWeaponVisual();
             AudioSynth.Play("reload", 0.35f, 0.15f);
@@ -363,9 +410,7 @@ namespace Scrappaw.Gameplay
                     {
                         if (reloadProgress >= 0.45f && reloadProgress <= 0.72f)
                         {
-                            ActiveAmmo = maxMag;
-                            isReloading = false;
-                            reloadProgress = 0f;
+                            FinishReload(maxMag);
                             AudioSynth.Play("rare", 0.55f);
                             FloatingCombatText.Spawn(transform.position, "NẠP NHANH!", Palette.UiAccent, 0.6f);
                             return;
@@ -378,10 +423,7 @@ namespace Scrappaw.Gameplay
                     reloadProgress += Time.deltaTime / (gun.reloadTime * modReload * spookPenalty);
                     if (reloadProgress >= 1f)
                     {
-                        ActiveAmmo = maxMag;
-                        isReloading = false;
-                        reloadProgress = 0f;
-                        activeReloadLocked = false;
+                        FinishReload(maxMag);
                         AudioSynth.Play("reload", 0.6f, 0.05f);
                     }
                     return;
@@ -389,9 +431,7 @@ namespace Scrappaw.Gameplay
 
                 if (kb.rKey.wasPressedThisFrame && ActiveAmmo < maxMag)
                 {
-                    isReloading = true;
-                    reloadProgress = 0f;
-                    activeReloadLocked = false;
+                    StartReload(gun);
                     return;
                 }
 
@@ -406,9 +446,8 @@ namespace Scrappaw.Gameplay
                 {
                     if (ActiveAmmo <= 0)
                     {
-                        isReloading = true;
-                        reloadProgress = 0f;
-                        activeReloadLocked = false;
+                        _fireCooldown = 0.35f; // a held trigger clicks, it does not rattle
+                        StartReload(gun);
                         return;
                     }
                     FireGun(gun, mods);
@@ -592,6 +631,8 @@ namespace Scrappaw.Gameplay
             _nearbyStation = null;
             _nearbyMapInteractable = null;
             currentInteractPrompt = "";
+            currentInteractIcons = null;
+            currentInteractItem = null;
 
             float bestCrate = 3.0f;
             float bestPickup = 2.6f;
@@ -633,13 +674,15 @@ namespace Scrappaw.Gameplay
 
             if (_nearbyPickup != null)
             {
-                currentInteractPrompt = $"[E] Nhặt {_nearbyPickup.DisplayName}";
+                currentInteractPrompt = "[E] Nhặt";
+                currentInteractItem = _nearbyPickup.Item;
                 if (kb.eKey.wasPressedThisFrame)
                     _nearbyPickup.PickUp();
             }
             else if (_nearbyMapInteractable != null)
             {
                 currentInteractPrompt = _nearbyMapInteractable.GetPrompt(this);
+                currentInteractIcons = _nearbyMapInteractable.GetPromptIcons(this);
                 if (_nearbyMapInteractable.CanInteract(this))
                 {
                     float holdDur = _nearbyMapInteractable.GetHoldDuration(this);
@@ -679,10 +722,10 @@ namespace Scrappaw.Gameplay
             }
             else if (_nearbyCrate != null)
             {
-                bool hasCrowbar = equippedMelee != null && equippedMelee.isCrowbarUtility;
-                bool hasKey = !string.IsNullOrEmpty(_nearbyCrate.requiredKeyId) && InventorySystem.Instance != null && InventorySystem.Instance.HasKeyFor(_nearbyCrate.requiredKeyId);
-                currentInteractPrompt = (_nearbyCrate.NeedsUnlock && !hasCrowbar && !hasKey)
-                    ? "[Cần Xà Beng / Rìu Cứu Hỏa hoặc Chìa khóa]"
+                bool shut = _nearbyCrate.NeedsUnlock && !_nearbyCrate.CanUnlock(this);
+                if (shut) currentInteractIcons = _nearbyCrate.UnlockItemIds();
+                currentInteractPrompt = shut
+                    ? $"[Khóa] {_nearbyCrate.crateName} — cần"
                     : (_nearbyCrate.RemainingCount > 0
                         ? $"[E] Lấy nốt {_nearbyCrate.RemainingCount} món trong {_nearbyCrate.crateName}"
                         : $"[E] Mở {_nearbyCrate.crateName}");
@@ -708,7 +751,7 @@ namespace Scrappaw.Gameplay
         {
             activeMeal = meal;
             mealTimer = meal.duration;
-            FloatingCombatText.Spawn(transform.position, $"BUFF: {meal.displayName}", Palette.ExtractGreen, 1.1f);
+            FloatingCombatText.Spawn(transform.position, "BUFF!", Palette.ExtractGreen, 1.3f, meal.id);
         }
 
         public Vector3 GetMouseWorldPoint(Mouse mouse)

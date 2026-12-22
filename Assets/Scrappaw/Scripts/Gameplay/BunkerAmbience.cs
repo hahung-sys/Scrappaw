@@ -13,6 +13,8 @@ namespace Scrappaw.Gameplay
         public GameObject interior;
         public GameObject earthCutaway;
         public GameObject roof;
+        [Tooltip("Everything drawn outside: switched off in the bunker")]
+        public GameObject streets;
         public Light sun;
         public ReflectionProbe probe;
         public Vector3 dripSpot;
@@ -69,6 +71,7 @@ namespace Scrappaw.Gameplay
             interior.SetActive(inside);
             earthCutaway.SetActive(inside);
             roof.SetActive(!inside);
+            if (streets != null) streets.SetActive(!inside);
 
             sun.color = inside ? Palette.BunkerFill : _sunColor;
             sun.intensity = inside ? 0.55f : _sunIntensity;

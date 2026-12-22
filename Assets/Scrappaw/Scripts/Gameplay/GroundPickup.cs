@@ -15,14 +15,20 @@ namespace Scrappaw.Gameplay
         public string lootPoolFallback = "general";
         [Range(0f, 1f)] public float spawnChance = 0.75f;   // chance the spot has an item on later raids
         [Range(0f, 1f)] public float rerollChance = 0.55f;  // chance to roll the zone pool instead of the authored item
+        [Tooltip("Hidden template props, same order as StashShelves.templates")]
+        public GameObject[] models;
+        public Renderer glow;
         public bool IsPickedUp { get; private set; }
 
         private ItemDef _cachedItem;
         private Transform _visual;
         private float _bobOffset;
         private string _rolledId;
+        private GameObject _model;
+        private int _modelKind = -1;
+        private static MaterialPropertyBlock _tint;
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        public string DisplayName => _cachedItem != null ? _cachedItem.displayName : "Vật phẩm";
         public ItemDef Item => _cachedItem;
 
         private void Start()
@@ -64,12 +70,31 @@ namespace Scrappaw.Gameplay
             if (_visual == null && transform.childCount > 0)
                 _visual = transform.GetChild(0);
 
-            if (_visual != null && _cachedItem != null)
+            if (_visual != null && _cachedItem != null && models != null && models.Length > 0)
+            {
+                ShowModel(StashShelves.KindOf(_cachedItem));
+                if (glow == null) return;
+                if (_tint == null) _tint = new MaterialPropertyBlock();
+                _tint.SetColor(BaseColor, _cachedItem.RarityColor() * 0.9f);
+                glow.SetPropertyBlock(_tint);
+            }
+            else if (_visual != null && _cachedItem != null)
             {
                 var r = _visual.GetComponent<Renderer>();
                 if (r != null)
                     r.sharedMaterial = Palette.MakeToyMaterial(_cachedItem.RarityColor(), 0.42f, 0.15f, _cachedItem.RarityColor() * 0.45f);
             }
+        }
+
+        private void ShowModel(int kind)
+        {
+            if (kind == _modelKind) return;
+            _modelKind = kind;
+            if (_model != null) Destroy(_model);
+            _model = Instantiate(models[kind], _visual);
+            _model.transform.localPosition = Vector3.zero;
+            _model.transform.localRotation = Quaternion.identity;
+            _model.SetActive(true);
         }
 
         private void Update()
@@ -83,18 +108,17 @@ namespace Scrappaw.Gameplay
         public void PickUp()
         {
             if (IsPickedUp || _cachedItem == null || InventorySystem.Instance == null) return;
-            if (InventorySystem.Instance.TryAddItem(_cachedItem, 1))
+            if (InventorySystem.Instance.TryAddItem(_cachedItem, _cachedItem.bundle))
             {
                 IsPickedUp = true;
                 bool questStar = InventorySystem.Instance.IsQuestWantedItem(_cachedItem);
                 AudioSynth.Play(_cachedItem.rarity >= ItemRarity.Rare ? "rare" : "loot", 0.65f);
-                FloatingCombatText.Spawn(transform.position, $"{(questStar ? "★ " : "+")}{_cachedItem.displayName}", _cachedItem.RarityColor(), 0.9f);
-                GameManager.Instance?.PushToast($"Nhặt: {(questStar ? "★ " : "")}{_cachedItem.displayName}");
+                FloatingCombatText.Spawn(transform.position, questStar ? "★" : $"+{_cachedItem.bundle}", _cachedItem.RarityColor(), 1.0f, _cachedItem.id);
                 gameObject.SetActive(false);
             }
             else
             {
-                GameManager.Instance?.PushToast("Ba lô đầy! Nhấn Tab để dọn chỗ.");
+                GameManager.Instance?.PushToast("Ba lô đầy! Mở [B] để dọn chỗ.");
             }
         }
     }

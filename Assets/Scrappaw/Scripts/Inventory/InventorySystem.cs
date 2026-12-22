@@ -17,14 +17,15 @@ namespace Scrappaw.Inventory
         public int target;
         public int rewardCash;
         public bool completed;
+        public string[] itemIds = System.Array.Empty<string>(); // items the quest is about, shown as pictures
     }
 
     public class InventorySystem : MonoBehaviour
     {
         public static InventorySystem Instance { get; private set; }
 
-        private const int MaxGymLevel = 4;
-        private const int MaxBackpackLevel = 2;
+        public const int MaxGymLevel = 4;
+        public const int MaxBackpackLevel = 2;
 
         [Header("Capacities & Economy")]
         public int backpackCapacity = 16;
@@ -79,6 +80,7 @@ namespace Scrappaw.Inventory
             backpack.Add(new ItemStack(ItemCatalog.Get("bandage"), 2, true));
             backpack.Add(new ItemStack(ItemCatalog.Get("fish_can"), 2, true));
             backpack.Add(new ItemStack(ItemCatalog.Get("energy_drink"), 1, true));
+            backpack.Add(new ItemStack(ItemCatalog.Get("rounds_pistol"), 90));
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("wood"), 3));
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("screw"), 3));
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("tape"), 2));
@@ -89,15 +91,15 @@ namespace Scrappaw.Inventory
         {
             quests.Clear();
             quests.Add(new QuestState { id = "q1_kills", npcName = "Sói (Vũ khí)", title = "1. Dọn dẹp vòng ngoài", description = "Hạ 3 kẻ địch ở Khu Chợ Cũ", target = 3, rewardCash = 240 });
-            quests.Add(new QuestState { id = "q2_bench", npcName = "Tí (Kỹ thuật)", title = "2. Gia cố Bàn Chế Tạo", description = "Gom 5 Gỗ vụn / Ốc vít / Băng keo", target = 5, rewardCash = 260 });
-            quests.Add(new QuestState { id = "q3_food", npcName = "Bơ (Bếp)", title = "3. Nhu yếu phẩm dã chiến", description = "Mang về 3 Cá Ngừ / Sữa Đặc / Lương Khô", target = 3, rewardCash = 220 });
+            quests.Add(new QuestState { id = "q2_bench", npcName = "Tí (Kỹ thuật)", title = "2. Gia cố Bàn Chế Tạo", description = "Gom 5 món vật liệu", itemIds = new[] { "wood", "screw", "tape" }, target = 5, rewardCash = 260 });
+            quests.Add(new QuestState { id = "q3_food", npcName = "Bơ (Bếp)", title = "3. Nhu yếu phẩm dã chiến", description = "Mang về 3 món đồ ăn", itemIds = new[] { "fish_can", "warm_milk", "mre_pack" }, target = 3, rewardCash = 220 });
             quests.Add(new QuestState { id = "q4_melee", npcName = "Sói (Vũ khí)", title = "4. Cận chiến êm ái", description = "Hạ 2 địch bằng Vũ khí cận chiến", target = 2, rewardCash = 350 });
-            quests.Add(new QuestState { id = "q5_smoke", npcName = "Sói (Vũ khí)", title = "5. Che mắt bằng Khói M18", description = "Sử dụng 1 Lựu Đạn Khói M18", target = 1, rewardCash = 180 });
-            quests.Add(new QuestState { id = "q6_crowbar", npcName = "Tí (Kỹ thuật)", title = "6. Tuyến thoát ngầm", description = "Rút lui qua E2 (Hầm Cống) bằng Xà Beng / Rìu", target = 1, rewardCash = 420 });
-            quests.Add(new QuestState { id = "q7_battery", npcName = "Tạ (Gym)", title = "7. Nguồn điện hạng nặng", description = "Mang 1 Ắc Quy Ô Tô 12V về (cất vào Rùa Mai Két!)", target = 1, rewardCash = 500 });
+            quests.Add(new QuestState { id = "q5_smoke", npcName = "Sói (Vũ khí)", title = "5. Che mắt bằng Khói M18", description = "Ném 1 quả lựu đạn khói", itemIds = new[] { "thr_smoke" }, target = 1, rewardCash = 180 });
+            quests.Add(new QuestState { id = "q6_crowbar", npcName = "Tí (Kỹ thuật)", title = "6. Tuyến thoát ngầm", description = "Cạy nắp cống E2 và rút lui qua đó", itemIds = new[] { "melee_crowbar", "melee_axe" }, target = 1, rewardCash = 420 });
+            quests.Add(new QuestState { id = "q7_battery", npcName = "Tạ (Gym)", title = "7. Nguồn điện hạng nặng", description = "Mang 1 bình về Căn cứ (nên cất vào Rùa Mai Két!)", itemIds = new[] { "car_battery" }, target = 1, rewardCash = 500 });
             quests.Add(new QuestState { id = "q8_boss", npcName = "Sói (Vũ khí)", title = "8. Trùm Kho Sau Chợ", description = "Hạ Boss Đại Ca Sẹo tại Kho Hàng Sau Chợ", target = 1, rewardCash = 1000 });
-            quests.Add(new QuestState { id = "q9_power", npcName = "Tí (Kỹ thuật)", title = "9. Thắp sáng Bãi Container", description = "Khởi động Máy Phát Điện ở Trạm Biến Áp (cần Cầu Chì / Can Xăng / Ắc Quy)", target = 1, rewardCash = 380 });
-            quests.Add(new QuestState { id = "q10_vault", npcName = "Sói (Vũ khí)", title = "10. Phá cửa Phòng Két", description = "Mở Cửa Phòng Két VIP trong Kho Sau Chợ (Chìa hoặc Xà Beng)", target = 1, rewardCash = 450 });
+            quests.Add(new QuestState { id = "q9_power", npcName = "Tí (Kỹ thuật)", title = "9. Thắp sáng Bãi Container", description = "Khởi động Máy Phát Điện ở Trạm Biến Áp bằng 1 trong", itemIds = new[] { "fuse", "fuel_can", "car_battery" }, target = 1, rewardCash = 380 });
+            quests.Add(new QuestState { id = "q10_vault", npcName = "Sói (Vũ khí)", title = "10. Phá cửa Phòng Két", description = "Mở Cửa Phòng Két VIP trong Kho Sau Chợ", itemIds = new[] { "key_backroom", "melee_axe" }, target = 1, rewardCash = 450 });
             quests.Add(new QuestState { id = "q11_airdrop", npcName = "Tạ (Gym)", title = "11. Quà từ trên trời", description = "Lục Thùng Tiếp Tế Quân Sự được thả dù giữa trận", target = 1, rewardCash = 400 });
         }
 
@@ -145,9 +147,46 @@ namespace Scrappaw.Inventory
 
         /// <summary>Everything picked up since the last deploy, for the in-raid backpack screen.</summary>
         public readonly List<ItemStack> raidFinds = new List<ItemStack>();
-        public int RaidFindCount { get { int n = 0; foreach (var s in raidFinds) n += s.count; return n; } }
+        public int RaidFindCount { get { int n = 0; foreach (var s in raidFinds) n += s.count / s.def.bundle; return n; } }
         public int RaidFindValue { get { int v = 0; foreach (var s in raidFinds) v += s.TotalValue; return v; } }
-        public void ClearRaidFinds() => raidFinds.Clear();
+        public void ClearRaidFinds()
+        {
+            raidFinds.Clear();
+            _roundsLeft.Clear();
+        }
+
+        // Rounds still inside guns that were put away in the streets, by gun id
+        private readonly Dictionary<string, int> _roundsLeft = new Dictionary<string, int>();
+
+        /// <summary>A save from before rounds were items gets a first supply for both guns.</summary>
+        public void IssueStarterAmmo(PlayerController p)
+        {
+            foreach (var gun in new[] { p.primaryGun, p.secondaryGun })
+            {
+                ItemDef rounds = ItemCatalog.Get(gun.AmmoId);
+                if (CountTotal(rounds.id) == 0) GiveRounds(rounds, Mathf.Min(rounds.maxStack, rounds.bundle * 3));
+            }
+        }
+
+        private void GiveRounds(ItemDef rounds, int count)
+        {
+            if (!TryAddItem(rounds, count)) AddToStashMerged(new ItemStack(rounds, count));
+        }
+
+        public void BuyAmmo(ItemDef rounds)
+        {
+            if (!RequireBunker() || rounds == null || !rounds.IsAmmo) return;
+            if (cash < rounds.BundlePrice) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {rounds.BundlePrice} Xu để mua", rounds.id); return; }
+            cash -= rounds.BundlePrice;
+            GiveRounds(rounds, rounds.bundle);
+            AudioSynth.Play("reload", 0.6f);
+        }
+
+        private static bool FitsHeldGun(ItemDef def)
+        {
+            var p = PlayerController.Instance;
+            return def.IsAmmo && p != null && ((p.primaryGun != null && p.primaryGun.AmmoId == def.id) || (p.secondaryGun != null && p.secondaryGun.AmmoId == def.id));
+        }
 
         public bool TryAddItem(ItemDef def, int count = 1)
         {
@@ -157,6 +196,7 @@ namespace Scrappaw.Inventory
                 var found = raidFinds.Find(s => s.def.id == def.id);
                 if (found != null) found.count += count;
                 else raidFinds.Add(new ItemStack(def, count));
+                LootFeed.Add(def, count);
             }
             return true;
         }
@@ -171,14 +211,13 @@ namespace Scrappaw.Inventory
                 if (!unlockedWeapons.Contains(def.unlocksGunId))
                 {
                     unlockedWeapons.Add(def.unlocksGunId);
-                    GunDef g = ArsenalCatalog.GetGun(def.unlocksGunId);
                     AudioSynth.Play("rare", 0.85f);
-                    GameManager.Instance?.PushToast($"★ NHẶT ĐƯỢC SÚNG MỚI: {g.displayName}! (Đổi ở tab Độ Súng)");
+                    GameManager.Instance?.PushToast("★ NHẶT ĐƯỢC SÚNG MỚI! (Đổi ở tab Độ Súng)", def.unlocksGunId);
                 }
                 else
                 {
                     cash += def.value;
-                    GameManager.Instance?.PushToast($"Đã có súng này → Quy đổi +{def.value} Xu!");
+                    GameManager.Instance?.PushToast($"Đã có súng này → Quy đổi +{def.value} Xu!", def.unlocksGunId);
                 }
                 return true;
             }
@@ -188,39 +227,72 @@ namespace Scrappaw.Inventory
                 if (!unlockedAttachments.Contains(def.unlocksAttachmentId))
                 {
                     unlockedAttachments.Add(def.unlocksAttachmentId);
-                    AttachmentDef a = ArsenalCatalog.GetAttachment(def.unlocksAttachmentId);
                     AudioSynth.Play("rare", 0.85f);
-                    GameManager.Instance?.PushToast($"★ MỞ KHÓA PHỤ KIỆN: {a.displayName}! (Gắn ở tab Độ Súng)");
+                    GameManager.Instance?.PushToast("★ MỞ KHÓA PHỤ KIỆN! (Gắn ở tab Độ Súng)", def.unlocksAttachmentId);
                 }
                 else
                 {
                     cash += def.value;
-                    GameManager.Instance?.PushToast($"Phụ kiện trùng → Quy đổi +{def.value} Xu!");
+                    GameManager.Instance?.PushToast($"Phụ kiện trùng → Quy đổi +{def.value} Xu!", def.unlocksAttachmentId);
                 }
                 return true;
             }
 
-            foreach (var s in backpack)
+            // All or nothing: a pickup that only half fits stays where it is
+            int room = Space(backpack, backpackCapacity, def) + Space(turtleSafe, turtleCapacity, def);
+            if (room < count) return false;
+            count = FillStacks(backpack, def, count);
+            count = FillStacks(turtleSafe, def, count);
+            count = AddStacks(backpack, backpackCapacity, def, count);
+            AddStacks(turtleSafe, turtleCapacity, def, count);
+            return true;
+        }
+
+        private static int Space(List<ItemStack> bag, int capacity, ItemDef def)
+        {
+            int space = Mathf.Max(0, capacity - bag.Count) * def.maxStack;
+            foreach (var s in bag) if (s.def.id == def.id) space += Mathf.Max(0, def.maxStack - s.count);
+            return space;
+        }
+
+        /// <summary>Tops up stacks of the same item. Returns how many are left over.</summary>
+        private static int FillStacks(List<ItemStack> bag, ItemDef def, int count)
+        {
+            foreach (var s in bag)
             {
-                if (s.def.id == def.id && s.count < def.maxStack)
-                {
-                    int add = Mathf.Min(count, def.maxStack - s.count);
-                    s.count += add;
-                    count -= add;
-                    if (count <= 0) return true;
-                }
+                if (count <= 0) break;
+                if (s.def.id != def.id || s.count >= def.maxStack) continue;
+                int add = Mathf.Min(count, def.maxStack - s.count);
+                s.count += add;
+                count -= add;
             }
-            if (backpack.Count < backpackCapacity)
+            return count;
+        }
+
+        private static int AddStacks(List<ItemStack> bag, int capacity, ItemDef def, int count)
+        {
+            while (count > 0 && bag.Count < capacity)
             {
-                backpack.Add(new ItemStack(def, count));
-                return true;
+                int add = Mathf.Min(count, def.maxStack);
+                bag.Add(new ItemStack(def, add));
+                count -= add;
             }
-            if (turtleSafe.Count < turtleCapacity)
-            {
-                turtleSafe.Add(new ItemStack(def, count));
-                return true;
-            }
-            return false;
+            return count;
+        }
+
+        public bool FitsInTurtle(ItemStack stack) => turtleSafe.Count < turtleCapacity || Space(turtleSafe, turtleCapacity, stack.def) >= stack.count;
+
+        /// <summary>Moves a whole stack, into a free slot or on top of stacks of the same item.</summary>
+        private static bool MoveStack(List<ItemStack> from, int index, List<ItemStack> to, int capacity)
+        {
+            if (index < 0 || index >= from.Count) return false;
+            ItemStack stack = from[index];
+            if (to.Count < capacity) to.Add(stack);
+            else if (Space(to, capacity, stack.def) >= stack.count) FillStacks(to, stack.def, stack.count);
+            else return false;
+            from.RemoveAt(index);
+            AudioSynth.Play("loot", 0.5f);
+            return true;
         }
 
         public void ToggleLockSlot(int index)
@@ -232,18 +304,12 @@ namespace Scrappaw.Inventory
 
         public void MoveBackpackToTurtle(int index)
         {
-            if (index < 0 || index >= backpack.Count || turtleSafe.Count >= turtleCapacity) return;
-            turtleSafe.Add(backpack[index]);
-            backpack.RemoveAt(index);
-            AudioSynth.Play("loot", 0.5f);
+            if (!MoveStack(backpack, index, turtleSafe, turtleCapacity)) GameManager.Instance?.PushToast("Rùa Mai Két đã đầy!");
         }
 
         public void MoveTurtleToBackpack(int index)
         {
-            if (index < 0 || index >= turtleSafe.Count || backpack.Count >= backpackCapacity) return;
-            backpack.Add(turtleSafe[index]);
-            turtleSafe.RemoveAt(index);
-            AudioSynth.Play("loot", 0.5f);
+            if (!MoveStack(turtleSafe, index, backpack, backpackCapacity)) GameManager.Instance?.PushToast("Ba lô đã đầy!");
         }
 
         /// <summary>Trading, crafting, cooking and training only exist in the bunker, never mid-raid.</summary>
@@ -255,7 +321,7 @@ namespace Scrappaw.Inventory
             return false;
         }
 
-        /// <summary>Automatic unload after a raid: locked slots stay in the backpack for the next one.</summary>
+        /// <summary>Automatic unload after a raid: locked slots and rounds for the guns in hand stay for the next one.</summary>
         public void DepositAllUnlockedToStash() => DepositBackpack(includeLocked: false);
 
         /// <summary>The "store everything" button: empties the whole backpack, locked slots included.</summary>
@@ -267,12 +333,25 @@ namespace Scrappaw.Inventory
             GameManager.Instance?.PushToast(stacks > 0 ? $"Đã cất toàn bộ Ba lô ({stacks} ô) vào Kho." : "Ba lô đang trống.");
         }
 
+        /// <summary>Stores one backpack stack.</summary>
+        public void DepositStack(int index)
+        {
+            if (!RequireBunker() || index < 0 || index >= backpack.Count) return;
+            ItemStack stack = backpack[index];
+            backpack.RemoveAt(index);
+            stack.locked = false;
+            AddToStashMerged(stack);
+            RegisterAllKeysInInventory();
+            EvaluateCollectionQuests();
+            AudioSynth.Play("loot", 0.5f);
+        }
+
         private void DepositBackpack(bool includeLocked)
         {
             for (int i = backpack.Count - 1; i >= 0; i--)
             {
                 ItemStack stack = backpack[i];
-                if (stack.locked && !includeLocked) continue;
+                if (!includeLocked && (stack.locked || FitsHeldGun(stack.def))) continue;
                 backpack.RemoveAt(i);
                 stack.locked = false; // locks only mean something inside the backpack
                 AddToStashMerged(stack);
@@ -358,7 +437,7 @@ namespace Scrappaw.Inventory
             }
             else
             {
-                GameManager.Instance?.PushToast("Chưa có đồ giá trị (Valuable) để bán.");
+                GameManager.Instance?.PushToast("Chưa có đồ giá trị nào để bán.");
             }
         }
 
@@ -387,13 +466,13 @@ namespace Scrappaw.Inventory
             if (!RequireBunker()) return;
             if (!ConsumeItemFromAnyStorage("cloth", 1) && !ConsumeItemFromAnyStorage("tape", 1))
             {
-                GameManager.Instance?.PushToast("Cần 1 Vải bạt hoặc 1 Cuộn băng keo trong Kho/Ba lô!");
+                GameManager.Instance?.PushToast("Trong Kho/Ba lô phải có 1 trong 2 món:", "cloth", "tape");
                 return;
             }
             if (!TryAddItem(ItemCatalog.Get("medkit"), 1))
                 AddToStashMerged(new ItemStack(ItemCatalog.Get("medkit"), 1));
             AudioSynth.Play("heal", 0.7f);
-            GameManager.Instance?.PushToast("Đã chế tạo +1 Túi Sơ Cứu IFAK tại Bàn Chế Tạo!");
+            GameManager.Instance?.PushToast("Chế tạo thành công +1", "medkit");
         }
 
         public void CraftSuppressorFromScrap()
@@ -401,21 +480,21 @@ namespace Scrappaw.Inventory
             if (!RequireBunker()) return;
             if (unlockedAttachments.Contains("muz_supp"))
             {
-                GameManager.Instance?.PushToast("Bạn đã mở khóa Ống Giảm Thanh PBS/Osprey rồi!");
+                GameManager.Instance?.PushToast("Bạn đã có món này rồi!", "muz_supp");
                 return;
             }
             if ((CountTotal("screw") + CountTotal("metal_pipe")) >= 2 && CountTotal("tape") >= 1)
             {
-                if (!ConsumeItemFromAnyStorage("metal_pipe", 1)) ConsumeItemFromAnyStorage("screw", 1);
-                ConsumeItemFromAnyStorage("screw", 1);
+                for (int i = 0; i < 2; i++)
+                    if (!ConsumeItemFromAnyStorage("screw", 1)) ConsumeItemFromAnyStorage("metal_pipe", 1);
                 ConsumeItemFromAnyStorage("tape", 1);
                 unlockedAttachments.Add("muz_supp");
                 AudioSynth.Play("rare", 0.8f);
-                GameManager.Instance?.PushToast("Chế tạo thành công: Ống Giảm Thanh PBS/Osprey (lắp ở tab Độ Súng)!");
+                GameManager.Instance?.PushToast("Chế tạo thành công! (lắp ở tab Độ Súng)", "muz_supp");
             }
             else
             {
-                GameManager.Instance?.PushToast("Cần 2 Ốc vít/Ống thép + 1 Cuộn băng keo!");
+                GameManager.Instance?.PushToast("Cần 2 ốc hoặc ống thép + 1 băng keo:", "screw", "metal_pipe", "tape");
             }
         }
 
@@ -425,13 +504,12 @@ namespace Scrappaw.Inventory
             if (meal == null || PlayerController.Instance == null) return;
             if (!ConsumeItemFromAnyStorage(meal.ingredientId, meal.ingredientCount))
             {
-                ItemDef ing = ItemCatalog.Get(meal.ingredientId);
-                GameManager.Instance?.PushToast($"Thiếu nguyên liệu: {meal.ingredientCount}x {(ing != null ? ing.displayName : meal.ingredientId)}!");
+                GameManager.Instance?.PushToast($"Thiếu nguyên liệu: cần {meal.ingredientCount}x", meal.ingredientId);
                 return;
             }
             PlayerController.Instance.ApplyMealBuff(meal);
             AudioSynth.Play("heal", 0.75f);
-            GameManager.Instance?.PushToast($"Bếp của Bơ: Đã ăn {meal.displayName} ({meal.description})!");
+            GameManager.Instance?.PushToast($"Ngon tuyệt! {meal.description}", meal.id);
         }
 
         public bool BuyOrEquipAttachment(AttachmentDef att, GunModState targetMods)
@@ -442,7 +520,7 @@ namespace Scrappaw.Inventory
                 if (!RequireBunker()) return false;
                 if (cash < att.price)
                 {
-                    GameManager.Instance?.PushToast($"Thiếu Xu! Cần {att.price} Xu để mở khóa {att.displayName}.");
+                    GameManager.Instance?.PushToast($"Thiếu Xu! Cần {att.price} Xu để mua", att.id);
                     return false;
                 }
                 cash -= att.price;
@@ -465,21 +543,32 @@ namespace Scrappaw.Inventory
             if (!unlockedWeapons.Contains(gun.id))
             {
                 if (!RequireBunker()) return;
-                if (cash < gun.price) { GameManager.Instance?.PushToast($"Cần {gun.price} Xu để mua {gun.displayName}!"); return; }
+                if (cash < gun.price) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {gun.price} Xu để mua", gun.id); return; }
                 cash -= gun.price;
                 unlockedWeapons.Add(gun.id);
                 AudioSynth.Play("rare", 0.75f);
             }
+            // Out in the streets a gun comes up as it was put away, empty the first time: changing guns must not beat reloading
+            int mag = p.EffectiveMagSize(gun, asPrimary ? p.primaryMods : p.secondaryMods);
+            if (GameManager.Instance != null && !GameManager.Instance.InBunker)
+            {
+                GunDef old = asPrimary ? p.primaryGun : p.secondaryGun;
+                if (old == gun) return;
+                if (old != null) _roundsLeft[old.id] = asPrimary ? p.primaryAmmo : p.secondaryAmmo;
+                _roundsLeft.TryGetValue(gun.id, out int left);
+                _roundsLeft.Remove(gun.id);
+                mag = Mathf.Min(left, mag);
+            }
             if (asPrimary)
             {
                 p.primaryGun = gun;
-                p.primaryAmmo = p.EffectiveMagSize(gun, p.primaryMods);
+                p.primaryAmmo = mag;
                 p.SwitchSlot(ActiveSlotType.PrimaryGun);
             }
             else
             {
                 p.secondaryGun = gun;
-                p.secondaryAmmo = p.EffectiveMagSize(gun, p.secondaryMods);
+                p.secondaryAmmo = mag;
                 p.SwitchSlot(ActiveSlotType.SecondaryGun);
             }
         }
@@ -491,7 +580,7 @@ namespace Scrappaw.Inventory
             if (p == null || melee == null) return;
             if (!unlockedWeapons.Contains(melee.id))
             {
-                if (cash < melee.price) { GameManager.Instance?.PushToast($"Cần {melee.price} Xu để mua {melee.displayName}!"); return; }
+                if (cash < melee.price) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {melee.price} Xu để mua", melee.id); return; }
                 cash -= melee.price;
                 unlockedWeapons.Add(melee.id);
                 AudioSynth.Play("rare", 0.75f);
@@ -507,13 +596,13 @@ namespace Scrappaw.Inventory
             if (p == null || armor == null) return;
             if (!unlockedArmors.Contains(armor.id))
             {
-                if (cash < armor.price) { GameManager.Instance?.PushToast($"Cần {armor.price} Xu để mua {armor.displayName}!"); return; }
+                if (cash < armor.price) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {armor.price} Xu để mua", armor.id); return; }
                 cash -= armor.price;
                 unlockedArmors.Add(armor.id);
                 AudioSynth.Play("rare", 0.75f);
             }
             p.EquipArmor(armor);
-            GameManager.Instance?.PushToast($"Đã mặc: {armor.displayName} ({armor.maxArmorPoints} Giáp)");
+            GameManager.Instance?.PushToast($"Đã mặc giáp cấp {armor.armorTier} ({armor.maxArmorPoints:0} điểm)", armor.id);
         }
 
         public void UpgradeBackpackSize()
@@ -537,7 +626,7 @@ namespace Scrappaw.Inventory
                     if (list[i].def.isKey && !string.IsNullOrEmpty(list[i].def.keyDoorId))
                     {
                         registeredKeys.Add(list[i].def.keyDoorId);
-                        GameManager.Instance?.PushToast($"Đã quét lưu chìa vĩnh viễn: {list[i].def.displayName}!");
+                        GameManager.Instance?.PushToast("Đã quét lưu chìa vĩnh viễn!", list[i].def.id);
                         list.RemoveAt(i);
                     }
                 }
@@ -583,23 +672,45 @@ namespace Scrappaw.Inventory
             return true;
         }
 
-        public bool UseBestHealingItem(PlayerController p)
+        /// <summary>Slot that [H] would use now; when nothing is needed, the one shown as ready. -1 without medicine or food.</summary>
+        public int NextHealingSlot()
         {
+            int best = BestHealingSlot(PlayerController.Instance);
+            for (int i = backpack.Count - 1; i >= 0 && best < 0; i--)
+                if (backpack[i].def.healAmount > 0f) best = i;
+            return best;
+        }
+
+        /// <summary>The item that helps most and wastes least, or -1 when the cat needs none of them.</summary>
+        private int BestHealingSlot(PlayerController p)
+        {
+            if (p == null) return -1;
+            float hurt = p.maxHp - p.hp;
+            float tired = p.stamina < p.maxStamina * 0.7f ? p.maxStamina - p.stamina : 0f;
+            int best = -1;
+            float bestScore = float.MinValue;
             for (int i = backpack.Count - 1; i >= 0; i--)
             {
-                var def = backpack[i].def;
-                if ((def.healAmount > 0f || def.staminaRestore > 0f) && (p.hp < p.maxHp || p.stamina < p.maxStamina * 0.7f || def.spookRestore > 0f))
-                {
-                    p.hp = Mathf.Min(p.maxHp, p.hp + def.healAmount);
-                    p.stamina = Mathf.Min(p.maxStamina, p.stamina + def.staminaRestore);
-                    p.spooked = Mathf.Max(0f, p.spooked - def.spookRestore);
-                    backpack[i].count--;
-                    if (backpack[i].count <= 0) backpack.RemoveAt(i);
-                    GameManager.Instance?.PushToast($"Đã dùng {def.displayName}");
-                    return true;
-                }
+                ItemDef def = backpack[i].def;
+                float heal = Mathf.Min(def.healAmount, hurt), rest = Mathf.Min(def.staminaRestore, tired), calm = Mathf.Min(def.spookRestore, p.spooked);
+                if (heal < 1f && rest < 1f && calm < 5f) continue;
+                float score = heal + (rest + calm) * 0.35f - (def.healAmount - heal) * 0.5f;
+                if (score > bestScore) { bestScore = score; best = i; }
             }
-            return false;
+            return best;
+        }
+
+        public bool UseBestHealingItem(PlayerController p)
+        {
+            int i = BestHealingSlot(p);
+            if (i < 0) return false;
+            ItemDef def = backpack[i].def;
+            p.hp = Mathf.Min(p.maxHp, p.hp + def.healAmount);
+            p.stamina = Mathf.Min(p.maxStamina, p.stamina + def.staminaRestore);
+            p.spooked = Mathf.Max(0f, p.spooked - def.spookRestore);
+            if (--backpack[i].count <= 0) backpack.RemoveAt(i);
+            GameManager.Instance?.PushToast("Đã dùng", def.id);
+            return true;
         }
 
         public void OnPlayerDeathApplyLoss(bool keepWeapons)

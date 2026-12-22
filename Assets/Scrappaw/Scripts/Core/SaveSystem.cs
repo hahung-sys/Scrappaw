@@ -35,6 +35,7 @@ namespace Scrappaw.Core
         public int cash;
         public int gymLevel;
         public int backpackLevel;
+        public bool ammoIssued; // false in saves from before rounds were items
 
         public List<SavedStack> backpack = new List<SavedStack>();
         public List<SavedStack> turtleSafe = new List<SavedStack>();
@@ -50,6 +51,8 @@ namespace Scrappaw.Core
         public string secondaryGun;
         public string melee;
         public string armor;
+        public string meal;       // food buff still running, with the seconds it has left
+        public float mealSeconds;
         public List<string> primaryMods = new List<string>();
         public List<string> secondaryMods = new List<string>();
         public List<string> throwSlots = new List<string>();
@@ -63,6 +66,7 @@ namespace Scrappaw.Core
     public static class SaveSystem
     {
         public const int CurrentVersion = 1;
+        private const float MealStep = 15f; // coarse, so that a running buff does not rewrite the file every autosave
         private const string FileName = "scrappaw_save.json";
 
         /// <summary>Set before the scene loads to keep automated tests away from the real save.</summary>
@@ -179,6 +183,7 @@ namespace Scrappaw.Core
                 cash = inv.cash,
                 gymLevel = inv.gymLevel,
                 backpackLevel = inv.backpackLevel,
+                ammoIssued = true,
                 backpack = ToSaved(inv.backpack),
                 turtleSafe = ToSaved(inv.turtleSafe),
                 bunkerStash = ToSaved(inv.bunkerStash),
@@ -190,6 +195,8 @@ namespace Scrappaw.Core
                 secondaryGun = p.secondaryGun?.id,
                 melee = p.equippedMelee?.id,
                 armor = p.equippedArmor?.id,
+                meal = p.activeMeal?.id,
+                mealSeconds = p.activeMeal != null ? Mathf.Ceil(p.mealTimer / MealStep) * MealStep : 0f,
                 primaryMods = ToSaved(p.primaryMods),
                 secondaryMods = ToSaved(p.secondaryMods),
                 throwCounts = new List<int>(p.throwCounts)
@@ -268,7 +275,12 @@ namespace Scrappaw.Core
                     p.throwCounts[i] = Mathf.Max(0, d.throwCounts[i]);
             }
 
+            MealBuffDef meal = ItemCatalog.Meals.Find(m => m.id == d.meal);
+            p.activeMeal = d.mealSeconds > 0f ? meal : null;
+            p.mealTimer = p.activeMeal != null ? Mathf.Min(d.mealSeconds, meal.duration) : 0f;
+
             p.EquipArmor(ItemCatalog.Armors.Find(a => a.id == d.armor) ?? p.equippedArmor);
+            if (!d.ammoIssued) inv.IssueStarterAmmo(p);
         }
 
         private static void Restore(List<ItemStack> target, List<SavedStack> saved)
