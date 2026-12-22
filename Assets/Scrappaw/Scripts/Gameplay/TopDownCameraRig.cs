@@ -46,6 +46,13 @@ namespace Scrappaw.Gameplay
             Instance._recoilKickOffset = Vector3.ClampMagnitude(Instance._recoilKickOffset + push, 0.55f);
         }
 
+        public void SnapTo(Vector3 targetPosition)
+        {
+            transform.position = targetPosition + offset;
+            _vel = Vector3.zero;
+            _recoilKickOffset = Vector3.zero;
+        }
+
         private void LateUpdate()
         {
             if (target == null) return;

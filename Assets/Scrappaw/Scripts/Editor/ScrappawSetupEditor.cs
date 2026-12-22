@@ -631,7 +631,7 @@ namespace Scrappaw.Editor
         private static void BuildPlayerAndTurtle()
         {
             var player = new GameObject("Player_Cat");
-            player.transform.position = new Vector3(0f, 0.1f, -56f);
+            player.transform.position = new Vector3(0f, 0.1f, -74f); // GameManager.bunkerSpawn
             var cc = player.AddComponent<CharacterController>();
             cc.height = 1.6f;
             cc.radius = 0.48f;
@@ -639,7 +639,7 @@ namespace Scrappaw.Editor
             player.AddComponent<PlayerController>();
 
             var turtle = new GameObject("Turtle_MaiKet");
-            turtle.transform.position = new Vector3(-2f, 0f, -57.5f);
+            turtle.transform.position = new Vector3(-1.35f, 0f, -75.4f);
             var tc = turtle.AddComponent<TurtleCompanion>();
             tc.target = player.transform;
         }

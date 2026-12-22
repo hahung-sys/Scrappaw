@@ -23,6 +23,9 @@ namespace Scrappaw.Inventory
     {
         public static InventorySystem Instance { get; private set; }
 
+        private const int MaxGymLevel = 4;
+        private const int MaxBackpackLevel = 2;
+
         [Header("Capacities & Economy")]
         public int backpackCapacity = 16;
         public int turtleCapacity = 2;
@@ -152,7 +155,7 @@ namespace Scrappaw.Inventory
                     unlockedWeapons.Add(def.unlocksGunId);
                     GunDef g = ArsenalCatalog.GetGun(def.unlocksGunId);
                     AudioSynth.Play("rare", 0.85f);
-                    GameManager.Instance?.PushToast($"★ NHẶT ĐƯỢC SÚNG MỚI: {g.displayName}! (Đổi trong Tab)");
+                    GameManager.Instance?.PushToast($"★ NHẶT ĐƯỢC SÚNG MỚI: {g.displayName}! (Đổi ở tab Độ Súng)");
                 }
                 else
                 {
@@ -225,6 +228,15 @@ namespace Scrappaw.Inventory
             AudioSynth.Play("loot", 0.5f);
         }
 
+        /// <summary>Trading, crafting, cooking and training only exist in the bunker, never mid-raid.</summary>
+        private static bool RequireBunker()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || gm.InBunker) return true;
+            gm.PushToast("Chỉ mua bán & chế tạo được trong Căn cứ!");
+            return false;
+        }
+
         public void DepositAllUnlockedToStash()
         {
             for (int i = backpack.Count - 1; i >= 0; i--)
@@ -253,8 +265,42 @@ namespace Scrappaw.Inventory
             if (stack.count > 0) bunkerStash.Add(stack);
         }
 
+        /// <summary>Moves up to <paramref name="amount"/> of a stash stack into the backpack; what does not fit stays.</summary>
+        public void WithdrawFromStash(int index, int amount)
+        {
+            if (!RequireBunker() || index < 0 || index >= bunkerStash.Count) return;
+            ItemStack source = bunkerStash[index];
+            int wanted = Mathf.Min(amount, source.count);
+            int left = wanted;
+
+            foreach (var s in backpack)
+            {
+                if (left <= 0) break;
+                if (s.def.id != source.def.id || s.count >= s.def.maxStack) continue;
+                int add = Mathf.Min(left, s.def.maxStack - s.count);
+                s.count += add;
+                left -= add;
+            }
+            if (left > 0 && backpack.Count < backpackCapacity)
+            {
+                backpack.Add(new ItemStack(source.def, left));
+                left = 0;
+            }
+
+            int moved = wanted - left;
+            if (moved == 0)
+            {
+                GameManager.Instance?.PushToast("Ba lô đã đầy, không lấy thêm được!");
+                return;
+            }
+            source.count -= moved;
+            if (source.count <= 0) bunkerStash.RemoveAt(index);
+            AudioSynth.Play("loot", 0.5f);
+        }
+
         public void SellValuables()
         {
+            if (!RequireBunker()) return;
             int gained = 0;
             for (int i = bunkerStash.Count - 1; i >= 0; i--)
             {
@@ -306,6 +352,7 @@ namespace Scrappaw.Inventory
 
         public void CraftMedkitFromScrap()
         {
+            if (!RequireBunker()) return;
             if (!ConsumeItemFromAnyStorage("cloth", 1) && !ConsumeItemFromAnyStorage("tape", 1))
             {
                 GameManager.Instance?.PushToast("Cần 1 Vải bạt hoặc 1 Cuộn băng keo trong Kho/Ba lô!");
@@ -319,6 +366,7 @@ namespace Scrappaw.Inventory
 
         public void CraftSuppressorFromScrap()
         {
+            if (!RequireBunker()) return;
             if (unlockedAttachments.Contains("muz_supp"))
             {
                 GameManager.Instance?.PushToast("Bạn đã mở khóa Ống Giảm Thanh PBS/Osprey rồi!");
@@ -341,6 +389,7 @@ namespace Scrappaw.Inventory
 
         public void CookMeal(MealBuffDef meal)
         {
+            if (!RequireBunker()) return;
             if (meal == null || PlayerController.Instance == null) return;
             if (!ConsumeItemFromAnyStorage(meal.ingredientId, meal.ingredientCount))
             {
@@ -358,6 +407,7 @@ namespace Scrappaw.Inventory
             if (att == null || targetMods == null) return false;
             if (!unlockedAttachments.Contains(att.id))
             {
+                if (!RequireBunker()) return false;
                 if (cash < att.price)
                 {
                     GameManager.Instance?.PushToast($"Thiếu Xu! Cần {att.price} Xu để mở khóa {att.displayName}.");
@@ -382,6 +432,7 @@ namespace Scrappaw.Inventory
             if (p == null || gun == null) return;
             if (!unlockedWeapons.Contains(gun.id))
             {
+                if (!RequireBunker()) return;
                 if (cash < gun.price) { GameManager.Instance?.PushToast($"Cần {gun.price} Xu để mua {gun.displayName}!"); return; }
                 cash -= gun.price;
                 unlockedWeapons.Add(gun.id);
@@ -403,6 +454,7 @@ namespace Scrappaw.Inventory
 
         public void BuyOrEquipMelee(MeleeDef melee)
         {
+            if (!RequireBunker()) return;
             var p = PlayerController.Instance;
             if (p == null || melee == null) return;
             if (!unlockedWeapons.Contains(melee.id))
@@ -418,6 +470,7 @@ namespace Scrappaw.Inventory
 
         public void BuyOrEquipArmor(ArmorDef armor)
         {
+            if (!RequireBunker()) return;
             var p = PlayerController.Instance;
             if (p == null || armor == null) return;
             if (!unlockedArmors.Contains(armor.id))
@@ -433,13 +486,12 @@ namespace Scrappaw.Inventory
 
         public void UpgradeBackpackSize()
         {
+            if (!RequireBunker()) return;
             int cost = 180 + backpackLevel * 160;
-            if (backpackLevel >= 2) { GameManager.Instance?.PushToast("Ba lô đã đạt cấp tối đa (30 ô)!"); return; }
+            if (backpackLevel >= MaxBackpackLevel) { GameManager.Instance?.PushToast("Ba lô đã đạt cấp tối đa (30 ô)!"); return; }
             if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để may Ba lô lớn hơn!"); return; }
             cash -= cost;
-            backpackLevel++;
-            backpackCapacity += 7;
-            maxCarryWeight += 4f;
+            ApplyBackpackLevel();
             AudioSynth.Play("rare", 0.75f);
             GameManager.Instance?.PushToast($"Shop Thợ May Mít: Đã nâng Ba lô lên {backpackCapacity} ô (+4kg)!");
         }
@@ -530,6 +582,7 @@ namespace Scrappaw.Inventory
 
         public void CraftGrenadeRefill()
         {
+            if (!RequireBunker()) return;
             if (cash < 70) { GameManager.Instance?.PushToast("Cần 70 Xu để nạp đầy đồ ném."); return; }
             cash -= 70;
             if (PlayerController.Instance != null)
@@ -544,21 +597,40 @@ namespace Scrappaw.Inventory
 
         public void UpgradeGym()
         {
+            if (!RequireBunker()) return;
             int cost = 150 + gymLevel * 120;
-            if (gymLevel >= 4) { GameManager.Instance?.PushToast("Phòng Gym đã đạt cấp tối đa!"); return; }
+            if (gymLevel >= MaxGymLevel) { GameManager.Instance?.PushToast("Phòng Gym đã đạt cấp tối đa!"); return; }
             if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để tập Gym cấp tiếp!"); return; }
             cash -= cost;
+            ApplyGymLevel();
+            AudioSynth.Play("rare", 0.7f);
+            GameManager.Instance?.PushToast($"Gym Lv{gymLevel}: +5kg tải trọng, +20 HP, +1 ô Rùa Mai Két!");
+        }
+
+        private void ApplyBackpackLevel()
+        {
+            backpackLevel++;
+            backpackCapacity += 7;
+            maxCarryWeight += 4f;
+        }
+
+        private void ApplyGymLevel()
+        {
             gymLevel++;
             maxCarryWeight += 5f;
             turtleCapacity = Mathf.Min(6, turtleCapacity + 1);
-            if (PlayerController.Instance != null)
-            {
-                PlayerController.Instance.maxHp += 20f;
-                PlayerController.Instance.hp = PlayerController.Instance.maxHp;
-                PlayerController.Instance.maxStamina += 22f;
-            }
-            AudioSynth.Play("rare", 0.7f);
-            GameManager.Instance?.PushToast($"Gym Lv{gymLevel}: +5kg tải trọng, +20 HP, +1 ô Rùa Mai Két!");
+            var p = PlayerController.Instance;
+            if (p == null) return;
+            p.maxHp += 20f;
+            p.hp = p.maxHp;
+            p.maxStamina += 22f;
+        }
+
+        /// <summary>Re-applies saved upgrades on a fresh scene, so rebalanced bonuses also reach old saves.</summary>
+        public void RestoreUpgrades(int gym, int pack)
+        {
+            while (gymLevel < Mathf.Min(gym, MaxGymLevel)) ApplyGymLevel();
+            while (backpackLevel < Mathf.Min(pack, MaxBackpackLevel)) ApplyBackpackLevel();
         }
 
         public void AddQuestProgress(string questId, int amount = 1)

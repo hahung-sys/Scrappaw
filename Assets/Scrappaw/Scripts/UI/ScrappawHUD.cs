@@ -23,11 +23,14 @@ namespace Scrappaw.UI
         private GUIStyle _btnStyle;
         private GUIStyle _tabActiveStyle;
         private GUIStyle _popupStyle;
+        private GUIStyle _btnWrapStyle;
         private Texture2D _whiteTex;
         private bool _stylesReady;
 
         private bool _editingSecondaryGun;
         private Vector2 _scrollShop;
+        private Vector2 _scrollFieldGuns;
+        private bool _confirmNewGame;
         private Vector2 _scrollStash;
         private Vector2 _scrollQuests;
 
@@ -76,6 +79,8 @@ namespace Scrappaw.UI
             _btnStyle.normal.textColor = Palette.UiTextLight;
             _btnStyle.normal.background = MakeTex(Palette.ShadowSlate);
             _btnStyle.hover.background = MakeTex(Palette.PropAwningWarm);
+
+            _btnWrapStyle = new GUIStyle(_btnStyle) { wordWrap = true };
 
             _tabActiveStyle = new GUIStyle(_btnStyle);
             _tabActiveStyle.normal.background = MakeTex(Palette.PropAwningWarm);
@@ -620,11 +625,11 @@ namespace Scrappaw.UI
             GUILayout.BeginArea(rect, _panelStyle);
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label($"SCRAPPAW BUNKER  •  Xu: {inv.cash}", _titleStyle, GUILayout.Width(270));
+            GUILayout.Label($"{(gm.InBunker ? "CĂN CỨ" : "TRONG TRẬN")}  •  Xu: {inv.cash}", _titleStyle, GUILayout.Width(270));
             if (GUILayout.Button("1. Ba Lô & Rùa", gm.ActiveMenuTab == 0 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 0;
             if (GUILayout.Button("2. Độ Súng 3D", gm.ActiveMenuTab == 1 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 1;
-            if (GUILayout.Button("3. Shop Vũ Khí & Giáp", gm.ActiveMenuTab == 2 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 2;
-            if (GUILayout.Button("4. Bếp, Chế Tạo & Quest", gm.ActiveMenuTab == 3 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 3;
+            if (gm.InBunker && GUILayout.Button("3. Shop Vũ Khí & Giáp", gm.ActiveMenuTab == 2 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 2;
+            if (GUILayout.Button(gm.InBunker ? "4. Bếp, Chế Tạo & Quest" : "3. Nhiệm Vụ", gm.ActiveMenuTab == 3 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 3;
             GUILayout.Space(8);
             if (GUILayout.Button("Đóng [Tab]", _btnStyle, GUILayout.Width(92), GUILayout.Height(28))) gm.ToggleInventory(false);
             GUILayout.EndHorizontal();
@@ -633,7 +638,7 @@ namespace Scrappaw.UI
             switch (gm.ActiveMenuTab)
             {
                 case 0: DrawTabInventory(gm, inv); break;
-                case 1: DrawTabGunsmith(p, inv); break;
+                case 1: DrawTabGunsmith(p, gm, inv); break;
                 case 2: DrawTabShops(p, inv); break;
                 case 3: DrawTabBunkerAndQuests(gm, inv); break;
             }
@@ -685,21 +690,30 @@ namespace Scrappaw.UI
             GUILayout.Label($"Chìa khóa / Thẻ từ đã lưu: {inv.registeredKeys.Count}", _smallStyle);
             if (gm.InBunker)
             {
+                DrawSaveControls(gm);
                 if (GUILayout.Button("► XUẤT KÍCH KHU CHỢ CŨ", _tabActiveStyle, GUILayout.Height(38))) gm.RedeployToRaid();
             }
             else
             {
-                GUILayout.Label($"Đang trong trận — về Căn cứ bằng cách rút lui: {gm.OpenExtractSummary()} (xem Bản đồ [M])", _smallStyle);
+                GUILayout.Label($"Đang trong trận — về Căn cứ bằng cách rút lui: {gm.OpenExtractSummary()} (xem Bản đồ [M]). Thoát game lúc này tính như gục ngã!", _smallStyle);
             }
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(288), GUILayout.Height(485));
             GUILayout.Label($"KHO CĂN CỨ ({inv.bunkerStash.Count} loại)", _textStyle);
             _scrollStash = GUILayout.BeginScrollView(_scrollStash);
-            foreach (var st in inv.bunkerStash)
+            for (int i = 0; i < inv.bunkerStash.Count; i++)
             {
+                var st = inv.bunkerStash[i];
                 bool star = inv.IsQuestWantedItem(st.def);
+                GUILayout.BeginHorizontal();
                 GUILayout.Label($"• {(star ? "★ " : "")}{st.def.displayName} x{st.count}  ({st.TotalValue} Xu)", _smallStyle);
+                if (gm.InBunker)
+                {
+                    if (GUILayout.Button("Lấy 1", _btnStyle, GUILayout.Width(46))) inv.WithdrawFromStash(i, 1);
+                    else if (GUILayout.Button("Hết", _btnStyle, GUILayout.Width(36))) inv.WithdrawFromStash(i, st.count);
+                }
+                GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
@@ -707,7 +721,25 @@ namespace Scrappaw.UI
             GUILayout.EndHorizontal();
         }
 
-        private void DrawTabGunsmith(PlayerController p, InventorySystem inv)
+        private void DrawSaveControls(GameManager gm)
+        {
+            GUILayout.Label(SaveSystem.LastSavedAt.HasValue ? $"Tự động lưu lúc {SaveSystem.LastSavedAt.Value:HH:mm:ss}" : "Chưa lưu được tiến trình!", _smallStyle);
+            if (!_confirmNewGame)
+            {
+                if (GUILayout.Button("Chơi lại từ đầu…", _btnStyle, GUILayout.Height(24))) _confirmNewGame = true;
+            }
+            else
+            {
+                GUILayout.Label("Xóa TOÀN BỘ tiến trình đã lưu?", _textStyle);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Xóa hết", _btnStyle, GUILayout.Height(24))) { _confirmNewGame = false; gm.StartNewGame(); }
+                if (GUILayout.Button("Không", _tabActiveStyle, GUILayout.Height(24))) _confirmNewGame = false;
+                GUILayout.EndHorizontal();
+            }
+            GUILayout.Space(8);
+        }
+
+        private void DrawTabGunsmith(PlayerController p, GameManager gm, InventorySystem inv)
         {
             GunDef gun = _editingSecondaryGun ? p.secondaryGun : p.primaryGun;
             GunModState mods = _editingSecondaryGun ? p.secondaryMods : p.primaryMods;
@@ -738,7 +770,8 @@ namespace Scrappaw.UI
             GUILayout.Label($"• Tầm hiệu quả: {range:0.0}m", _textStyle);
             GUILayout.Label($"• Bán kính tiếng ồn: {noise:0.0}m {(mods.HasSuppressor ? "(ÊM!)" : "")}", _textStyle);
             GUILayout.FlexibleSpace();
-            GUILayout.Label("Mẹo: Bạn cũng có thể tìm thấy Súng mới & Ống Giảm Thanh / ACOG 4x trực tiếp trong Hòm Vũ Khí Quân Dụng ngoài bản đồ!", _smallStyle);
+            if (!gm.InBunker) DrawFieldGunSwap(p, inv);
+            else GUILayout.Label("Mẹo: Bạn cũng có thể tìm thấy Súng mới & Ống Giảm Thanh / ACOG 4x trực tiếp trong Hòm Vũ Khí Quân Dụng ngoài bản đồ!", _smallStyle);
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(595), GUILayout.Height(485));
@@ -751,6 +784,19 @@ namespace Scrappaw.UI
             GUILayout.EndHorizontal();
         }
 
+        /// <summary>The shop is closed mid-raid, so guns found in crates are equipped here.</summary>
+        private void DrawFieldGunSwap(PlayerController p, InventorySystem inv)
+        {
+            GUILayout.Label($"ĐỔI SÚNG {(_editingSecondaryGun ? "PHỤ" : "CHÍNH")} (súng đã có):", _smallStyle);
+            _scrollFieldGuns = GUILayout.BeginScrollView(_scrollFieldGuns, GUILayout.Height(130));
+            foreach (var g in ArsenalCatalog.Guns)
+            {
+                if (!inv.unlockedWeapons.Contains(g.id) || g.id == p.primaryGun.id || g.id == p.secondaryGun.id) continue;
+                if (GUILayout.Button(g.displayName, _btnStyle, GUILayout.Height(24))) inv.BuyOrEquipGun(g, !_editingSecondaryGun);
+            }
+            GUILayout.EndScrollView();
+        }
+
         private void DrawAttachmentSlotRow(string title, AttachmentSlot slot, GunModState mods, InventorySystem inv, PlayerController p)
         {
             AttachmentDef equipped = mods.GetSlot(slot);
@@ -761,6 +807,7 @@ namespace Scrappaw.UI
                 if (a.slot != slot) continue;
                 bool isEq = equipped != null && equipped.id == a.id;
                 bool owned = inv.unlockedAttachments.Contains(a.id);
+                if (!owned && !GameManager.Instance.InBunker) continue;
                 string label = isEq ? $"✓ {a.displayName}" : (owned ? a.displayName : $"{a.displayName} ({a.price} Xu)");
                 if (GUILayout.Button(label, isEq ? _tabActiveStyle : _btnStyle, GUILayout.Height(28)))
                 {
@@ -841,20 +888,26 @@ namespace Scrappaw.UI
         private void DrawTabBunkerAndQuests(GameManager gm, InventorySystem inv)
         {
             GUILayout.BeginHorizontal();
+            if (gm.InBunker) DrawKitchenAndWorkbench(gm, inv);
+            DrawQuestBoard(inv, gm.InBunker ? 445 : 890);
+            GUILayout.EndHorizontal();
+        }
 
+        private void DrawKitchenAndWorkbench(GameManager gm, InventorySystem inv)
+        {
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(435), GUILayout.Height(485));
             GUILayout.Label("🍲 BẾP DÃ CHIẾN — ĐẦU BẾP 'BƠ'", _textStyle);
             foreach (var meal in ItemCatalog.Meals)
             {
                 int have = inv.CountTotal(meal.ingredientId);
-                if (GUILayout.Button($"Nấu {meal.displayName} (Có {have}) → {meal.description}", _btnStyle))
+                if (GUILayout.Button($"Nấu {meal.displayName} (Có {have}) → {meal.description}", _btnWrapStyle))
                     inv.CookMeal(meal);
             }
 
             GUILayout.Space(12);
             GUILayout.Label("🔧 BÀN CHẾ TẠO — KỸ SƯ 'TÍ'", _textStyle);
-            if (GUILayout.Button("Chế Túi Sơ Cứu IFAK (1 Vải bạt hoặc 1 Băng keo)", _btnStyle)) inv.CraftMedkitFromScrap();
-            if (GUILayout.Button("Chế Ống Giảm Thanh PBS/Osprey (2 Ốc vít/Ống thép + 1 Băng keo)", _btnStyle)) inv.CraftSuppressorFromScrap();
+            if (GUILayout.Button("Chế Túi Sơ Cứu IFAK (1 Vải bạt hoặc 1 Băng keo)", _btnWrapStyle)) inv.CraftMedkitFromScrap();
+            if (GUILayout.Button("Chế Ống Giảm Thanh PBS/Osprey (2 Ốc vít/Ống thép + 1 Băng keo)", _btnWrapStyle)) inv.CraftSuppressorFromScrap();
 
             GUILayout.Space(12);
             GUILayout.Label($"💪 PHÒNG GYM — 'TẠ' (Cấp {inv.gymLevel}/4)", _textStyle);
@@ -869,8 +922,11 @@ namespace Scrappaw.UI
             if (GUILayout.Button("Gắt (Hard)", gm.difficulty == GameDifficulty.Spicy ? _tabActiveStyle : _btnStyle)) gm.difficulty = GameDifficulty.Spicy;
             GUILayout.EndHorizontal();
             GUILayout.EndVertical();
+        }
 
-            GUILayout.BeginVertical(_cardStyle, GUILayout.Width(445), GUILayout.Height(485));
+        private void DrawQuestBoard(InventorySystem inv, float width)
+        {
+            GUILayout.BeginVertical(_cardStyle, GUILayout.Width(width), GUILayout.Height(485));
             GUILayout.Label($"★ BẢNG NHIỆM VỤ CƯ DÂN BUNKER ({CountCompletedQuests(inv)}/{inv.quests.Count})", _textStyle);
             _scrollQuests = GUILayout.BeginScrollView(_scrollQuests);
             foreach (var q in inv.quests)
@@ -882,8 +938,6 @@ namespace Scrappaw.UI
             }
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
-
-            GUILayout.EndHorizontal();
         }
 
         private void DrawEndModal(string title, Color accent, string btnLabel, System.Action onClick)
