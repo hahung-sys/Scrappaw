@@ -52,6 +52,21 @@ namespace Scrappaw.Core
         public static readonly Color LanternAmber   = Hex("#F5B041");
         public static readonly Color FlashlightWarm = Hex("#FFF3D1");
 
+        // Bunker interior
+        public static readonly Color BulbWarm       = Hex("#FFD2A0");
+        public static readonly Color BulbWork       = Hex("#FFEAD0");
+        public static readonly Color ShaftDaylight  = Hex("#9CC4F0");
+        public static readonly Color BunkerFill     = Hex("#B4BCCB");
+        public static readonly Color BunkerAmbientSky    = Hex("#74747A");
+        public static readonly Color BunkerAmbientMid    = Hex("#73675C");
+        public static readonly Color BunkerAmbientGround = Hex("#40372F");
+        public static readonly Color EarthDark      = Hex("#0D0B0A");
+        public static readonly Color TileAged       = Hex("#B9CFC6");
+        public static readonly Color SteelNeutral   = Hex("#A3A4A3");
+        public static readonly Color LinenBlue      = Hex("#4E6E96");
+        public static readonly Color NpcWolfGray    = Hex("#6C7684");
+        public static readonly Color NpcButter      = Hex("#EBCB7A");
+
         // Gameplay Signifiers
         public static readonly Color ExtractGreen   = Hex("#2ECC71");
         public static readonly Color DangerCoral    = Hex("#E74C3C");

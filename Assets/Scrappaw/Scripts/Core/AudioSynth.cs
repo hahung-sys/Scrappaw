@@ -52,6 +52,7 @@ namespace Scrappaw.Core
             _clips["extract"]   = MakeTone("extract",         0.45f, 440f, 880f, 0.30f);
             _clips["door"]      = MakeTone("door",            0.38f, 210f, 120f, 0.30f);
             _clips["engine"]    = MakeNoiseBurst("engine",    0.55f, 160f, 0.55f, false);
+            _clips["drip"]      = MakeTone("drip",            0.07f, 1500f, 620f, 0.30f);
             _clips["plane"]     = MakeNoiseBurst("plane",     1.40f, 260f, 0.40f, false);
         }
 

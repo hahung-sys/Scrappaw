@@ -236,7 +236,7 @@ namespace Scrappaw.Gameplay
             return root;
         }
 
-        private static GameObject MakePart(PrimitiveType type, string name, Transform parent, Material mat, Vector3 pos, Vector3 scale, Quaternion rot)
+        public static GameObject MakePart(PrimitiveType type, string name, Transform parent, Material mat, Vector3 pos, Vector3 scale, Quaternion rot)
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;

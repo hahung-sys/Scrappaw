@@ -1,0 +1,3 @@
+Surface textures (*_Color, *_Normal, *_Mask) are derived from ambientCG.com materials, licensed CC0 1.0 Universal:
+Concrete036, Concrete031, Tiles133A, Bricks105, WoodFloor041, Planks037A, Wood049, Metal032, Rust004, DiamondPlate008C, Fabric030, PaintedMetal004.
+Signs, map, rug, board, stripes and particle textures were drawn for SCRAPPAW.

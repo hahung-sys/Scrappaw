@@ -29,9 +29,9 @@ namespace Scrappaw.Editor
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            SetupLightingAndVolume();
+            Light sun = SetupLightingAndVolume();
             GameObject mapRoot = BuildExpandedDistrictGeometry();
-            BuildBunkerNpcsAndStations();
+            BunkerBuilder.Build(mapRoot.transform, sun);
             BuildManagersAndCamera();
             BuildPlayerAndTurtle();
             BuildLootPickupsInteractablesAndExtracts();
@@ -60,7 +60,7 @@ namespace Scrappaw.Editor
             Debug.Log("[SCRAPPAW] Built Upgraded 180x180m Map 1 + Baked NavMesh at " + path + " — Press PLAY!");
         }
 
-        private static void SetupLightingAndVolume()
+        private static Light SetupLightingAndVolume()
         {
             var sunGo = new GameObject("Sun_DuskKey");
             var sun = sunGo.AddComponent<Light>();
@@ -106,6 +106,7 @@ namespace Scrappaw.Editor
                 AssetDatabase.AddObjectToAsset(component, profile);
             AssetDatabase.SaveAssets();
             vol.sharedProfile = profile; // 'profile' is a runtime-only instance and is not serialized
+            return sun;
         }
 
         private static GameObject BuildExpandedDistrictGeometry()
@@ -182,9 +183,6 @@ namespace Scrappaw.Editor
             // Blast door bulkhead (solid so raid & bunker stay cleanly separated)
             MakeBox("Bunker_BlastBulkhead", map, new Vector3(0f, 1.8f, -64f), new Vector3(8.2f, 3.6f, 1.1f), matMetal);
             MakeBox("Bunker_BlastHeader", map, new Vector3(0f, 3.75f, -64f), new Vector3(9.4f, 0.5f, 1.8f), matStripe);
-            // Cozy bunker interior props (rug, weapon rack, map table)
-            MakeNoColBox("Bunker_Rug", map, new Vector3(0f, 0.06f, -74f), new Vector3(9f, 0.02f, 6f), matAwnWarm);
-            MakeBox("Bunker_BriefingTable", map, new Vector3(0f, 0.55f, -70f), new Vector3(2.8f, 1.1f, 1.6f), matWood);
 
             // 3. Zone 1: Entry Courtyard & Guard Checkpoint (Z = -54 .. -34)
             MakeBox("GuardBooth_W", map, new Vector3(-11f, 1.4f, -46f), new Vector3(4.2f, 2.8f, 4.2f), matBrick);
@@ -334,7 +332,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>
-        /// 21 warm lamps. Street lamps hang from a pole, lamps inside roofless buildings from a cable
+        /// 18 warm lamps for the raid map (the bunker has its own, see BunkerBuilder). Street lamps hang from a pole, lamps inside roofless buildings from a cable
         /// strung between the walls, so no bulb floats in the air.
         /// </summary>
         private static void BuildLanterns(Transform map)
@@ -343,8 +341,6 @@ namespace Scrappaw.Editor
             Material bulb = Palette.MakeToyMaterial(Palette.LanternAmber, 0.2f, 0f, Palette.LanternAmber * 2.2f);
 
             // Cables: wall-top anchor, lamp(s), wall-top anchor
-            HangLampsOnCable(map, metal, bulb, new Vector3(-20.5f, 3.6f, -77f), new Vector3(20.5f, 3.6f, -77f),
-                new Vector3(-12f, 4.0f, -76f), new Vector3(0f, 4.2f, -73f), new Vector3(12f, 4.0f, -76f)); // Bunker
             HangLampsOnCable(map, metal, bulb, new Vector3(-69f, 3.4f, -6f), new Vector3(-43f, 3.4f, -12.93f), new Vector3(-54f, 3.8f, -10f)); // Diner
             HangLampsOnCable(map, metal, bulb, new Vector3(-22f, 4.2f, 42f), new Vector3(22f, 4.2f, 42f), new Vector3(0f, 4.6f, 42f)); // Warehouse
             HangLampsOnCable(map, metal, bulb, new Vector3(-22f, 4.2f, 60f), new Vector3(22f, 4.2f, 60f), new Vector3(0f, 4.4f, 60f)); // VIP vault
@@ -675,41 +671,6 @@ namespace Scrappaw.Editor
             MakeBox("PalletCargo", parent, pos + new Vector3(0.2f, 0.85f, -0.1f), new Vector3(1.4f, 0.9f, 1.4f), woodMat);
         }
 
-        private static void BuildBunkerNpcsAndStations()
-        {
-            var hub = new GameObject("Bunker_Facilities_And_NPCs").transform;
-
-            MakeBunkerFacility(hub, "Stash_KhoDo", "Kho Chứa Đồ & Rùa Mai Két", 0, new Vector3(-13f, 0f, -74f), Palette.PropContainer, Palette.HeroCream);
-            MakeBunkerFacility(hub, "Workbench_Ti", "Bàn Độ Súng 3D — Kỹ sư Tí", 1, new Vector3(-4.5f, 0f, -79f), Palette.LanternAmber, Palette.HeroGinger);
-            MakeBunkerFacility(hub, "Shop_Soi_Mit", "Shop Vũ Khí (Sói) & Giáp (Mít)", 2, new Vector3(4.5f, 0f, -79f), Palette.PropAwningWarm, Palette.EnemyGuard);
-            MakeBunkerFacility(hub, "Kitchen_Gym_Bo_Ta", "Bếp (Bơ), Gym (Tạ) & Nhiệm vụ", 3, new Vector3(13f, 0f, -74f), Palette.PropAwningSage, Palette.EnemyTabby);
-        }
-
-        private static void MakeBunkerFacility(Transform parent, string name, string label, int tabIdx, Vector3 pos, Color counterCol, Color npcFur)
-        {
-            var counter = MakeBox(name, parent, pos + new Vector3(0f, 0.6f, 0f), new Vector3(3.0f, 1.2f, 1.4f), Palette.MakeToyMaterial(counterCol, 0.34f, 0.15f));
-            var st = counter.AddComponent<BunkerStation>();
-            st.stationLabel = label;
-            st.targetTabIndex = tabIdx;
-
-            var npc = new GameObject(name + "_NPC");
-            npc.transform.SetParent(parent);
-            npc.transform.position = pos + new Vector3(0f, 0f, -1.4f);
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.DestroyImmediate(body.GetComponent<Collider>());
-            body.transform.SetParent(npc.transform, false);
-            body.transform.localPosition = new Vector3(0f, 0.75f, 0f);
-            body.transform.localScale = new Vector3(0.75f, 0.55f, 0.75f);
-            body.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(npcFur, 0.26f, 0.02f);
-
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.DestroyImmediate(head.GetComponent<Collider>());
-            head.transform.SetParent(npc.transform, false);
-            head.transform.localPosition = new Vector3(0f, 1.35f, 0f);
-            head.transform.localScale = new Vector3(0.68f, 0.62f, 0.68f);
-            head.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(npcFur, 0.26f, 0.02f);
-        }
-
         private static void BuildManagersAndCamera()
         {
             var sys = new GameObject("_SCRAPPAW_Systems");
@@ -872,9 +833,6 @@ namespace Scrappaw.Editor
             var panel = MakeLocalBox("DoorPanel_Visual", gate.transform, new Vector3(0f, 1.65f, 0f), new Vector3(5.6f, 3.3f, 1.35f),
                 Palette.MakeToyMaterial(Palette.PropContainer, 0.4f, 0.45f));
             Object.DestroyImmediate(panel.GetComponent<Collider>());
-            var lightStrip = MakeLocalBox("ExitSign", gate.transform, new Vector3(0f, 3.1f, -0.72f), new Vector3(2.8f, 0.35f, 0.12f),
-                Palette.MakeToyMaterial(Palette.ExtractGreen, 0.3f, 0f, Palette.ExtractGreen * 1.4f));
-            Object.DestroyImmediate(lightStrip.GetComponent<Collider>());
 
             gate.AddComponent<BunkerGate>();
         }

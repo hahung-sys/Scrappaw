@@ -22,6 +22,7 @@ namespace Scrappaw.Gameplay
         private float _shakeTime;
         private Vector3 _recoilKickOffset;
         private Camera _cam;
+        private Bounds? _limits;
 
         private void Awake()
         {
@@ -46,9 +47,18 @@ namespace Scrappaw.Gameplay
             Instance._recoilKickOffset = Vector3.ClampMagnitude(Instance._recoilKickOffset + push, 0.55f);
         }
 
+        /// <summary>Keeps the point the camera follows inside an area; null follows the player everywhere.</summary>
+        public void LimitView(Bounds? area)
+        {
+            _limits = area;
+            if (target != null) SnapTo(target.position);
+        }
+
+        private Vector3 Focus(Vector3 p) => _limits.HasValue ? _limits.Value.ClosestPoint(p) : p;
+
         public void SnapTo(Vector3 targetPosition)
         {
-            transform.position = targetPosition + offset;
+            transform.position = Focus(targetPosition) + offset;
             _vel = Vector3.zero;
             _recoilKickOffset = Vector3.zero;
         }
@@ -69,7 +79,7 @@ namespace Scrappaw.Gameplay
                 lookAhead = new Vector3(norm.x * lookAheadStrength * mult, 0f, norm.y * lookAheadStrength * mult);
             }
 
-            Vector3 desired = target.position + offset + lookAhead;
+            Vector3 desired = Focus(target.position) + offset + lookAhead;
             Vector3 smoothed = Vector3.SmoothDamp(transform.position, desired, ref _vel, followSmooth) + _recoilKickOffset;
 
             if (_shakeTime > 0f)

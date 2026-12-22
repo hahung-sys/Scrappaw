@@ -23,12 +23,13 @@ namespace Scrappaw.Core
         public const int ShopTab = 2; // bunker only
         public int ActiveMenuTab { get; set; }
         public bool IsRaidActive => phase == GamePhase.Playing && !InBunker;
-        public bool IsUiBlocking => InventoryOpen || MapOpen || phase != GamePhase.Playing;
+        public bool IsUiBlocking => InventoryOpen || MapOpen || _climbing || phase != GamePhase.Playing;
 
         public bool HasMapPing { get; private set; }
         public Vector3 MapPingWorld { get; private set; }
 
         public Vector3 bunkerSpawn = new Vector3(0f, 1f, -74f);
+        public Vector3 bunkerLadder = new Vector3(-6.9f, 0.1f, -66.15f); // foot of the ladder below the manhole
         public Vector3 raidSpawn = new Vector3(0f, 1f, -54f);
 
         public string ToastMessage { get; private set; } = "";
@@ -101,7 +102,7 @@ namespace Scrappaw.Core
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && phase == GamePhase.Playing)
+            if (kb != null && phase == GamePhase.Playing && !_climbing)
             {
                 if (kb.bKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame)
                 {
@@ -288,13 +289,51 @@ namespace Scrappaw.Core
 
             if (turtle != null) turtle.enabled = true;
             zone.HoldLidOpen(false);
-            _climbing = false;
-            if (phase != GamePhase.Extracted) yield break; // something else already ended this raid screen
+            if (phase != GamePhase.Extracted) { _climbing = false; yield break; } // something else already ended this raid screen
 
             var inv = InventorySystem.Instance;
             string haul = inv != null ? $"Thu được {inv.RaidFindCount} món (≈{inv.RaidFindValue} Xu)." : "";
             EnterBunkerHub();
             PushToast($"★ Rút lui thành công qua {zone.extractId}! {haul}");
+            yield return ArriveByLadder(p, turtle);
+            _climbing = false;
+        }
+
+        /// <summary>Home again: the cat climbs down the bunker ladder and the turtle plops down beside it.</summary>
+        private IEnumerator ArriveByLadder(PlayerController p, TurtleCompanion turtle)
+        {
+            const float climb = 1.5f, height = 3.4f, turtleStart = 0.9f, turtleFall = 0.55f;
+            TeleportPlayer(p, bunkerLadder);
+            var cc = p.GetComponent<CharacterController>();
+            cc.enabled = false;
+            if (turtle != null) turtle.enabled = false;
+            Vector3 turtleSpot = bunkerLadder + new Vector3(1.5f, 0f, -0.9f);
+            turtleSpot.y = 0f;
+            bool landed = false;
+
+            for (float t = 0f; t < climb; t += Time.deltaTime)
+            {
+                ScreenFade = Mathf.Clamp01(1f - t / 0.5f);
+                float left = 1f - Mathf.Clamp01(t / (climb - 0.1f));
+                float rung = Mathf.Sin(left * Mathf.PI * 6f); // sways from paw to paw
+                p.transform.SetPositionAndRotation(
+                    bunkerLadder + new Vector3(rung * 0.06f, height * left, 0.35f * Mathf.Min(1f, left * 5f)),
+                    Quaternion.Euler(0f, rung * 7f, 0f));
+                if (turtle != null)
+                {
+                    float fall = Mathf.Clamp01((t - turtleStart) / turtleFall);
+                    turtle.transform.position = turtleSpot + Vector3.up * (4.2f * (1f - fall * fall));
+                    if (fall >= 1f && !landed) { landed = true; AudioSynth.Play("melee_hit", 0.25f); }
+                }
+                yield return null;
+            }
+            p.transform.position = bunkerLadder;
+            cc.enabled = true;
+            if (turtle != null)
+            {
+                turtle.transform.position = turtleSpot;
+                turtle.enabled = true;
+            }
         }
 
         private static void DropInto(Transform who, Vector3 from, Vector3 hole, float t, float step, float sink, float depth)
