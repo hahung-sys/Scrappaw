@@ -40,7 +40,17 @@ namespace Scrappaw.Core
             _clips["swing"]     = MakeNoiseBurst("swing",     0.11f, 700f, 0.25f, false);
             _clips["melee_hit"] = MakeNoiseBurst("melee_hit", 0.14f, 260f, 0.50f, true);
             _clips["clang"]     = MakeTone("clang",           0.18f, 920f, 520f, 0.30f);
-            _clips["boom"]      = MakeNoiseBurst("boom",      0.42f, 180f, 0.72f, true);
+            _clips["boom"]      = MakeBoom("boom",            1.10f, 92f, 30f, 0.95f);
+            _clips["bang"]      = MakeBoom("bang",            0.45f, 190f, 70f, 0.85f);
+            _clips["whoomp"]    = MakeBoom("whoomp",          0.70f, 70f, 42f, 0.60f);
+            _clips["slam"]      = MakeBoom("slam",            0.28f, 120f, 48f, 0.75f);
+            _clips["whoosh"]    = MakeNoiseBurst("whoosh",    0.20f, 520f, 0.42f, false);
+            _clips["zap"]       = MakeCrackle("zap",          0.42f, 5200f, 0.34f, 70f);
+            _clips["burn"]      = MakeCrackle("burn",         0.80f, 1500f, 0.30f, 16f);
+            _clips["glass"]     = MakeCrackle("glass",        0.26f, 9000f, 0.40f, 42f);
+            _clips["clink"]     = MakeTone("clink",           0.07f, 2300f, 1700f, 0.20f);
+            _clips["pin"]       = MakeTone("pin",             0.06f, 1500f, 2600f, 0.18f);
+            _clips["charged"]   = MakeTone("charged",         0.16f, 900f, 1800f, 0.20f);
             _clips["smoke"]     = MakeNoiseBurst("smoke",     0.35f, 1600f, 0.22f, false);
             _clips["flash"]     = MakeTone("flash",           0.30f, 1900f, 1200f, 0.25f);
             _clips["catnip"]    = MakeTone("catnip",          0.28f, 520f, 980f, 0.24f);
@@ -83,6 +93,46 @@ namespace Scrappaw.Core
                 data[i] = Mathf.Clamp((lp * 0.9f + body) * env * gain, -1f, 1f);
             }
 
+            AudioClip clip = AudioClip.Create(name, count, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>A deep falling thump under a burst of noise that rolls away.</summary>
+        private AudioClip MakeBoom(string name, float duration, float fStart, float fEnd, float gain)
+        {
+            int count = Mathf.CeilToInt(SampleRate * duration);
+            float[] data = new float[count];
+            float phase = 0f, low = 0f, mid = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / count;
+                phase += 2f * Mathf.PI * Mathf.Lerp(fStart, fEnd, Mathf.Sqrt(t)) / SampleRate;
+                float n = Random.Range(-1f, 1f);
+                low += 0.045f * (n - low);
+                mid += 0.32f * (n - mid);
+                float v = Mathf.Sin(phase) * Mathf.Exp(-4.2f * t) * 0.9f + low * 2.6f * Mathf.Exp(-3.4f * t) + mid * 0.9f * Mathf.Exp(-16f * t);
+                data[i] = (float)System.Math.Tanh(v * 1.5f) * gain * Mathf.Clamp01((1f - t) * 8f);
+            }
+            AudioClip clip = AudioClip.Create(name, count, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>Random snaps, for sparks, fire and breaking glass.</summary>
+        private AudioClip MakeCrackle(string name, float duration, float cutoff, float gain, float snapsPerSecond)
+        {
+            int count = Mathf.CeilToInt(SampleRate * duration);
+            float[] data = new float[count];
+            float env = 1f, lp = 0f, alpha = Mathf.Clamp01(cutoff / (cutoff + SampleRate / (2f * Mathf.PI)));
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / count;
+                if (Random.value < snapsPerSecond / SampleRate) env = Random.Range(0.5f, 1f);
+                env *= 0.9975f;
+                lp += alpha * (Random.Range(-1f, 1f) - lp);
+                data[i] = lp * env * gain * (1f - t);
+            }
             AudioClip clip = AudioClip.Create(name, count, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;

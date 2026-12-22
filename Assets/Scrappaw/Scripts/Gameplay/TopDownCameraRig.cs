@@ -21,6 +21,10 @@ namespace Scrappaw.Gameplay
         private float _shakeAmp;
         private float _shakeTime;
         private Vector3 _recoilKickOffset;
+        private Vector3 _steady; // where the camera would be without kick and shake
+
+        /// <summary>How far kick and shake have moved the camera this frame. Aiming leaves it out.</summary>
+        public Vector3 Jolt { get; private set; }
         private Camera _cam;
         private Bounds? _limits;
 
@@ -28,6 +32,7 @@ namespace Scrappaw.Gameplay
         {
             Instance = this;
             _cam = GetComponent<Camera>();
+            _steady = transform.position;
         }
 
         public static void Shake(float amplitude, float duration)
@@ -58,7 +63,8 @@ namespace Scrappaw.Gameplay
 
         public void SnapTo(Vector3 targetPosition)
         {
-            transform.position = Focus(targetPosition) + offset;
+            transform.position = _steady = Focus(targetPosition) + offset;
+            Jolt = Vector3.zero;
             _vel = Vector3.zero;
             _recoilKickOffset = Vector3.zero;
         }
@@ -80,16 +86,19 @@ namespace Scrappaw.Gameplay
             }
 
             Vector3 desired = Focus(target.position) + offset + lookAhead;
-            Vector3 smoothed = Vector3.SmoothDamp(transform.position, desired, ref _vel, followSmooth) + _recoilKickOffset;
+            // Kick and shake are added on top, never fed back: otherwise a burst drags the camera away, further the higher the frame rate
+            _steady = Vector3.SmoothDamp(_steady, desired, ref _vel, followSmooth);
+            Vector3 jolt = _recoilKickOffset;
 
             if (_shakeTime > 0f)
             {
                 _shakeTime -= Time.unscaledDeltaTime;
-                smoothed += Random.insideUnitSphere * _shakeAmp;
+                jolt += Random.insideUnitSphere * _shakeAmp;
                 if (_shakeTime <= 0f) _shakeAmp = 0f;
             }
 
-            transform.position = smoothed;
+            Jolt = jolt;
+            transform.position = _steady + jolt;
             transform.rotation = Quaternion.Euler(52f, 0f, 0f);
         }
     }

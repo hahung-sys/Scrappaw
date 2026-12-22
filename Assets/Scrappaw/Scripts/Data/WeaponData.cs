@@ -117,6 +117,9 @@ namespace Scrappaw.Data
         public float recoilSide = 0.4f;     // Horizontal drift on rapid fire
         public float recoilRecovery = 9.0f; // Spring recovery speed
         public float recoilShake;
+        public float recoilPull = 0.6f;     // Degrees a shot in a long burst drags the aim aside
+        public float recoilBias;            // Side the weaving leans to: - left, + right
+        public float recoilTremble = 0.4f;  // Degrees the aim trembles in a long burst
         public float noiseRadius;
         public float zoomLookAhead = 1f;
         public bool hasSuppressor;
@@ -153,6 +156,7 @@ namespace Scrappaw.Data
         public float attackCooldown;
         public float reach;
         public float arcAngle;
+        public float heldLength = 1.2f; // metres from grip to tip in the hand
         public float staminaLight;
         public float staminaHeavy;
         public float knockback;
@@ -230,91 +234,91 @@ namespace Scrappaw.Data
                 id = "gun_glock19", displayName = "Glock 19", category = WeaponCategory.Pistol, tier = 1, price = 0,
                 damage = 22f, armorPen = 1, rpm = 340f, autoFire = false, magSize = 15, reloadTime = 1.20f,
                 range = 24f, spreadMin = 1.0f, spreadMax = 4.2f, bloomPerShot = 0.85f,
-                recoilKick = 0.65f, recoilSide = 0.25f, recoilRecovery = 13f, recoilShake = 0.05f,
+                recoilKick = 0.65f, recoilSide = 0.25f, recoilRecovery = 13f, recoilShake = 0.05f, recoilPull = 0.45f, recoilTremble = 0.15f, recoilBias = 0f,
                 noiseRadius = 15f, sfxKey = "pistol", weight = 0.9f, bodyColor = Palette.GearSlate
             },
             new GunDef {
                 id = "gun_deagle", displayName = "Desert Eagle .50 AE", category = WeaponCategory.Pistol, tier = 3, price = 290,
                 damage = 54f, armorPen = 3, rpm = 185f, autoFire = false, magSize = 7, reloadTime = 1.55f,
                 range = 28f, spreadMin = 0.9f, spreadMax = 5.2f, bloomPerShot = 1.5f,
-                recoilKick = 1.85f, recoilSide = 0.55f, recoilRecovery = 8.5f, recoilShake = 0.14f,
+                recoilKick = 1.85f, recoilSide = 0.55f, recoilRecovery = 8.5f, recoilShake = 0.14f, recoilPull = 1.35f, recoilTremble = 0.3f, recoilBias = 0.2f,
                 noiseRadius = 26f, sfxKey = "rifle", weight = 1.9f, bodyColor = Palette.TurtleMetal
             },
             new GunDef {
                 id = "gun_mp5", displayName = "HK MP5A3", category = WeaponCategory.SMG, tier = 2, price = 0,
                 damage = 18f, armorPen = 2, rpm = 750f, autoFire = true, magSize = 30, reloadTime = 1.70f,
                 range = 23f, spreadMin = 1.4f, spreadMax = 6.0f, bloomPerShot = 0.55f,
-                recoilKick = 0.52f, recoilSide = 0.38f, recoilRecovery = 12.5f, recoilShake = 0.045f,
+                recoilKick = 0.52f, recoilSide = 0.38f, recoilRecovery = 12.5f, recoilShake = 0.045f, recoilPull = 0.62f, recoilTremble = 0.45f, recoilBias = 0.1f,
                 noiseRadius = 21f, hasLaser = true, sfxKey = "smg", weight = 2.6f, bodyColor = Palette.PropMetalDark
             },
             new GunDef {
                 id = "gun_p90", displayName = "FN P90", category = WeaponCategory.SMG, tier = 3, price = 360,
                 damage = 19f, armorPen = 3, rpm = 880f, autoFire = true, magSize = 50, reloadTime = 2.0f,
                 range = 25f, spreadMin = 1.3f, spreadMax = 5.6f, bloomPerShot = 0.48f,
-                recoilKick = 0.46f, recoilSide = 0.34f, recoilRecovery = 13.5f, recoilShake = 0.04f,
+                recoilKick = 0.46f, recoilSide = 0.34f, recoilRecovery = 13.5f, recoilShake = 0.04f, recoilPull = 0.52f, recoilTremble = 0.4f, recoilBias = -0.15f,
                 noiseRadius = 22f, hasLaser = true, sfxKey = "smg", weight = 2.8f, bodyColor = Palette.GearSlate
             },
             new GunDef {
                 id = "gun_vector", displayName = "KRISS Vector .45", category = WeaponCategory.SMG, tier = 4, price = 520,
                 damage = 17f, armorPen = 2, rpm = 1100f, autoFire = true, magSize = 33, reloadTime = 1.50f,
                 range = 21f, spreadMin = 1.2f, spreadMax = 5.4f, bloomPerShot = 0.40f,
-                recoilKick = 0.38f, recoilSide = 0.30f, recoilRecovery = 15.0f, recoilShake = 0.038f,
+                recoilKick = 0.38f, recoilSide = 0.30f, recoilRecovery = 15.0f, recoilShake = 0.038f, recoilPull = 0.42f, recoilTremble = 0.4f, recoilBias = 0.2f,
                 noiseRadius = 22f, hasLaser = true, sfxKey = "smg", weight = 2.7f, bodyColor = Palette.BossBlack
             },
             new GunDef {
                 id = "gun_m870", displayName = "Remington M870", category = WeaponCategory.Shotgun, tier = 2, price = 210,
                 damage = 15f, armorPen = 1, rpm = 95f, pellets = 6, autoFire = false, magSize = 6, reloadTime = 1.95f,
                 range = 15f, spreadMin = 8.0f, spreadMax = 12.5f, bloomPerShot = 1.9f,
-                recoilKick = 2.20f, recoilSide = 0.50f, recoilRecovery = 7.5f, recoilShake = 0.18f,
+                recoilKick = 2.20f, recoilSide = 0.50f, recoilRecovery = 7.5f, recoilShake = 0.18f, recoilPull = 1.5f, recoilTremble = 0.3f, recoilBias = 0f,
                 noiseRadius = 29f, sfxKey = "shotgun", weight = 3.4f, bodyColor = Palette.PropCrateWood
             },
             new GunDef {
                 id = "gun_saiga12", displayName = "Saiga-12K", category = WeaponCategory.Shotgun, tier = 3, price = 410,
                 damage = 14f, armorPen = 2, rpm = 230f, pellets = 6, autoFire = true, magSize = 8, reloadTime = 2.0f,
                 range = 15f, spreadMin = 8.5f, spreadMax = 13.8f, bloomPerShot = 1.8f,
-                recoilKick = 1.75f, recoilSide = 0.65f, recoilRecovery = 8.2f, recoilShake = 0.16f,
+                recoilKick = 1.75f, recoilSide = 0.65f, recoilRecovery = 8.2f, recoilShake = 0.16f, recoilPull = 1.25f, recoilTremble = 0.65f, recoilBias = -0.2f,
                 noiseRadius = 30f, sfxKey = "shotgun", weight = 3.6f, bodyColor = Palette.BossBlack
             },
             new GunDef {
                 id = "gun_ak74m", displayName = "AK-74M", category = WeaponCategory.AR, tier = 3, price = 320,
                 damage = 31f, armorPen = 3, rpm = 600f, autoFire = true, magSize = 30, reloadTime = 2.0f,
                 range = 33f, spreadMin = 1.1f, spreadMax = 5.8f, bloomPerShot = 0.72f,
-                recoilKick = 1.05f, recoilSide = 0.68f, recoilRecovery = 9.5f, recoilShake = 0.09f,
+                recoilKick = 1.05f, recoilSide = 0.68f, recoilRecovery = 9.5f, recoilShake = 0.09f, recoilPull = 1.0f, recoilTremble = 0.7f, recoilBias = 0.35f,
                 noiseRadius = 28f, hasLaser = true, sfxKey = "rifle", weight = 3.5f, bodyColor = Palette.WallBrick
             },
             new GunDef {
                 id = "gun_m4a1", displayName = "Colt M4A1", category = WeaponCategory.AR, tier = 3, price = 380,
                 damage = 27f, armorPen = 3, rpm = 760f, autoFire = true, magSize = 30, reloadTime = 1.85f,
                 range = 34f, spreadMin = 0.9f, spreadMax = 4.9f, bloomPerShot = 0.56f,
-                recoilKick = 0.74f, recoilSide = 0.44f, recoilRecovery = 11.5f, recoilShake = 0.065f,
+                recoilKick = 0.74f, recoilSide = 0.44f, recoilRecovery = 11.5f, recoilShake = 0.065f, recoilPull = 0.72f, recoilTremble = 0.5f, recoilBias = -0.15f,
                 noiseRadius = 27f, hasLaser = true, sfxKey = "rifle", weight = 3.2f, bodyColor = Palette.GearOlive
             },
             new GunDef {
                 id = "gun_scarh", displayName = "FN SCAR-H 7.62", category = WeaponCategory.AR, tier = 4, price = 560,
                 damage = 42f, armorPen = 4, rpm = 540f, autoFire = true, magSize = 20, reloadTime = 1.95f,
                 range = 38f, spreadMin = 0.85f, spreadMax = 5.0f, bloomPerShot = 0.75f,
-                recoilKick = 1.32f, recoilSide = 0.58f, recoilRecovery = 9.2f, recoilShake = 0.11f,
+                recoilKick = 1.32f, recoilSide = 0.58f, recoilRecovery = 9.2f, recoilShake = 0.11f, recoilPull = 1.05f, recoilTremble = 0.65f, recoilBias = 0.25f,
                 noiseRadius = 29f, hasLaser = true, sfxKey = "rifle", weight = 3.7f, bodyColor = Palette.WallCream
             },
             new GunDef {
                 id = "gun_svd", displayName = "SVD Dragunov", category = WeaponCategory.DMR, tier = 3, price = 420,
                 damage = 66f, armorPen = 4, rpm = 165f, autoFire = false, magSize = 10, reloadTime = 2.15f,
                 range = 48f, spreadMin = 0.35f, spreadMax = 2.4f, bloomPerShot = 0.75f,
-                recoilKick = 1.65f, recoilSide = 0.35f, recoilRecovery = 8.8f, recoilShake = 0.14f,
+                recoilKick = 1.65f, recoilSide = 0.35f, recoilRecovery = 8.8f, recoilShake = 0.14f, recoilPull = 1.1f, recoilTremble = 0.25f, recoilBias = 0.15f,
                 noiseRadius = 29f, zoomLookAhead = 1.75f, hasLaser = true, sfxKey = "rifle", weight = 4.2f, bodyColor = Palette.PropCrateWood
             },
             new GunDef {
                 id = "gun_awm", displayName = "AWM .338 Lapua", category = WeaponCategory.Sniper, tier = 4, price = 650,
                 damage = 115f, armorPen = 5, rpm = 65f, autoFire = false, magSize = 5, reloadTime = 2.4f,
                 range = 58f, spreadMin = 0.15f, spreadMax = 1.8f, bloomPerShot = 1.0f,
-                recoilKick = 2.45f, recoilSide = 0.25f, recoilRecovery = 7.0f, recoilShake = 0.20f,
+                recoilKick = 2.45f, recoilSide = 0.25f, recoilRecovery = 7.0f, recoilShake = 0.20f, recoilPull = 1.5f, recoilTremble = 0.2f, recoilBias = 0f,
                 noiseRadius = 34f, zoomLookAhead = 2.0f, hasLaser = true, sfxKey = "shotgun", weight = 5.0f, bodyColor = Palette.GearOlive
             },
             new GunDef {
                 id = "gun_emp", displayName = "Súng Xung Điện Taser X26", category = WeaponCategory.Special, tier = 3, price = 400,
                 damage = 28f, armorPen = 4, rpm = 210f, autoFire = false, magSize = 10, reloadTime = 1.80f,
                 range = 24f, spreadMin = 0.5f, spreadMax = 1.8f, bloomPerShot = 0.35f,
-                recoilKick = 0.22f, recoilSide = 0.10f, recoilRecovery = 16f, recoilShake = 0.03f,
+                recoilKick = 0.22f, recoilSide = 0.10f, recoilRecovery = 16f, recoilShake = 0.03f, recoilPull = 0.2f, recoilTremble = 0.1f, recoilBias = 0f,
                 noiseRadius = 10f, isEmpShock = true, sfxKey = "flash", weight = 2.1f, bodyColor = Palette.ArmorBlue
             }
         };
@@ -323,43 +327,43 @@ namespace Scrappaw.Data
         {
             new MeleeDef {
                 id = "melee_crowbar", displayName = "Xà Beng Thép", pattern = MeleePattern.HeavySlam, tier = 1, price = 0,
-                lightDamage = 34f, heavyDamage = 64f, attackCooldown = 0.55f, reach = 2.1f, arcAngle = 95f,
+                lightDamage = 34f, heavyDamage = 64f, attackCooldown = 0.55f, reach = 2.1f, arcAngle = 95f, heldLength = 1.25f,
                 staminaLight = 12f, staminaHeavy = 24f, knockback = 4.5f, stealthMultiplier = 2.0f,
                 noiseRadius = 5f, isCrowbarUtility = true, bladeColor = Palette.DangerCoral
             },
             new MeleeDef {
                 id = "melee_knife", displayName = "Dao Găm M9 Bayonet", pattern = MeleePattern.Thrust, tier = 1, price = 90,
-                lightDamage = 28f, heavyDamage = 50f, attackCooldown = 0.28f, reach = 1.7f, arcAngle = 60f,
+                lightDamage = 28f, heavyDamage = 50f, attackCooldown = 0.28f, reach = 1.7f, arcAngle = 60f, heldLength = 0.92f,
                 staminaLight = 8f, staminaHeavy = 16f, knockback = 1.5f, stealthMultiplier = 3.5f,
                 noiseRadius = 2f, bladeColor = Palette.RarityCommon
             },
             new MeleeDef {
                 id = "melee_bat", displayName = "Gậy Bóng Chày Louisville", pattern = MeleePattern.WideSwing, tier = 2, price = 140,
-                lightDamage = 32f, heavyDamage = 62f, attackCooldown = 0.60f, reach = 2.3f, arcAngle = 140f,
+                lightDamage = 32f, heavyDamage = 62f, attackCooldown = 0.60f, reach = 2.3f, arcAngle = 140f, heldLength = 1.45f,
                 staminaLight = 14f, staminaHeavy = 26f, knockback = 9.0f, stealthMultiplier = 1.8f,
                 noiseRadius = 5f, bladeColor = Palette.PropCrateWood
             },
             new MeleeDef {
                 id = "melee_pan", displayName = "Chảo Gang Đúc", pattern = MeleePattern.WideSwing, tier = 2, price = 200,
-                lightDamage = 36f, heavyDamage = 68f, attackCooldown = 0.58f, reach = 1.9f, arcAngle = 120f,
+                lightDamage = 36f, heavyDamage = 68f, attackCooldown = 0.58f, reach = 1.9f, arcAngle = 120f, heldLength = 1.2f,
                 staminaLight = 13f, staminaHeavy = 25f, knockback = 7.5f, stealthMultiplier = 2.0f,
                 noiseRadius = 7f, blocksBackShots = true, bladeColor = Palette.BossBlack
             },
             new MeleeDef {
                 id = "melee_axe", displayName = "Rìu Cứu Hỏa", pattern = MeleePattern.HeavySlam, tier = 3, price = 260,
-                lightDamage = 44f, heavyDamage = 86f, attackCooldown = 0.70f, reach = 2.3f, arcAngle = 115f,
+                lightDamage = 44f, heavyDamage = 86f, attackCooldown = 0.70f, reach = 2.3f, arcAngle = 115f, heldLength = 1.45f,
                 staminaLight = 16f, staminaHeavy = 30f, knockback = 6.5f, stealthMultiplier = 2.2f,
                 noiseRadius = 6f, isCrowbarUtility = true, breachesSteel = true, bladeColor = Palette.PropGasRed
             },
             new MeleeDef {
                 id = "melee_baton", displayName = "Dùi Cui Điện Stun Baton", pattern = MeleePattern.Thrust, tier = 3, price = 300,
-                lightDamage = 30f, heavyDamage = 58f, attackCooldown = 0.42f, reach = 2.0f, arcAngle = 95f,
+                lightDamage = 30f, heavyDamage = 58f, attackCooldown = 0.42f, reach = 2.0f, arcAngle = 95f, heldLength = 1.2f,
                 staminaLight = 10f, staminaHeavy = 22f, knockback = 3.5f, stealthMultiplier = 2.4f,
                 noiseRadius = 3.5f, isElectricStun = true, bladeColor = Palette.ArmorBlue
             },
             new MeleeDef {
                 id = "melee_katana", displayName = "Kiếm Katana Thép Rèn", pattern = MeleePattern.IaiDash, tier = 4, price = 520,
-                lightDamage = 48f, heavyDamage = 98f, attackCooldown = 0.46f, reach = 2.9f, arcAngle = 155f,
+                lightDamage = 48f, heavyDamage = 98f, attackCooldown = 0.46f, reach = 2.9f, arcAngle = 155f, heldLength = 1.75f,
                 staminaLight = 14f, staminaHeavy = 30f, knockback = 5.0f, stealthMultiplier = 2.6f,
                 noiseRadius = 3.5f, dashDistance = 4.5f, bladeColor = Palette.HeroCream
             }

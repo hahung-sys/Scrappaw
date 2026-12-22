@@ -30,10 +30,7 @@ namespace Scrappaw.Gameplay
             if (hp <= 0f)
             {
                 _exploded = true;
-                AudioSynth.Play("boom", 1f);
-                TopDownCameraRig.Shake(0.55f, 0.30f);
-                HitSpark.Spawn(transform.position, Palette.LanternAmber, 22);
-                HitSpark.Spawn(transform.position, Palette.DangerCoral, 16);
+                Blast.Explosive(transform.position, 5.5f, true);
                 NoiseSystem.Emit(transform.position, 32f, attacker, true);
                 foreach (var col in Physics.OverlapSphere(transform.position, 5.5f))
                 {

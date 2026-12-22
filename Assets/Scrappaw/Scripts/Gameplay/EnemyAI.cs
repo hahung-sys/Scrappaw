@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using Scrappaw.Core;
+using Scrappaw.Data;
 
 namespace Scrappaw.Gameplay
 {
@@ -66,6 +67,9 @@ namespace Scrappaw.Gameplay
         private float _patrolWait;
         private Vector3 _lastPos;
         private float _stuckTimer;
+        private CatRigRefs _rig;
+        private MeleeDef _bat;
+        private int _swingSide = 1;
 
         private void OnEnable()
         {
@@ -96,6 +100,7 @@ namespace Scrappaw.Gameplay
             }
 
             ConfigureArchetype();
+            _rig = GetComponent<CatRigRefs>();
             BuildIndicator();
             if (archetype == EnemyArchetype.Sniper) BuildSniperLaser();
         }
@@ -144,6 +149,11 @@ namespace Scrappaw.Gameplay
                     };
                     Color vest = isBoss ? Palette.BossGold : Palette.GearSlate;
                     CatModelBuilder.BuildCat(transform, fur, Palette.HeroCream, vest, isBoss ? 1.34f : 1.0f, archetype != EnemyArchetype.Scav, false, isBoss);
+                    if (archetype == EnemyArchetype.Rusher)
+                    {
+                        _bat = ArsenalCatalog.Melees.Find(m => m.id == "melee_bat");
+                        GetComponent<CatRigRefs>().RefreshLoadoutVisuals(null, null, _bat, null, true);
+                    }
                 }
             }
         }
@@ -333,9 +343,17 @@ namespace Scrappaw.Gameplay
                 if (dist < 2.25f && _fireCooldown <= 0f)
                 {
                     _fireCooldown = IsRobotic ? 1.15f : 1.05f;
-                    PlayerController.Instance.TakeDamage(IsRobotic ? 16f : 14f, 1, _player.position, toP.normalized, 4f, gameObject);
-                    SlashArcFx.Spawn(transform.position, transform.forward, 2.0f, 115f, IsRobotic ? Palette.ArmorBlue : Palette.DangerCoral);
-                    AudioSynth.Play(IsRobotic ? "clang" : "swing", 0.55f);
+                    if (IsRobotic)
+                    {
+                        PlayerController.Instance.TakeDamage(16f, 1, _player.position, toP.normalized, 4f, gameObject);
+                        SlashArcFx.Spawn(transform.position, transform.forward, 2.0f, 115f, Palette.ArmorBlue);
+                        AudioSynth.Play("clang", 0.55f);
+                    }
+                    else
+                    {
+                        _swingSide = -_swingSide;
+                        _rig.Swing.Begin(_bat, false, _swingSide, LandBat);
+                    }
                 }
                 return;
             }
@@ -350,8 +368,9 @@ namespace Scrappaw.Gameplay
                     {
                         _sniperLaser.enabled = true;
                         Vector3 start = transform.position + Vector3.up * 1.1f;
+                        bool stopped = Physics.Raycast(start, _lockedAimDir, out RaycastHit wall, 24f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
                         _sniperLaser.SetPosition(0, start);
-                        _sniperLaser.SetPosition(1, start + _lockedAimDir * 24f);
+                        _sniperLaser.SetPosition(1, start + _lockedAimDir * (stopped ? wall.distance : 24f));
                     }
                     if (_sniperLockTimer <= 0f)
                     {
@@ -423,6 +442,18 @@ namespace Scrappaw.Gameplay
                 Projectile.Spawn(muzzle, d, 23f, 22f, 10f, 1, 1f, gameObject, false, Palette.DangerCoral);
                 AudioSynth.Play("pistol", 0.45f);
             }
+        }
+
+        /// <summary>The bat comes round a moment after it was raised, so stepping back in time avoids it.</summary>
+        private void LandBat()
+        {
+            if (!IsAlive || _player == null || PlayerController.Instance == null || state == AiState.Stunned || state == AiState.Catnip) return;
+            Vector3 toP = _player.position - transform.position;
+            toP.y = 0f;
+            if (toP.magnitude > 2.7f) return;
+            PlayerController.Instance.TakeDamage(14f, 1, _player.position, toP.normalized, 4f, gameObject);
+            Fx.Impact(_player.position + Vector3.up - toP.normalized * 0.3f, toP.normalized, Palette.DangerCoral, false);
+            AudioSynth.Play("melee_hit", 0.5f);
         }
 
         private void MoveToward(Vector3 target, float speed)
@@ -567,6 +598,9 @@ namespace Scrappaw.Gameplay
 
             Color numCol = !pierced ? Palette.ArmorBlue : (dealt >= 55f ? Palette.UiAccent : Palette.HeroCream);
             FloatingCombatText.Spawn(transform.position, Mathf.Max(1, Mathf.RoundToInt(dealt)).ToString(), numCol, 0.65f);
+
+            if (_rig != null && pushDir.sqrMagnitude > 0.01f)
+                _rig.Flinch(new Vector3(pushDir.x, 0f, pushDir.z).normalized, Mathf.Clamp(knockback * 1.6f + dealt * 0.12f, 3f, 20f) * (archetype == EnemyArchetype.BossScar ? 0.4f : 1f));
 
             if (knockback > 0f && archetype != EnemyArchetype.BossScar)
                 _cc.Move(pushDir * (knockback * 0.25f));

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Scrappaw.Core;
@@ -62,6 +63,9 @@ namespace Scrappaw.Gameplay
         private CharacterController _cc;
         private CatRigRefs _rig;
         private Camera _cam;
+        private readonly AimRecoil _recoil = new AimRecoil();
+        private int _swingSide = 1;
+        private float _lastSwing = -9f;
         private float _fireCooldown;
         private float _meleeCooldown;
         private float _dodgeTimer;
@@ -71,7 +75,7 @@ namespace Scrappaw.Gameplay
         private bool _isChargingHeavy;
         private float _invulnTimer;
         private float _stepNoiseTimer;
-        private LineRenderer _throwArc;
+        private LineRenderer _throwArc, _blastRing;
         private bool _isAimingThrow;
         private LootCrate _nearbyCrate;
         private GroundPickup _nearbyPickup;
@@ -132,8 +136,8 @@ namespace Scrappaw.Gameplay
         {
             if (_rig.weaponMount == null) return;
             var lightGo = new GameObject("Flashlight");
-            lightGo.transform.SetParent(_rig.weaponMount, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0.05f, 0.8f);
+            lightGo.transform.SetParent(transform, false); // stays level while a melee weapon swings
+            lightGo.transform.localPosition = new Vector3(0.46f, 0.82f, 1.22f);
             var l = lightGo.AddComponent<Light>();
             l.type = LightType.Spot;
             l.range = 20f;
@@ -167,6 +171,14 @@ namespace Scrappaw.Gameplay
             _throwArc.startColor = Palette.UiAccent;
             _throwArc.endColor = Palette.UiAccent;
             _throwArc.enabled = false;
+
+            _blastRing = new GameObject("ThrowBlastRing").AddComponent<LineRenderer>();
+            _blastRing.positionCount = 48;
+            _blastRing.loop = true;
+            _blastRing.startWidth = _blastRing.endWidth = 0.07f;
+            _blastRing.material = _throwArc.material;
+            _blastRing.startColor = _blastRing.endColor = Fx.Faded(Palette.UiAccent, 0.55f);
+            _blastRing.enabled = false;
         }
 
         private void Update()
@@ -176,8 +188,9 @@ namespace Scrappaw.Gameplay
             {
                 // The key or button may be let go while a window is open, so nothing half-done is kept
                 _isAimingThrow = false;
-                _throwArc.enabled = false;
+                _throwArc.enabled = _blastRing.enabled = false;
                 _isChargingHeavy = false;
+                if (_rig != null) { _rig.Swing.CancelCharge(); _rig.AimThrow(null); }
                 return;
             }
             var kb = Keyboard.current;
@@ -257,7 +270,7 @@ namespace Scrappaw.Gameplay
 
             if (_rig.laserLine != null)
             {
-                bool showLaser = activeSlot != ActiveSlotType.Melee && ActiveGun != null && ((ActiveMods != null && ActiveMods.HasLaser) || ActiveGun.hasLaser);
+                bool showLaser = !_rig.Swing.Active && activeSlot != ActiveSlotType.Melee && ActiveGun != null && ((ActiveMods != null && ActiveMods.HasLaser) || ActiveGun.hasLaser);
                 _rig.laserLine.enabled = showLaser;
                 if (showLaser)
                 {
@@ -378,6 +391,9 @@ namespace Scrappaw.Gameplay
             activeSlot = slot;
             CancelReload();
             _isChargingHeavy = false;
+            _rig?.Swing.CancelCharge();
+            _recoil.Reset();
+            currentRecoilYaw = reticleRecoilPulse = 0f;
             UpdateWeaponVisual();
             AudioSynth.Play("reload", 0.35f, 0.15f);
         }
@@ -401,7 +417,8 @@ namespace Scrappaw.Gameplay
 
                 float targetMinSpread = gun.spreadMin * spreadMult * (focusing ? 0.62f : 1f);
                 currentSpread = Mathf.Lerp(currentSpread, targetMinSpread, recSpeed * 0.7f * Time.deltaTime);
-                currentRecoilYaw = Mathf.Lerp(currentRecoilYaw, 0f, recSpeed * Time.deltaTime);
+                _recoil.Tick(gun, Time.deltaTime, focusing);
+                currentRecoilYaw = _recoil.Yaw;
                 reticleRecoilPulse = Mathf.Lerp(reticleRecoilPulse, 0f, 14f * Time.deltaTime);
 
                 if (isReloading)
@@ -442,7 +459,7 @@ namespace Scrappaw.Gameplay
                 }
 
                 bool trigger = gun.autoFire ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
-                if (trigger && _fireCooldown <= 0f && !_isAimingThrow)
+                if (trigger && _fireCooldown <= 0f && !_isAimingThrow && !_rig.Swing.Busy)
                 {
                     if (ActiveAmmo <= 0)
                     {
@@ -463,10 +480,12 @@ namespace Scrappaw.Gameplay
                 if (_isChargingHeavy && mouse.leftButton.isPressed)
                 {
                     _heavyCharge += Time.deltaTime;
+                    if (_heavyCharge > 0.09f) _rig.Swing.Charge(equippedMelee, (_heavyCharge - 0.09f) / 0.26f); // a tap does not raise the weapon
                 }
                 if (_isChargingHeavy && mouse.leftButton.wasReleasedThisFrame)
                 {
                     bool heavy = _heavyCharge >= 0.35f;
+                    _rig.Swing.CancelCharge();
                     PerformMeleeStrike(heavy);
                     _isChargingHeavy = false;
                 }
@@ -477,7 +496,8 @@ namespace Scrappaw.Gameplay
         {
             ActiveAmmo--;
             _fireCooldown = 60f / gun.rpm;
-            Vector3 muzzle = _rig.weaponMount.position + _rig.weaponMount.forward * 0.9f;
+            _rig.Swing.Stop();
+            Vector3 muzzle = transform.position + transform.rotation * new Vector3(0.46f, 0f, 1.32f);
             muzzle.y = 1.0f;
 
             float dmg = gun.damage * (mods != null ? mods.DamageMult : 1f);
@@ -500,9 +520,8 @@ namespace Scrappaw.Gameplay
             float kick = gun.recoilKick * recoilMult;
             currentSpread = Mathf.Min(gun.spreadMax, currentSpread + gun.bloomPerShot * recoilMult);
 
-            // Moderate horizontal sway (capped at +-4.5 degrees so it's never annoying!)
-            float yawDrift = Random.Range(-gun.recoilSide, gun.recoilSide) * 2.2f * recoilMult;
-            currentRecoilYaw = Mathf.Clamp(currentRecoilYaw + yawDrift, -4.5f, 4.5f);
+            // The crosshair is thrown off the mouse for the next shot: a little each time, more in a long burst
+            _recoil.Shot(gun, recoilMult);
             reticleRecoilPulse = Mathf.Min(12f, reticleRecoilPulse + kick * 3.8f);
 
             // Physical 3D gun kickback + directional camera spring pushback
@@ -525,46 +544,94 @@ namespace Scrappaw.Gameplay
             stamina -= stamCost;
             _meleeCooldown = equippedMelee.attackCooldown * (heavy ? 1.25f : 1f);
 
-            if (heavy && equippedMelee.pattern == MeleePattern.IaiDash && equippedMelee.dashDistance > 0f)
-                StartCoroutine(DashRoutine(transform.forward, equippedMelee.dashDistance));
-
-            AudioSynth.Play((equippedMelee.isCrowbarUtility || equippedMelee.blocksBackShots) ? "clang" : "swing", 0.65f);
-            SlashArcFx.Spawn(transform.position, transform.forward, equippedMelee.reach, equippedMelee.arcAngle,
-                heavy ? Palette.UiAccent : equippedMelee.bladeColor);
-            NoiseSystem.Emit(transform.position, equippedMelee.noiseRadius, gameObject, false);
-
-            bool hitAnything = false;
-            foreach (var col in Physics.OverlapSphere(transform.position + transform.forward * (equippedMelee.reach * 0.55f), equippedMelee.reach))
+            MeleeDef weapon = equippedMelee;
+            Vector3 from = transform.position;
+            _swingSide = heavy || Time.time - _lastSwing > 1.1f ? 1 : -_swingSide; // quick blows go back and forth
+            _lastSwing = Time.time;
+            if (heavy && weapon.pattern == MeleePattern.IaiDash && weapon.dashDistance > 0f)
             {
-                var enemy = col.GetComponentInParent<EnemyAI>();
+                StartCoroutine(DashRoutine(transform.forward, weapon.dashDistance));
+                Fx.Dust(Blast.Ground(from), 7, 3f, 0.8f, Fx.Faded(Palette.FloorTile, 0.45f));
+            }
+            NoiseSystem.Emit(transform.position, weapon.noiseRadius, gameObject, false);
+            _rig.Swing.Begin(weapon, heavy, _swingSide, () => LandMeleeStrike(weapon, heavy, from));
+        }
+
+        private readonly List<EnemyAI> _struck = new List<EnemyAI>();
+
+        /// <summary>The blade reaches the middle of its strike: everyone in its way is hit once.</summary>
+        private void LandMeleeStrike(MeleeDef weapon, bool heavy, Vector3 from)
+        {
+            if (!IsAlive || this == null) return;
+            Vector3 here = transform.position, chest = here + Vector3.up;
+            bool dashed = heavy && weapon.dashDistance > 0f;
+            if (dashed) LightningArc.Spawn(from + Vector3.up * 0.9f, here + Vector3.up * 0.9f, Palette.UiAccent, 0.22f, 0.3f, 0f);
+
+            _struck.Clear();
+            foreach (EnemyAI enemy in EnemyAI.ActiveEnemies)
+            {
                 if (enemy == null || !enemy.IsAlive) continue;
-
-                Vector3 toEnemy = enemy.transform.position - transform.position;
-                toEnemy.y = 0f;
-                if (Vector3.Angle(transform.forward, toEnemy) <= equippedMelee.arcAngle * 0.6f)
-                {
-                    bool stealthBackstab = isCrouching && enemy.IsUnaware;
-                    float dmg = (heavy ? equippedMelee.heavyDamage : equippedMelee.lightDamage) * (stealthBackstab ? equippedMelee.stealthMultiplier : 1f);
-                    if (equippedMelee.isElectricStun && enemy.IsRobotic) dmg *= 2.2f;
-
-                    if (stealthBackstab)
-                        FloatingCombatText.Spawn(enemy.transform.position, $"ÁM SÁT! {Mathf.RoundToInt(dmg)}", Palette.UiAccent, 0.9f);
-
-                    enemy.TakeDamage(dmg, heavy ? 3 : 2, enemy.transform.position, toEnemy.normalized, equippedMelee.knockback * (heavy ? 1.4f : 1f), gameObject);
-                    if (equippedMelee.isElectricStun) enemy.ApplyEmpShock(1.8f);
-                    else if (heavy || equippedMelee.blocksBackShots || equippedMelee.id == "melee_bat") enemy.ApplyStun(0.85f);
-
-                    hitAnything = true;
-                    GameManager.Instance.RecordMeleeKillCheck(enemy);
-                }
+                Vector3 to = enemy.transform.position - here;
+                to.y = 0f;
+                bool inArc = to.magnitude <= weapon.reach + 0.8f && Vector3.Angle(transform.forward, to) <= weapon.arcAngle * 0.6f;
+                if (!inArc && !(dashed && NearPath(enemy.transform.position, from, here, 1.4f))) continue;
+                if (!WallBetween(chest, enemy.transform.position + Vector3.up)) _struck.Add(enemy);
             }
 
-            if (hitAnything)
+            foreach (EnemyAI enemy in _struck)
             {
-                AudioSynth.Play(equippedMelee.blocksBackShots ? "clang" : "melee_hit", 0.85f);
-                TopDownCameraRig.Shake(heavy ? 0.25f : 0.12f, 0.1f);
-                StartCoroutine(Hitstop(heavy ? 0.045f : 0.025f));
+                Vector3 at = enemy.transform.position, to = at - here;
+                to.y = 0f;
+                Vector3 dir = to.sqrMagnitude > 0.01f ? to.normalized : transform.forward;
+                bool stealthBackstab = isCrouching && enemy.IsUnaware;
+                float dmg = (heavy ? weapon.heavyDamage : weapon.lightDamage) * (stealthBackstab ? weapon.stealthMultiplier : 1f);
+                if (weapon.isElectricStun && enemy.IsRobotic) dmg *= 2.2f;
+
+                if (stealthBackstab)
+                    FloatingCombatText.Spawn(at, $"ÁM SÁT! {Mathf.RoundToInt(dmg)}", Palette.UiAccent, 0.9f);
+
+                Vector3 spot = at + Vector3.up * 1.05f - dir * 0.35f;
+                Fx.Impact(spot, dir, weapon.isElectricStun ? Palette.ArmorBlue : heavy ? Palette.UiAccent : Palette.FlashlightWarm, heavy);
+                if (weapon.isElectricStun)
+                    for (int i = 0; i < 3; i++)
+                        LightningArc.Spawn(spot, at + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0.2f, 1.9f), Random.Range(-0.6f, 0.6f)), Palette.ArmorBlue, 0.28f, 0.07f, 0.3f);
+
+                enemy.TakeDamage(dmg, heavy ? 3 : 2, at, dir, weapon.knockback * (heavy ? 1.4f : 1f), gameObject);
+                if (weapon.isElectricStun) enemy.ApplyEmpShock(1.8f);
+                else if (heavy || weapon.blocksBackShots || weapon.id == "melee_bat") enemy.ApplyStun(0.85f);
+                GameManager.Instance.RecordMeleeKillCheck(enemy);
             }
+
+            if (_struck.Count > 0)
+            {
+                AudioSynth.Play(weapon.blocksBackShots ? "clang" : weapon.isElectricStun ? "zap" : "melee_hit", 0.85f);
+                TopDownCameraRig.Shake(heavy ? 0.25f : 0.12f, 0.1f);
+                StartCoroutine(Hitstop(heavy ? 0.07f : 0.03f));
+            }
+            else if (Physics.Raycast(chest, transform.forward, out RaycastHit wall, weapon.reach * 0.85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && wall.collider.GetComponentInParent<EnemyAI>() == null)
+            {
+                Fx.SparkFan(wall.point, wall.normal, Palette.LanternAmber, 7, 6f);
+                AudioSynth.Play("clang", 0.3f, 0.12f);
+            }
+            if (heavy && weapon.pattern == MeleePattern.HeavySlam)
+                Blast.Slam(here + transform.forward * (0.9f + weapon.heldLength * 0.75f));
+        }
+
+        private static bool NearPath(Vector3 p, Vector3 a, Vector3 b, float reach)
+        {
+            p.y = a.y = b.y = 0f;
+            Vector3 ab = b - a;
+            float t = ab.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return (p - a - ab * t).magnitude <= reach;
+        }
+
+        /// <summary>Blows do not reach through walls; other cats in between do not count.</summary>
+        private static bool WallBetween(Vector3 a, Vector3 b)
+        {
+            foreach (RaycastHit hit in Physics.RaycastAll(a, (b - a).normalized, Vector3.Distance(a, b), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (hit.collider.GetComponentInParent<EnemyAI>() == null && hit.collider.GetComponentInParent<PlayerController>() == null) return true;
+            return false;
         }
 
         private IEnumerator DashRoutine(Vector3 dir, float dist)
@@ -592,6 +659,8 @@ namespace Scrappaw.Gameplay
             bool holding = kb.gKey.isPressed && thr != null && throwCounts[selectedThrowIndex] > 0;
             _isAimingThrow = holding;
             _throwArc.enabled = holding;
+            if (kb.gKey.wasPressedThisFrame && holding) AudioSynth.Play("pin", 0.5f, 0.05f);
+            if (!kb.gKey.wasReleasedThisFrame) _rig.AimThrow(holding ? thr.id : null);
 
             if (holding)
             {
@@ -609,7 +678,10 @@ namespace Scrappaw.Gameplay
                     p.y += Mathf.Sin(t * Mathf.PI) * 3.0f;
                     _throwArc.SetPosition(i, p);
                 }
+                DrawBlastRing(target, thr.radius);
             }
+
+            _blastRing.enabled = holding;
 
             if (kb.gKey.wasReleasedThisFrame && thr != null && throwCounts[selectedThrowIndex] > 0)
             {
@@ -618,9 +690,20 @@ namespace Scrappaw.Gameplay
                 Vector3 flat = target - transform.position;
                 flat.y = 0f;
                 if (flat.magnitude > thr.maxRange) target = transform.position + flat.normalized * thr.maxRange;
-                ThrownGrenade.Spawn(thr, transform.position + Vector3.up * 1.2f, target, gameObject);
+                ThrownGrenade.Spawn(thr, _rig.ThrowPoint, target, gameObject);
+                _rig.ReleaseThrow();
                 AudioSynth.Play("swing", 0.55f);
                 if (thr.type == ThrowableType.Smoke) GameManager.Instance?.RecordSmokeUsed();
+            }
+        }
+
+        /// <summary>Circle on the ground showing how far the grenade reaches.</summary>
+        private void DrawBlastRing(Vector3 center, float radius)
+        {
+            for (int i = 0; i < _blastRing.positionCount; i++)
+            {
+                float a = i / (float)_blastRing.positionCount * Mathf.PI * 2f;
+                _blastRing.SetPosition(i, new Vector3(center.x + Mathf.Cos(a) * radius, 0.12f, center.z + Mathf.Sin(a) * radius));
             }
         }
 
@@ -754,12 +837,26 @@ namespace Scrappaw.Gameplay
             FloatingCombatText.Spawn(transform.position, "BUFF!", Palette.ExtractGreen, 1.3f, meal.id);
         }
 
+        private static Vector3 CameraJolt => TopDownCameraRig.Instance != null ? TopDownCameraRig.Instance.Jolt : Vector3.zero;
+
         public Vector3 GetMouseWorldPoint(Mouse mouse)
         {
             if (_cam == null) return transform.position + transform.forward * 5f;
             Ray ray = _cam.ScreenPointToRay(mouse.position.ReadValue());
+            ray.origin -= CameraJolt; // a shaking picture does not shake the hands
             Plane plane = new Plane(Vector3.up, new Vector3(0f, 0.8f, 0f));
             return plane.Raycast(ray, out float enter) ? ray.GetPoint(enter) : transform.position + transform.forward * 5f;
+        }
+
+        /// <summary>Where the crosshair is: at the mouse, pushed off it by recoil. Shots go through this point.</summary>
+        public Vector2 CrosshairScreenPoint(Mouse mouse)
+        {
+            Vector2 at = mouse.position.ReadValue();
+            if (_cam == null || (Mathf.Abs(currentRecoilYaw) < 0.01f && _recoil.Climb < 0.01f)) return at;
+            Vector3 center = new Vector3(transform.position.x, 0.8f, transform.position.z), aim = GetMouseWorldPoint(mouse) - center;
+            aim.y = 0f;
+            Vector3 pushed = center + Quaternion.Euler(0f, currentRecoilYaw, 0f) * (aim + aim.normalized * _recoil.Climb);
+            return _cam.WorldToScreenPoint(pushed + CameraJolt);
         }
 
         public void TakeDamage(float amount, int armorPen, Vector3 hitPoint, Vector3 pushDir, float knockback, GameObject attacker)
@@ -792,6 +889,7 @@ namespace Scrappaw.Gameplay
             float calmMult = activeMeal != null ? activeMeal.calmMult : 1f;
             spooked = Mathf.Min(100f, spooked + scaled * 0.65f * calmMult);
             TopDownCameraRig.Shake(0.18f, 0.12f);
+            if (_rig != null && pushDir.sqrMagnitude > 0.01f) _rig.Flinch(pushDir.normalized, 9f);
 
             if (hp <= 0f)
             {

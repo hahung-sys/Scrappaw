@@ -27,6 +27,10 @@ namespace Scrappaw.Gameplay
 
         public Light flashlight;
         public LineRenderer laserLine;
+        public Transform throwHand; // free paw, only seen while throwing
+
+        /// <summary>Moves the melee weapon and the body behind it.</summary>
+        public readonly MeleeSwing Swing = new MeleeSwing();
 
         private float _bobSeed;
         private float _recoilBack;
@@ -34,7 +38,68 @@ namespace Scrappaw.Gameplay
         private float _recoilRecoverySpeed = 10f;
         private readonly Vector3 _baseMountPos = new Vector3(0.46f, 0.05f, 0.42f);
 
+        private const float ThrowTime = 0.24f;
+        private bool _holdingMelee;
+        private string _meleeId, _grenadeId;
+        private GameObject _meleeModel, _grenadeModel;
+        private float _aimThrow, _throwLeft;
+        private bool _aimingThrow;
+        private Vector2 _flinch, _flinchSpeed; // degrees of pitch and roll
+
         private void Awake() => _bobSeed = Random.Range(0f, 100f);
+
+        /// <summary>Rocks the body away from a blow.</summary>
+        public void Flinch(Vector3 worldDir, float degrees)
+        {
+            Vector3 d = transform.InverseTransformDirection(worldDir);
+            _flinchSpeed += new Vector2(d.z, -d.x) * (degrees * 17f);
+        }
+
+        /// <summary>Raises the free paw with a grenade in it; null lowers it.</summary>
+        public void AimThrow(string grenadeId)
+        {
+            _aimingThrow = grenadeId != null;
+            if (grenadeId == null || grenadeId == _grenadeId || throwHand == null) return;
+            if (_grenadeModel != null) Destroy(_grenadeModel);
+            _grenadeId = grenadeId;
+            _grenadeModel = HeldModels.Spawn(grenadeId, throwHand);
+            if (_grenadeModel != null) _grenadeModel.transform.localPosition = new Vector3(0f, 0.18f, 0f);
+        }
+
+        /// <summary>Where a grenade leaves the paw.</summary>
+        public Vector3 ThrowPoint => throwHand != null && throwHand.gameObject.activeInHierarchy ? throwHand.position + Vector3.up * 0.18f : transform.position + Vector3.up * 1.2f;
+
+        public void ReleaseThrow()
+        {
+            _aimingThrow = false;
+            _throwLeft = ThrowTime;
+            if (_grenadeModel != null) Destroy(_grenadeModel);
+            _grenadeId = null;
+        }
+
+        private void TickThrow(float dt, out float twist, out float lean)
+        {
+            twist = lean = 0f;
+            _throwLeft = Mathf.Max(0f, _throwLeft - dt);
+            _aimThrow = _throwLeft > 0f ? 1f : Mathf.MoveTowards(_aimThrow, _aimingThrow ? 1f : 0f, dt * 8f);
+            if (throwHand == null) return;
+            throwHand.gameObject.SetActive(_aimThrow > 0.01f);
+            if (_aimThrow <= 0.01f) return;
+            Vector3 low = new Vector3(-0.42f, -0.05f, 0.20f), back = new Vector3(-0.74f, 0.52f, -0.12f), front = new Vector3(-0.18f, 0.30f, 0.86f);
+            float k = Mathf.SmoothStep(0f, 1f, _aimThrow), go = 0f;
+            if (_throwLeft > 0f)
+            {
+                go = 1f - _throwLeft / ThrowTime;
+                go = 1f - (1f - go) * (1f - go) * (1f - go);
+                if (_throwLeft <= dt) _aimThrow = 0f;
+            }
+            Vector3 p = Vector3.Lerp(Vector3.Lerp(low, back, k), front, go);
+            p.y += Mathf.Sin(go * Mathf.PI) * 0.38f;
+            throwHand.localPosition = p;
+            throwHand.localRotation = Quaternion.Euler(Mathf.Lerp(-28f * k, 60f, go), 0f, 0f);
+            twist = Mathf.Lerp(-24f * k, 26f, go);
+            lean = Mathf.Lerp(-6f * k, 13f, go);
+        }
 
         public void TriggerWeaponRecoil(float kickStrength, float recoverySpeed)
         {
@@ -55,7 +120,25 @@ namespace Scrappaw.Gameplay
                 float sway = Mathf.Sin((Time.time + _bobSeed) * 2.2f) * 14f;
                 tail.localRotation = Quaternion.Euler(-48f, sway, 0f);
             }
-            if (weaponMount != null)
+            Swing.Tick(Time.deltaTime, transform, bodyRoot);
+            TickThrow(Time.deltaTime, out float throwTwist, out float throwLean);
+            bool swinging = _holdingMelee || Swing.Active;
+            ShowMelee(swinging);
+            if (bodyRoot != null)
+            {
+                float dt = Mathf.Min(Time.deltaTime, 0.03f);
+                _flinchSpeed += (-_flinch * 260f - _flinchSpeed * 17f) * dt;
+                _flinch = Vector2.ClampMagnitude(_flinch + _flinchSpeed * dt, 34f);
+                bodyRoot.localRotation = Quaternion.Euler(_flinch.x + throwLean, throwTwist, _flinch.y)
+                    * (swinging ? MeleeSwing.BodyRotation(Swing.Current) : Quaternion.identity);
+                if (swinging) bodyRoot.localPosition += new Vector3(0f, 0f, Swing.Current.step);
+            }
+            if (weaponMount != null && swinging)
+            {
+                weaponMount.localPosition = Swing.Current.Position;
+                weaponMount.localRotation = Swing.Current.Rotation;
+            }
+            else if (weaponMount != null)
             {
                 _recoilBack = Mathf.Lerp(_recoilBack, 0f, _recoilRecoverySpeed * Time.deltaTime);
                 _recoilPitch = Mathf.Lerp(_recoilPitch, 0f, _recoilRecoverySpeed * Time.deltaTime);
@@ -64,10 +147,24 @@ namespace Scrappaw.Gameplay
             }
         }
 
+        private void ShowMelee(bool melee)
+        {
+            if (gunVisual != null && gunVisual.activeSelf == melee) gunVisual.SetActive(!melee);
+            if (meleeVisual != null && meleeVisual.activeSelf != melee) meleeVisual.SetActive(melee);
+        }
+
         public void RefreshLoadoutVisuals(GunDef gun, GunModState mods, MeleeDef melee, ArmorDef armor, bool holdingMelee)
         {
-            if (gunVisual != null) gunVisual.SetActive(!holdingMelee);
-            if (meleeVisual != null) meleeVisual.SetActive(holdingMelee);
+            _holdingMelee = holdingMelee;
+            if (melee != null && melee.id != _meleeId && meleeVisual != null)
+            {
+                _meleeId = melee.id;
+                if (_meleeModel != null) Destroy(_meleeModel);
+                _meleeModel = HeldModels.Spawn(melee.id, meleeVisual.transform);
+                foreach (Transform part in meleeVisual.transform)
+                    if (part.name == "Blade" || part.name == "Handle") part.gameObject.SetActive(_meleeModel == null); // plain stand-in
+            }
+            ShowMelee(holdingMelee || Swing.Active);
 
             if (vestRenderer != null && armor != null)
                 vestRenderer.sharedMaterial = Palette.MakeToyMaterial(armor.vestColor, 0.32f, 0.14f);
@@ -196,8 +293,15 @@ namespace Scrappaw.Gameplay
             var blade = MakePart(PrimitiveType.Cube, "Blade", melee.transform, Palette.MakeToyMaterial(Palette.HeroCream, 0.55f, 0.45f), new Vector3(0f, 0.05f, 0.58f), new Vector3(0.09f, 0.11f, 1.15f), Quaternion.identity);
             rig.meleeBladeRenderer = blade.GetComponent<Renderer>();
             MakePart(PrimitiveType.Cube, "Handle", melee.transform, Palette.MakeToyMaterial(Palette.DangerCoral, 0.3f, 0.1f), new Vector3(0f, 0.05f, -0.05f), new Vector3(0.12f, 0.12f, 0.34f), Quaternion.identity);
+            MakePart(PrimitiveType.Sphere, "Paw", melee.transform, matFur, new Vector3(0f, 0f, 0.02f), Vector3.one * 0.24f, Quaternion.identity);
             melee.SetActive(false);
             rig.meleeVisual = melee;
+
+            var hand = new GameObject("ThrowPaw");
+            hand.transform.SetParent(root, false);
+            MakePart(PrimitiveType.Sphere, "Paw", hand.transform, matFur, Vector3.zero, Vector3.one * 0.26f, Quaternion.identity);
+            hand.SetActive(false);
+            rig.throwHand = hand.transform;
 
             return rig;
         }

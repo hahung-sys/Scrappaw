@@ -474,7 +474,7 @@ namespace Scrappaw.UI
         private static void DrawReticle(PlayerController p)
         {
             if (Mouse.current == null || !Ui.Repainting) return;
-            Vector2 m = Mouse.current.position.ReadValue();
+            Vector2 m = p.CrosshairScreenPoint(Mouse.current);
             float x = m.x / Ui.Scale, y = (Screen.height - m.y) / Ui.Scale;
             float gap = 5f + p.currentSpread * 1.4f + p.reticleRecoilPulse;
             const float len = 9f, thick = 2.5f;

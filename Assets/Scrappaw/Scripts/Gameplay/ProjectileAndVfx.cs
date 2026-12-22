@@ -59,7 +59,9 @@ namespace Scrappaw.Gameplay
     {
         public static readonly List<SmokeCloud> ActiveClouds = new List<SmokeCloud>();
         public float radius = 5f;
-        private float _life;
+        public bool sparkles; // sleeping gas glitters
+        private float _life, _duration, _due;
+        private Color _color;
 
         public void Init(float r, float duration, Color color)
         {
@@ -67,28 +69,31 @@ namespace Scrappaw.Gameplay
             _life = duration;
             ActiveClouds.Add(this);
 
-            Material mat = Palette.MakeToyMaterial(new Color(color.r, color.g, color.b, 0.85f), 0.1f, 0f);
-            for (int i = 0; i < 6; i++)
-            {
-                var puff = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(puff.GetComponent<Collider>());
-                puff.transform.SetParent(transform, false);
-                Vector2 rnd = Random.insideUnitCircle * (r * 0.48f);
-                puff.transform.localPosition = new Vector3(rnd.x, Random.Range(0.7f, 1.8f), rnd.y);
-                float s = Random.Range(r * 0.55f, r * 0.9f);
-                puff.transform.localScale = new Vector3(s, s * 0.72f, s);
-                puff.GetComponent<Renderer>().sharedMaterial = mat;
-            }
+            _duration = duration;
+            _color = Color.Lerp(color, Palette.HeroCream, 0.22f);
         }
 
+        /// <summary>Smoke keeps pouring out of the can and thins out shortly before it stops hiding anyone.</summary>
         private void Update()
         {
             _life -= Time.deltaTime;
-            transform.Rotate(Vector3.up, 6f * Time.deltaTime);
             if (_life <= 0f)
             {
                 ActiveClouds.Remove(this);
                 Destroy(gameObject);
+                return;
+            }
+            if (_life < 1.3f) return;
+            float age = _duration - _life, spread = Mathf.SmoothStep(0.15f, 1f, age / 0.9f);
+            _due += Time.deltaTime * (age < 1f ? 46f : 21f) * Mathf.Clamp(radius / 5f, 0.6f, 1.2f);
+            while (_due >= 1f)
+            {
+                _due -= 1f;
+                Vector2 d = Random.insideUnitCircle * (radius * 0.72f * spread);
+                Vector3 at = transform.position + new Vector3(d.x, Random.Range(0.5f, 1.5f), d.y);
+                float shade = Random.Range(0.84f, 1f);
+                Fx.Smoke(at, new Vector3(d.x, 0.5f, d.y) * 0.35f, new Color(_color.r * shade, _color.g * shade, _color.b * shade, 0.62f), Random.Range(0.55f, 0.85f) * radius * Mathf.Lerp(0.55f, 1f, spread), Random.Range(1.9f, 2.9f));
+                if (sparkles && Random.value < 0.5f) Fx.Glow(at + Vector3.up * 0.8f, Color.Lerp(_color, Color.white, 0.4f), 0.34f, 0.7f);
             }
         }
 
@@ -120,7 +125,9 @@ namespace Scrappaw.Gameplay
         private float _radius;
         private float _life;
         private float _dps;
-        private float _tick;
+        private float _tick, _age, _due;
+        private Vector3 _ground;
+        private Light _light;
         private GameObject _owner;
 
         public static void Spawn(Vector3 pos, float radius, float duration, float dps, GameObject owner)
@@ -133,22 +140,26 @@ namespace Scrappaw.Gameplay
             fz._dps = dps;
             fz._owner = owner;
 
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(disc.GetComponent<Collider>());
-            disc.transform.SetParent(go.transform, false);
-            disc.transform.localScale = new Vector3(radius * 1.9f, 0.05f, radius * 1.9f);
-            disc.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(Palette.DangerCoral, 0.25f, 0f, Palette.LanternAmber * 1.5f);
+            fz._ground = Blast.Ground(pos);
+            fz._light = go.AddComponent<Light>();
+            fz._light.type = LightType.Point;
+            fz._light.color = Palette.HeroGinger;
+            fz._light.range = radius * 2.6f;
+            go.transform.position = new Vector3(pos.x, 1.4f, pos.z);
+            Fx.Scorch(fz._ground, radius * 0.95f, duration + 9f);
         }
 
         private void Update()
         {
             _life -= Time.deltaTime;
+            _age += Time.deltaTime;
             _tick -= Time.deltaTime;
+            Burn();
             if (_tick <= 0f)
             {
                 _tick = 0.5f;
-                HitSpark.Spawn(transform.position + new Vector3(Random.Range(-_radius * 0.5f, _radius * 0.5f), 0.2f, Random.Range(-_radius * 0.5f, _radius * 0.5f)), Palette.LanternAmber, 3);
-                foreach (var col in Physics.OverlapSphere(transform.position, _radius))
+                AudioSynth.Play("burn", 0.35f, 0.15f);
+                foreach (var col in Physics.OverlapSphere(_ground, _radius))
                 {
                     var d = col.GetComponentInParent<IDamageable>();
                     if (d != null && d.IsAlive)
@@ -157,34 +168,76 @@ namespace Scrappaw.Gameplay
             }
             if (_life <= 0f) Destroy(gameObject);
         }
+
+        private void Burn()
+        {
+            float spread = Mathf.Clamp01(_age / 0.4f), fade = Mathf.Clamp01(_life / 1.1f), reach = _radius * 0.92f * spread;
+            _light.intensity = (15f + 7f * Mathf.PerlinNoise(Time.time * 9f, 2f)) * spread * fade;
+            _due += Time.deltaTime * 32f * _radius * fade;
+            while (_due >= 1f)
+            {
+                _due -= 1f;
+                Vector2 d = Random.insideUnitCircle * reach;
+                float tall = 1f - 0.45f * d.magnitude / _radius; // the middle burns highest
+                Vector3 at = _ground + new Vector3(d.x, 0.3f * tall, d.y);
+                Fx.Tongue(_ground + new Vector3(d.x, 0f, d.y), Random.Range(1.2f, 2.5f) * tall, Random.Range(0.35f, 0.7f));
+                float luck = Random.value;
+                if (luck < 0.05f) Fx.Smoke(at + Vector3.up * 1.4f, new Vector3(0.3f, 1.6f, 0.2f), Fx.Faded(Palette.ShadowSlate, 0.34f), 1.7f, 1.5f);
+                else if (luck < 0.11f) Fx.Sparks(at + Vector3.up * 0.4f, Palette.LanternAmber, 1, 4f);
+                else if (luck < 0.36f && luck > 0.26f) Fx.Flame(at, Vector3.up * 0.9f, Random.Range(1.1f, 1.8f) * tall, Random.Range(0.4f, 0.7f));
+                else if (luck < 0.26f) Fx.GroundGlow(_ground + new Vector3(d.x, 0f, d.y), Fx.Faded(Palette.HeroGinger, 0.7f * fade), 1.7f, 0.7f);
+            }
+        }
     }
 
+    /// <summary>String of firecrackers that jumps about as it goes off.</summary>
     public class DecoyPopper : MonoBehaviour
     {
         private float _life = 2.6f;
         private float _popTimer;
         private float _noiseRadius;
+        private float _height, _rise, _spin;
+        private Vector3 _ground, _slide;
         private GameObject _owner;
 
-        public static void Spawn(Vector3 pos, float noiseRadius, GameObject owner)
+        public static void Spawn(Vector3 pos, float noiseRadius, GameObject owner, string modelId = null)
         {
             var go = new GameObject("FirecrackerDecoy");
             go.transform.position = pos;
             var d = go.AddComponent<DecoyPopper>();
             d._noiseRadius = noiseRadius;
             d._owner = owner;
+            d._ground = Blast.Ground(pos);
+            HeldModels.Spawn(modelId, go.transform);
         }
 
         private void Update()
         {
-            _life -= Time.deltaTime;
-            _popTimer -= Time.deltaTime;
+            float dt = Time.deltaTime;
+            _life -= dt;
+            _popTimer -= dt;
+            _rise -= 16f * dt;
+            _height = Mathf.Max(0f, _height + _rise * dt);
+            if (_height <= 0f) _slide = Vector3.zero;
+            _ground += _slide * dt;
+            transform.position = _ground + Vector3.up * (0.2f + _height);
+            transform.Rotate(new Vector3(0.6f, 1f, 0.3f), _height > 0f ? _spin * dt : 0f, Space.World);
             if (_popTimer <= 0f)
             {
                 _popTimer = 0.55f;
+                Vector3 at = transform.position + Vector3.up * 0.2f;
                 AudioSynth.Play("pistol", 0.45f, 0.25f);
-                HitSpark.Spawn(transform.position + Vector3.up * 0.2f, Palette.LanternAmber, 5);
-                NoiseSystem.Emit(transform.position, _noiseRadius, _owner, true);
+                Fx.Glow(at, Palette.LanternAmber, 1.7f, 0.1f);
+                Fx.Sparks(at, Palette.LanternAmber, 9, 8f);
+                Fx.Bits(at, Palette.PropGasRed, 7, 5f);
+                Fx.Smoke(at, Vector3.up * 0.8f, Fx.Faded(Palette.SmokeGray, 0.45f), 1f, 1f);
+                FlashLight.Spawn(at + Vector3.up * 0.6f, Palette.LanternAmber, 6f, 12f, 0.12f);
+                NoiseSystem.Emit(_ground, _noiseRadius, _owner, true);
+                _rise = Random.Range(3.2f, 4.6f);
+                _spin = Random.Range(500f, 900f);
+                Vector2 d = Random.insideUnitCircle * 1.1f;
+                _slide = new Vector3(d.x, 0f, d.y);
+                if (Physics.Raycast(_ground + Vector3.up * 0.4f, _slide.normalized, 0.9f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) _slide = -_slide;
             }
             if (_life <= 0f) Destroy(gameObject);
         }
@@ -242,6 +295,15 @@ namespace Scrappaw.Gameplay
         private bool _fromPlayer;
         private bool _isEmp;
 
+        private static readonly Dictionary<Color, Material> Tracers = new Dictionary<Color, Material>();
+
+        private static Material Tracer(Color color)
+        {
+            if (!Tracers.TryGetValue(color, out Material m) || m == null)
+                Tracers[color] = m = Palette.MakeToyMaterial(color, 0.2f, 0f, color * 2.1f);
+            return m;
+        }
+
         public static void Spawn(Vector3 origin, Vector3 dir, float speed, float range, float damage, int armorPen, float knockback, GameObject owner, bool fromPlayer, Color tracerColor, bool isEmp = false)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
@@ -250,7 +312,7 @@ namespace Scrappaw.Gameplay
             go.transform.position = origin;
             go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(90f, 0f, 0f);
             go.transform.localScale = new Vector3(0.09f, 0.36f, 0.09f);
-            go.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(tracerColor, 0.2f, 0f, tracerColor * 2.1f);
+            go.GetComponent<Renderer>().sharedMaterial = Tracer(tracerColor);
 
             var p = go.AddComponent<Projectile>();
             p._velocity = dir.normalized * speed;
@@ -295,7 +357,8 @@ namespace Scrappaw.Gameplay
                     }
                     else
                     {
-                        HitSpark.Spawn(hit.point, Palette.HeroCream, 4);
+                        Fx.SparkFan(hit.point, hit.normal, Palette.LanternAmber, 4, 6f);
+                        Fx.Dust(hit.point - Vector3.up * 0.1f, 1, 0.8f, 0.6f, Fx.Faded(Palette.SmokeGray, 0.4f));
                         Destroy(gameObject);
                         return;
                     }
@@ -312,17 +375,31 @@ namespace Scrappaw.Gameplay
     {
         private ThrowableDef _def;
         private Vector3 _velocity;
-        private float _fuse;
+        private float _fuse, _puff;
+        private bool _landed;
         private GameObject _owner;
 
         public static void Spawn(ThrowableDef def, Vector3 start, Vector3 target, GameObject owner)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            go.name = "Grenade_" + def.id;
-            Destroy(go.GetComponent<Collider>());
+            var go = new GameObject("Grenade_" + def.id);
             go.transform.position = start;
-            go.transform.localScale = Vector3.one * 0.34f;
-            go.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(def.tint, 0.35f, 0.2f);
+            if (HeldModels.Spawn(def.id, go.transform) == null)
+            {
+                var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(ball.GetComponent<Collider>());
+                ball.transform.SetParent(go.transform, false);
+                ball.transform.localScale = Vector3.one * 0.34f;
+                ball.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(def.tint, 0.35f, 0.2f);
+            }
+            var trail = go.AddComponent<TrailRenderer>();
+            trail.sharedMaterial = Fx.Ribbon;
+            trail.time = 0.22f;
+            trail.startWidth = 0.2f;
+            trail.endWidth = 0f;
+            trail.startColor = Fx.Faded(Color.Lerp(def.tint, Palette.HeroCream, 0.5f), 0.55f);
+            trail.endColor = Fx.Faded(def.tint, 0f);
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Fx.Bits(start, Palette.SmokeGray, 1, 3f, 0.11f); // the lever flies off
 
             var g = go.AddComponent<ThrownGrenade>();
             g._def = def;
@@ -347,6 +424,12 @@ namespace Scrappaw.Gameplay
             {
                 next.y = 0.18f;
                 if (_def.type == ThrowableType.Molotov) { transform.position = next; Detonate(); return; }
+                if (_velocity.y < -2f)
+                {
+                    AudioSynth.Play("clink", 0.45f, 0.15f);
+                    Fx.Dust(new Vector3(next.x, 0f, next.z), 3, 1.6f, 0.5f, Fx.Faded(Palette.FloorTile, 0.4f));
+                }
+                _landed = true;
                 _velocity.y = -_velocity.y * 0.38f;
                 _velocity.x *= 0.62f;
                 _velocity.z *= 0.62f;
@@ -362,10 +445,43 @@ namespace Scrappaw.Gameplay
             }
 
             transform.position = next;
-            transform.Rotate(Vector3.right * 360f * dt + Vector3.forward * 180f * dt);
+            float roll = Mathf.Clamp01(new Vector2(_velocity.x, _velocity.z).magnitude / 5f);
+            transform.Rotate((Vector3.right * 420f + Vector3.forward * 210f) * (roll * dt));
 
             _fuse -= dt;
+            Smoulder(dt);
             if (_fuse <= 0f) Detonate();
+        }
+
+        /// <summary>What can be seen before it goes off: a burning rag, a hissing can, the reach of a live grenade.</summary>
+        private void Smoulder(float dt)
+        {
+            _puff -= dt;
+            if (_puff > 0f) return;
+            Vector3 top = transform.position + transform.up * 0.28f;
+            switch (_def.type)
+            {
+                case ThrowableType.Molotov:
+                    _puff = 0.022f;
+                    Fx.Flame(top, _velocity * 0.12f + Vector3.up * 0.6f, 0.52f, 0.3f);
+                    break;
+                case ThrowableType.Smoke:
+                case ThrowableType.Catnip:
+                    _puff = 0.05f;
+                    Fx.Smoke(top, Vector3.up * 0.7f, Fx.Faded(_def.type == ThrowableType.Smoke ? Palette.SmokeGray : Palette.CatnipPurple, 0.4f), 0.6f, 0.7f);
+                    break;
+                case ThrowableType.Decoy:
+                    _puff = 0.05f;
+                    Fx.Sparks(top, Palette.LanternAmber, 1, 2.5f);
+                    break;
+                default:
+                    if (!_landed) return;
+                    _puff = Mathf.Lerp(0.12f, 0.42f, _fuse / 1.2f); // quicker and quicker
+                    Color c = _def.type == ThrowableType.Emp ? Palette.ArmorBlue : _def.type == ThrowableType.Flash ? Palette.FlashlightWarm : Palette.DangerCoral;
+                    Fx.Glow(transform.position + Vector3.up * 0.2f, c, 0.8f, 0.12f);
+                    Fx.Ring(new Vector3(transform.position.x, 0f, transform.position.z), Fx.Faded(c, 0.4f), _def.radius, 0.4f);
+                    break;
+            }
         }
 
         private void Detonate()
@@ -376,10 +492,7 @@ namespace Scrappaw.Gameplay
             switch (_def.type)
             {
                 case ThrowableType.Frag:
-                    AudioSynth.Play("boom", 0.9f);
-                    TopDownCameraRig.Shake(0.45f, 0.25f);
-                    HitSpark.Spawn(pos, Palette.LanternAmber, 18);
-                    HitSpark.Spawn(pos, Palette.DangerCoral, 12);
+                    Blast.Explosive(pos, _def.radius, false);
                     foreach (var col in Physics.OverlapSphere(pos, _def.radius))
                     {
                         var dmg = col.GetComponentInParent<IDamageable>();
@@ -398,12 +511,12 @@ namespace Scrappaw.Gameplay
                     var cloudGo = new GameObject("SmokeCloud");
                     cloudGo.transform.position = new Vector3(pos.x, 0f, pos.z);
                     cloudGo.AddComponent<SmokeCloud>().Init(_def.radius, _def.duration, Palette.SmokeGray);
+                    LeaveCan(cloudGo.transform);
+                    Blast.GasRelease(pos, _def.radius, Palette.SmokeGray);
                     break;
 
                 case ThrowableType.Flash:
-                    AudioSynth.Play("flash", 0.75f);
-                    TopDownCameraRig.Shake(0.22f, 0.14f);
-                    HitSpark.Spawn(pos, Palette.FlashlightWarm, 16);
+                    Blast.Flashbang(pos, _def.radius);
                     foreach (var col in Physics.OverlapSphere(pos, _def.radius))
                     {
                         var ai = col.GetComponentInParent<EnemyAI>();
@@ -412,23 +525,22 @@ namespace Scrappaw.Gameplay
                     break;
 
                 case ThrowableType.Molotov:
-                    AudioSynth.Play("boom", 0.65f);
-                    HitSpark.Spawn(pos, Palette.LanternAmber, 14);
+                    Blast.FireBottle(pos, _def.radius);
                     FireZone.Spawn(pos, _def.radius, _def.duration, _def.damage, _owner);
                     break;
 
                 case ThrowableType.Decoy:
-                    DecoyPopper.Spawn(pos, _def.noiseRadius, _owner);
+                    DecoyPopper.Spawn(pos, _def.noiseRadius, _owner, _def.id);
                     break;
 
                 case ThrowableType.Emp:
-                    AudioSynth.Play("flash", 0.85f);
-                    HitSpark.Spawn(pos, Palette.ArmorBlue, 18);
+                    Blast.Pulse(pos, _def.radius);
                     foreach (var col in Physics.OverlapSphere(pos, _def.radius))
                     {
                         var ai = col.GetComponentInParent<EnemyAI>();
                         if (ai != null)
                         {
+                            LightningArc.Spawn(pos + Vector3.up * 0.7f, ai.transform.position + Vector3.up, Palette.ArmorBlue, 0.55f, 0.16f);
                             ai.ApplyEmpShock(_def.duration);
                             float empDmg = ai.IsRobotic ? _def.damage * 3.0f : _def.damage;
                             ai.TakeDamage(empDmg, 4, ai.transform.position, Vector3.zero, 0f, _owner);
@@ -440,7 +552,11 @@ namespace Scrappaw.Gameplay
                     AudioSynth.Play("catnip", 0.75f);
                     var nipGo = new GameObject("CatnipCloud");
                     nipGo.transform.position = new Vector3(pos.x, 0f, pos.z);
-                    nipGo.AddComponent<SmokeCloud>().Init(_def.radius * 0.75f, _def.duration, Palette.CatnipPurple);
+                    var nip = nipGo.AddComponent<SmokeCloud>();
+                    nip.Init(_def.radius * 0.75f, _def.duration, Palette.CatnipPurple);
+                    nip.sparkles = true;
+                    LeaveCan(nipGo.transform);
+                    Blast.GasRelease(pos, _def.radius, Palette.CatnipPurple);
                     foreach (var col in Physics.OverlapSphere(pos, _def.radius))
                     {
                         var ai = col.GetComponentInParent<EnemyAI>();
@@ -451,80 +567,26 @@ namespace Scrappaw.Gameplay
 
             Destroy(gameObject);
         }
+
+        /// <summary>The empty can stays where it landed for as long as it smokes.</summary>
+        private void LeaveCan(Transform cloud)
+        {
+            Transform can = transform.childCount > 0 ? transform.GetChild(0) : null;
+            if (can == null) return;
+            can.SetParent(cloud, true);
+            can.rotation = Quaternion.Euler(0f, can.eulerAngles.y, 86f);
+            can.position = new Vector3(cloud.position.x, 0.16f, cloud.position.z);
+        }
     }
 
-    public class SlashArcFx : MonoBehaviour
+    public static class SlashArcFx
     {
-        private float _life = 0.18f;
-        private float _maxLife = 0.18f;
-
         public static void Spawn(Vector3 origin, Vector3 forward, float reach, float arcAngle, Color color)
-        {
-            var go = new GameObject("SlashArc");
-            go.transform.position = new Vector3(origin.x, 0.9f, origin.z);
-            go.transform.rotation = Quaternion.LookRotation(forward);
-            go.AddComponent<SlashArcFx>();
-
-            var lr = go.AddComponent<LineRenderer>();
-            lr.useWorldSpace = false;
-            int segs = 14;
-            lr.positionCount = segs;
-            lr.startWidth = 0.42f;
-            lr.endWidth = 0.10f;
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = color;
-            lr.endColor = new Color(color.r, color.g, color.b, 0.25f);
-
-            float half = arcAngle * 0.5f * Mathf.Deg2Rad;
-            for (int i = 0; i < segs; i++)
-            {
-                float t = (float)i / (segs - 1);
-                float a = Mathf.Lerp(-half, half, t);
-                lr.SetPosition(i, new Vector3(Mathf.Sin(a) * reach * 0.9f, 0f, Mathf.Cos(a) * reach * 0.9f));
-            }
-        }
-
-        private void Update()
-        {
-            _life -= Time.deltaTime;
-            if (_life <= 0f)
-            {
-                Destroy(gameObject);
-                return;
-            }
-            float s = 1f + (1f - _life / _maxLife) * 0.18f;
-            transform.localScale = Vector3.one * s;
-        }
+            => SwingTrail.Sweep(new Vector3(origin.x, 0.9f, origin.z), forward, reach, arcAngle, color);
     }
 
-    public class HitSpark : MonoBehaviour
+    public static class HitSpark
     {
-        private Vector3 _vel;
-        private float _life;
-
-        public static void Spawn(Vector3 pos, Color color, int count)
-        {
-            Material mat = Palette.MakeToyMaterial(color, 0.2f, 0f, color * 1.4f);
-            for (int i = 0; i < count; i++)
-            {
-                var p = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Destroy(p.GetComponent<Collider>());
-                p.transform.position = pos;
-                p.transform.localScale = Vector3.one * Random.Range(0.08f, 0.18f);
-                p.GetComponent<Renderer>().sharedMaterial = mat;
-                var sp = p.AddComponent<HitSpark>();
-                sp._vel = new Vector3(Random.Range(-5f, 5f), Random.Range(2.5f, 6.5f), Random.Range(-5f, 5f));
-                sp._life = Random.Range(0.18f, 0.36f);
-            }
-        }
-
-        private void Update()
-        {
-            _vel.y -= 16f * Time.deltaTime;
-            transform.position += _vel * Time.deltaTime;
-            transform.localScale *= 0.92f;
-            _life -= Time.deltaTime;
-            if (_life <= 0f) Destroy(gameObject);
-        }
+        public static void Spawn(Vector3 pos, Color color, int count) => Fx.Sparks(pos, color, count);
     }
 }
