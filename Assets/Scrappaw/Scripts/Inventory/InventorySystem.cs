@@ -1,0 +1,611 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Scrappaw.Core;
+using Scrappaw.Data;
+using Scrappaw.Gameplay;
+
+namespace Scrappaw.Inventory
+{
+    [System.Serializable]
+    public class QuestState
+    {
+        public string id;
+        public string npcName;
+        public string title;
+        public string description;
+        public int progress;
+        public int target;
+        public int rewardCash;
+        public bool completed;
+    }
+
+    public class InventorySystem : MonoBehaviour
+    {
+        public static InventorySystem Instance { get; private set; }
+
+        [Header("Capacities & Economy")]
+        public int backpackCapacity = 16;
+        public int turtleCapacity = 2;
+        public float maxCarryWeight = 18f;
+        public int cash = 450;
+
+        [Header("Bunker Levels")]
+        public int workbenchLevel = 1;
+        public int kitchenLevel = 1;
+        public int gymLevel = 0;
+        public int backpackLevel = 0;
+
+        [Header("Storages & Unlocks")]
+        public List<ItemStack> backpack = new List<ItemStack>();
+        public List<ItemStack> turtleSafe = new List<ItemStack>();
+        public List<ItemStack> bunkerStash = new List<ItemStack>();
+        public HashSet<string> registeredKeys = new HashSet<string>();
+        public HashSet<string> unlockedAttachments = new HashSet<string>();
+        public HashSet<string> unlockedWeapons = new HashSet<string>();
+        public HashSet<string> unlockedArmors = new HashSet<string>();
+
+        [Header("Quests")]
+        public List<QuestState> quests = new List<QuestState>();
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            SeedUnlocks();
+            SeedStartingItems();
+            SeedQuests();
+        }
+
+        private void SeedUnlocks()
+        {
+            foreach (var a in ArsenalCatalog.Attachments)
+                if (a.unlockedByDefault) unlockedAttachments.Add(a.id);
+
+            foreach (var g in ArsenalCatalog.Guns)
+                if (g.price == 0) unlockedWeapons.Add(g.id);
+
+            foreach (var m in ArsenalCatalog.Melees)
+                if (m.price == 0) unlockedWeapons.Add(m.id);
+
+            unlockedArmors.Add("arm_0");
+            unlockedArmors.Add("arm_1");
+        }
+
+        private void SeedStartingItems()
+        {
+            backpack.Add(new ItemStack(ItemCatalog.Get("bandage"), 2, true));
+            backpack.Add(new ItemStack(ItemCatalog.Get("fish_can"), 2, true));
+            backpack.Add(new ItemStack(ItemCatalog.Get("energy_drink"), 1, true));
+            bunkerStash.Add(new ItemStack(ItemCatalog.Get("wood"), 3));
+            bunkerStash.Add(new ItemStack(ItemCatalog.Get("screw"), 3));
+            bunkerStash.Add(new ItemStack(ItemCatalog.Get("tape"), 2));
+            bunkerStash.Add(new ItemStack(ItemCatalog.Get("warm_milk"), 2));
+        }
+
+        private void SeedQuests()
+        {
+            quests.Clear();
+            quests.Add(new QuestState { id = "q1_kills", npcName = "Sói (Vũ khí)", title = "1. Dọn dẹp vòng ngoài", description = "Hạ 3 kẻ địch ở Khu Chợ Cũ", target = 3, rewardCash = 240 });
+            quests.Add(new QuestState { id = "q2_bench", npcName = "Tí (Kỹ thuật)", title = "2. Gia cố Bàn Chế Tạo", description = "Gom 5 Gỗ vụn / Ốc vít / Băng keo", target = 5, rewardCash = 260 });
+            quests.Add(new QuestState { id = "q3_food", npcName = "Bơ (Bếp)", title = "3. Nhu yếu phẩm dã chiến", description = "Mang về 3 Cá Ngừ / Sữa Đặc / Lương Khô", target = 3, rewardCash = 220 });
+            quests.Add(new QuestState { id = "q4_melee", npcName = "Sói (Vũ khí)", title = "4. Cận chiến êm ái", description = "Hạ 2 địch bằng Vũ khí cận chiến", target = 2, rewardCash = 350 });
+            quests.Add(new QuestState { id = "q5_smoke", npcName = "Sói (Vũ khí)", title = "5. Che mắt bằng Khói M18", description = "Sử dụng 1 Lựu Đạn Khói M18", target = 1, rewardCash = 180 });
+            quests.Add(new QuestState { id = "q6_crowbar", npcName = "Tí (Kỹ thuật)", title = "6. Tuyến thoát ngầm", description = "Rút lui qua E2 (Hầm Cống) bằng Xà Beng / Rìu", target = 1, rewardCash = 420 });
+            quests.Add(new QuestState { id = "q7_battery", npcName = "Tạ (Gym)", title = "7. Nguồn điện hạng nặng", description = "Mang 1 Ắc Quy Ô Tô 12V về (cất vào Rùa Mai Két!)", target = 1, rewardCash = 500 });
+            quests.Add(new QuestState { id = "q8_boss", npcName = "Sói (Vũ khí)", title = "8. Trùm Kho Sau Chợ", description = "Hạ Boss Đại Ca Sẹo tại Kho Hàng Sau Chợ", target = 1, rewardCash = 1000 });
+            quests.Add(new QuestState { id = "q9_power", npcName = "Tí (Kỹ thuật)", title = "9. Thắp sáng Bãi Container", description = "Khởi động Máy Phát Điện ở Trạm Biến Áp (cần Cầu Chì / Can Xăng / Ắc Quy)", target = 1, rewardCash = 380 });
+            quests.Add(new QuestState { id = "q10_vault", npcName = "Sói (Vũ khí)", title = "10. Phá cửa Phòng Két", description = "Mở Cửa Phòng Két VIP trong Kho Sau Chợ (Chìa hoặc Xà Beng)", target = 1, rewardCash = 450 });
+            quests.Add(new QuestState { id = "q11_airdrop", npcName = "Tạ (Gym)", title = "11. Quà từ trên trời", description = "Lục Thùng Tiếp Tế Quân Sự được thả dù giữa trận", target = 1, rewardCash = 400 });
+        }
+
+        public float EffectiveMaxWeight
+        {
+            get
+            {
+                float bonus = (PlayerController.Instance != null && PlayerController.Instance.activeMeal != null)
+                    ? PlayerController.Instance.activeMeal.bonusCarryWeight : 0f;
+                return maxCarryWeight + bonus;
+            }
+        }
+
+        public float CurrentWeight
+        {
+            get
+            {
+                float w = 0f;
+                foreach (var s in backpack) w += s.TotalWeight;
+                return w;
+            }
+        }
+
+        public float GetWeightSpeedMultiplier()
+        {
+            float ratio = CurrentWeight / Mathf.Max(1f, EffectiveMaxWeight);
+            if (ratio <= 0.72f) return 1f;
+            if (ratio <= 1.0f) return Mathf.Lerp(1f, 0.80f, (ratio - 0.72f) / 0.28f);
+            return 0.60f;
+        }
+
+        public bool IsQuestWantedItem(ItemDef def)
+        {
+            if (def == null || string.IsNullOrEmpty(def.questTag)) return false;
+            foreach (var q in quests)
+            {
+                if (q.completed) continue;
+                if (def.questTag == "workbench" && q.id == "q2_bench") return true;
+                if (def.questTag == "kitchen"   && q.id == "q3_food") return true;
+                if (def.questTag == "gym"       && q.id == "q7_battery") return true;
+                if (def.questTag == "boss"      && q.id == "q8_boss") return true;
+            }
+            return false;
+        }
+
+        public bool TryAddItem(ItemDef def, int count = 1)
+        {
+            if (def == null) return false;
+
+            // Instant field weapon / attachment unlock when found in Weapon Crates!
+            if (!string.IsNullOrEmpty(def.unlocksGunId))
+            {
+                if (!unlockedWeapons.Contains(def.unlocksGunId))
+                {
+                    unlockedWeapons.Add(def.unlocksGunId);
+                    GunDef g = ArsenalCatalog.GetGun(def.unlocksGunId);
+                    AudioSynth.Play("rare", 0.85f);
+                    GameManager.Instance?.PushToast($"★ NHẶT ĐƯỢC SÚNG MỚI: {g.displayName}! (Đổi trong Tab)");
+                }
+                else
+                {
+                    cash += def.value;
+                    GameManager.Instance?.PushToast($"Đã có súng này → Quy đổi +{def.value} Xu!");
+                }
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(def.unlocksAttachmentId))
+            {
+                if (!unlockedAttachments.Contains(def.unlocksAttachmentId))
+                {
+                    unlockedAttachments.Add(def.unlocksAttachmentId);
+                    AttachmentDef a = ArsenalCatalog.GetAttachment(def.unlocksAttachmentId);
+                    AudioSynth.Play("rare", 0.85f);
+                    GameManager.Instance?.PushToast($"★ MỞ KHÓA PHỤ KIỆN: {a.displayName}! (Gắn ở tab Độ Súng)");
+                }
+                else
+                {
+                    cash += def.value;
+                    GameManager.Instance?.PushToast($"Phụ kiện trùng → Quy đổi +{def.value} Xu!");
+                }
+                return true;
+            }
+
+            foreach (var s in backpack)
+            {
+                if (s.def.id == def.id && s.count < def.maxStack)
+                {
+                    int add = Mathf.Min(count, def.maxStack - s.count);
+                    s.count += add;
+                    count -= add;
+                    if (count <= 0) return true;
+                }
+            }
+            if (backpack.Count < backpackCapacity)
+            {
+                backpack.Add(new ItemStack(def, count));
+                return true;
+            }
+            if (turtleSafe.Count < turtleCapacity)
+            {
+                turtleSafe.Add(new ItemStack(def, count));
+                return true;
+            }
+            return false;
+        }
+
+        public void ToggleLockSlot(int index)
+        {
+            if (index < 0 || index >= backpack.Count) return;
+            backpack[index].locked = !backpack[index].locked;
+            AudioSynth.Play("reload", 0.35f, 0.15f);
+        }
+
+        public void MoveBackpackToTurtle(int index)
+        {
+            if (index < 0 || index >= backpack.Count || turtleSafe.Count >= turtleCapacity) return;
+            turtleSafe.Add(backpack[index]);
+            backpack.RemoveAt(index);
+            AudioSynth.Play("loot", 0.5f);
+        }
+
+        public void MoveTurtleToBackpack(int index)
+        {
+            if (index < 0 || index >= turtleSafe.Count || backpack.Count >= backpackCapacity) return;
+            backpack.Add(turtleSafe[index]);
+            turtleSafe.RemoveAt(index);
+            AudioSynth.Play("loot", 0.5f);
+        }
+
+        public void DepositAllUnlockedToStash()
+        {
+            for (int i = backpack.Count - 1; i >= 0; i--)
+            {
+                if (backpack[i].locked) continue;
+                AddToStashMerged(backpack[i]);
+                backpack.RemoveAt(i);
+            }
+            RegisterAllKeysInInventory();
+            EvaluateCollectionQuests();
+            AudioSynth.Play("loot", 0.6f);
+        }
+
+        private void AddToStashMerged(ItemStack stack)
+        {
+            foreach (var s in bunkerStash)
+            {
+                if (s.def.id == stack.def.id && s.count < stack.def.maxStack)
+                {
+                    int add = Mathf.Min(stack.count, stack.def.maxStack - s.count);
+                    s.count += add;
+                    stack.count -= add;
+                    if (stack.count <= 0) return;
+                }
+            }
+            if (stack.count > 0) bunkerStash.Add(stack);
+        }
+
+        public void SellValuables()
+        {
+            int gained = 0;
+            for (int i = bunkerStash.Count - 1; i >= 0; i--)
+            {
+                if (bunkerStash[i].def.category == ItemCategory.Valuable)
+                {
+                    gained += bunkerStash[i].TotalValue;
+                    bunkerStash.RemoveAt(i);
+                }
+            }
+            for (int i = backpack.Count - 1; i >= 0; i--)
+            {
+                if (!backpack[i].locked && backpack[i].def.category == ItemCategory.Valuable)
+                {
+                    gained += backpack[i].TotalValue;
+                    backpack.RemoveAt(i);
+                }
+            }
+            if (gained > 0)
+            {
+                cash += gained;
+                AudioSynth.Play("rare", 0.65f);
+                GameManager.Instance?.PushToast($"Đã bán đồ giá trị nhận +{gained} Xu!");
+            }
+            else
+            {
+                GameManager.Instance?.PushToast("Chưa có đồ giá trị (Valuable) để bán.");
+            }
+        }
+
+        public bool ConsumeItemFromAnyStorage(string itemId, int amount)
+        {
+            if (CountTotal(itemId) < amount) return false;
+            int rem = amount;
+            foreach (var list in new[] { bunkerStash, backpack, turtleSafe })
+            {
+                for (int i = list.Count - 1; i >= 0 && rem > 0; i--)
+                {
+                    if (list[i].def.id == itemId)
+                    {
+                        int take = Mathf.Min(rem, list[i].count);
+                        list[i].count -= take;
+                        rem -= take;
+                        if (list[i].count <= 0) list.RemoveAt(i);
+                    }
+                }
+            }
+            return true;
+        }
+
+        public void CraftMedkitFromScrap()
+        {
+            if (!ConsumeItemFromAnyStorage("cloth", 1) && !ConsumeItemFromAnyStorage("tape", 1))
+            {
+                GameManager.Instance?.PushToast("Cần 1 Vải bạt hoặc 1 Cuộn băng keo trong Kho/Ba lô!");
+                return;
+            }
+            TryAddItem(ItemCatalog.Get("medkit"), 1);
+            AudioSynth.Play("heal", 0.7f);
+            GameManager.Instance?.PushToast("Đã chế tạo +1 Túi Sơ Cứu IFAK tại Bàn Chế Tạo!");
+        }
+
+        public void CraftSuppressorFromScrap()
+        {
+            if (unlockedAttachments.Contains("muz_supp"))
+            {
+                GameManager.Instance?.PushToast("Bạn đã mở khóa Ống Giảm Thanh PBS/Osprey rồi!");
+                return;
+            }
+            if ((CountTotal("screw") + CountTotal("metal_pipe")) >= 2 && CountTotal("tape") >= 1)
+            {
+                if (!ConsumeItemFromAnyStorage("metal_pipe", 1)) ConsumeItemFromAnyStorage("screw", 1);
+                ConsumeItemFromAnyStorage("screw", 1);
+                ConsumeItemFromAnyStorage("tape", 1);
+                unlockedAttachments.Add("muz_supp");
+                AudioSynth.Play("rare", 0.8f);
+                GameManager.Instance?.PushToast("Chế tạo thành công: Ống Giảm Thanh PBS/Osprey (lắp ở tab Độ Súng)!");
+            }
+            else
+            {
+                GameManager.Instance?.PushToast("Cần 2 Ốc vít/Ống thép + 1 Cuộn băng keo!");
+            }
+        }
+
+        public void CookMeal(MealBuffDef meal)
+        {
+            if (meal == null || PlayerController.Instance == null) return;
+            if (!ConsumeItemFromAnyStorage(meal.ingredientId, meal.ingredientCount))
+            {
+                ItemDef ing = ItemCatalog.Get(meal.ingredientId);
+                GameManager.Instance?.PushToast($"Thiếu nguyên liệu: {meal.ingredientCount}x {(ing != null ? ing.displayName : meal.ingredientId)}!");
+                return;
+            }
+            PlayerController.Instance.ApplyMealBuff(meal);
+            AudioSynth.Play("heal", 0.75f);
+            GameManager.Instance?.PushToast($"Bếp của Bơ: Đã ăn {meal.displayName} ({meal.description})!");
+        }
+
+        public bool BuyOrEquipAttachment(AttachmentDef att, GunModState targetMods)
+        {
+            if (att == null || targetMods == null) return false;
+            if (!unlockedAttachments.Contains(att.id))
+            {
+                if (cash < att.price)
+                {
+                    GameManager.Instance?.PushToast($"Thiếu Xu! Cần {att.price} Xu để mở khóa {att.displayName}.");
+                    return false;
+                }
+                cash -= att.price;
+                unlockedAttachments.Add(att.id);
+                AudioSynth.Play("rare", 0.7f);
+            }
+            else
+            {
+                AudioSynth.Play("reload", 0.55f);
+            }
+            targetMods.SetSlot(att);
+            PlayerController.Instance?.UpdateWeaponVisual();
+            return true;
+        }
+
+        public void BuyOrEquipGun(GunDef gun, bool asPrimary)
+        {
+            var p = PlayerController.Instance;
+            if (p == null || gun == null) return;
+            if (!unlockedWeapons.Contains(gun.id))
+            {
+                if (cash < gun.price) { GameManager.Instance?.PushToast($"Cần {gun.price} Xu để mua {gun.displayName}!"); return; }
+                cash -= gun.price;
+                unlockedWeapons.Add(gun.id);
+                AudioSynth.Play("rare", 0.75f);
+            }
+            if (asPrimary)
+            {
+                p.primaryGun = gun;
+                p.primaryAmmo = p.EffectiveMagSize(gun, p.primaryMods);
+                p.SwitchSlot(ActiveSlotType.PrimaryGun);
+            }
+            else
+            {
+                p.secondaryGun = gun;
+                p.secondaryAmmo = p.EffectiveMagSize(gun, p.secondaryMods);
+                p.SwitchSlot(ActiveSlotType.SecondaryGun);
+            }
+        }
+
+        public void BuyOrEquipMelee(MeleeDef melee)
+        {
+            var p = PlayerController.Instance;
+            if (p == null || melee == null) return;
+            if (!unlockedWeapons.Contains(melee.id))
+            {
+                if (cash < melee.price) { GameManager.Instance?.PushToast($"Cần {melee.price} Xu để mua {melee.displayName}!"); return; }
+                cash -= melee.price;
+                unlockedWeapons.Add(melee.id);
+                AudioSynth.Play("rare", 0.75f);
+            }
+            p.equippedMelee = melee;
+            p.SwitchSlot(ActiveSlotType.Melee);
+        }
+
+        public void BuyOrEquipArmor(ArmorDef armor)
+        {
+            var p = PlayerController.Instance;
+            if (p == null || armor == null) return;
+            if (!unlockedArmors.Contains(armor.id))
+            {
+                if (cash < armor.price) { GameManager.Instance?.PushToast($"Cần {armor.price} Xu để mua {armor.displayName}!"); return; }
+                cash -= armor.price;
+                unlockedArmors.Add(armor.id);
+                AudioSynth.Play("rare", 0.75f);
+            }
+            p.EquipArmor(armor);
+            GameManager.Instance?.PushToast($"Đã mặc: {armor.displayName} ({armor.maxArmorPoints} Giáp)");
+        }
+
+        public void UpgradeBackpackSize()
+        {
+            int cost = 180 + backpackLevel * 160;
+            if (backpackLevel >= 2) { GameManager.Instance?.PushToast("Ba lô đã đạt cấp tối đa (30 ô)!"); return; }
+            if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để may Ba lô lớn hơn!"); return; }
+            cash -= cost;
+            backpackLevel++;
+            backpackCapacity += 7;
+            maxCarryWeight += 4f;
+            AudioSynth.Play("rare", 0.75f);
+            GameManager.Instance?.PushToast($"Shop Thợ May Mít: Đã nâng Ba lô lên {backpackCapacity} ô (+4kg)!");
+        }
+
+        public void RegisterAllKeysInInventory()
+        {
+            foreach (var list in new[] { backpack, turtleSafe, bunkerStash })
+            {
+                for (int i = list.Count - 1; i >= 0; i--)
+                {
+                    if (list[i].def.isKey && !string.IsNullOrEmpty(list[i].def.keyDoorId))
+                    {
+                        registeredKeys.Add(list[i].def.keyDoorId);
+                        GameManager.Instance?.PushToast($"Đã quét lưu chìa vĩnh viễn: {list[i].def.displayName}!");
+                        list.RemoveAt(i);
+                    }
+                }
+            }
+        }
+
+        public bool IsKeyRegistered(string doorId) => registeredKeys.Contains(doorId);
+
+        /// <summary>Key works if it was scanned in the bunker OR is physically carried this raid.</summary>
+        public bool HasKeyFor(string doorId)
+        {
+            if (string.IsNullOrEmpty(doorId)) return false;
+            if (registeredKeys.Contains(doorId)) return true;
+            foreach (var s in backpack) if (s.def.isKey && s.def.keyDoorId == doorId) return true;
+            foreach (var s in turtleSafe) if (s.def.isKey && s.def.keyDoorId == doorId) return true;
+            return false;
+        }
+
+        /// <summary>Count only what the player physically carries (backpack + turtle), not the bunker stash.</summary>
+        public int CountInRaidBags(string itemId)
+        {
+            int c = 0;
+            foreach (var s in backpack) if (s.def.id == itemId) c += s.count;
+            foreach (var s in turtleSafe) if (s.def.id == itemId) c += s.count;
+            return c;
+        }
+
+        public bool ConsumeFromRaidBags(string itemId, int amount)
+        {
+            if (CountInRaidBags(itemId) < amount) return false;
+            int rem = amount;
+            foreach (var list in new[] { backpack, turtleSafe })
+            {
+                for (int i = list.Count - 1; i >= 0 && rem > 0; i--)
+                {
+                    if (list[i].def.id != itemId) continue;
+                    int take = Mathf.Min(rem, list[i].count);
+                    list[i].count -= take;
+                    rem -= take;
+                    if (list[i].count <= 0) list.RemoveAt(i);
+                }
+            }
+            return true;
+        }
+
+        public bool UseBestHealingItem(PlayerController p)
+        {
+            for (int i = backpack.Count - 1; i >= 0; i--)
+            {
+                var def = backpack[i].def;
+                if ((def.healAmount > 0f || def.staminaRestore > 0f) && (p.hp < p.maxHp || p.stamina < p.maxStamina * 0.7f || def.spookRestore > 0f))
+                {
+                    p.hp = Mathf.Min(p.maxHp, p.hp + def.healAmount);
+                    p.stamina = Mathf.Min(p.maxStamina, p.stamina + def.staminaRestore);
+                    p.spooked = Mathf.Max(0f, p.spooked - def.spookRestore);
+                    backpack[i].count--;
+                    if (backpack[i].count <= 0) backpack.RemoveAt(i);
+                    GameManager.Instance?.PushToast($"Đã dùng {def.displayName}");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void OnPlayerDeathApplyLoss(bool keepWeapons)
+        {
+            if (!keepWeapons)
+            {
+                for (int i = backpack.Count - 1; i >= 0; i--)
+                    if (!backpack[i].locked) backpack.RemoveAt(i);
+            }
+            GameManager.Instance?.PushToast($"Đồ trong Rùa Mai Két ({turtleSafe.Count} ô) đã được bảo toàn!");
+        }
+
+        public void CraftGrenadeRefill()
+        {
+            if (cash < 70) { GameManager.Instance?.PushToast("Cần 70 Xu để nạp đầy đồ ném."); return; }
+            cash -= 70;
+            if (PlayerController.Instance != null)
+            {
+                PlayerController.Instance.throwCounts[0] = 3;
+                PlayerController.Instance.throwCounts[1] = 3;
+                PlayerController.Instance.throwCounts[2] = 3;
+            }
+            AudioSynth.Play("reload", 0.65f);
+            GameManager.Instance?.PushToast("Đã nạp đầy cả 3 ô Đồ Ném!");
+        }
+
+        public void UpgradeGym()
+        {
+            int cost = 150 + gymLevel * 120;
+            if (gymLevel >= 4) { GameManager.Instance?.PushToast("Phòng Gym đã đạt cấp tối đa!"); return; }
+            if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để tập Gym cấp tiếp!"); return; }
+            cash -= cost;
+            gymLevel++;
+            maxCarryWeight += 5f;
+            turtleCapacity = Mathf.Min(6, turtleCapacity + 1);
+            if (PlayerController.Instance != null)
+            {
+                PlayerController.Instance.maxHp += 20f;
+                PlayerController.Instance.hp = PlayerController.Instance.maxHp;
+                PlayerController.Instance.maxStamina += 22f;
+            }
+            AudioSynth.Play("rare", 0.7f);
+            GameManager.Instance?.PushToast($"Gym Lv{gymLevel}: +5kg tải trọng, +20 HP, +1 ô Rùa Mai Két!");
+        }
+
+        public void AddQuestProgress(string questId, int amount = 1)
+        {
+            foreach (var q in quests)
+            {
+                if (q.id == questId && !q.completed)
+                {
+                    q.progress = Mathf.Min(q.target, q.progress + amount);
+                    if (q.progress >= q.target)
+                    {
+                        q.completed = true;
+                        cash += q.rewardCash;
+                        AudioSynth.Play("rare", 0.8f);
+                        GameManager.Instance?.PushToast($"★ Hoàn thành: {q.title} (+{q.rewardCash} Xu)");
+                    }
+                    break;
+                }
+            }
+        }
+
+        public void EvaluateCollectionQuests()
+        {
+            int benchCount = CountTotal("wood") + CountTotal("screw") + CountTotal("tape");
+            int foodCount = CountTotal("fish_can") + CountTotal("warm_milk") + CountTotal("mre_pack");
+            int batteryCount = CountTotal("car_battery");
+
+            SetQuestFloor("q2_bench", benchCount);
+            SetQuestFloor("q3_food", foodCount);
+            SetQuestFloor("q7_battery", batteryCount);
+        }
+
+        private void SetQuestFloor(string id, int value)
+        {
+            foreach (var q in quests)
+            {
+                if (q.id == id && !q.completed && value > q.progress)
+                    AddQuestProgress(id, value - q.progress);
+            }
+        }
+
+        public int CountTotal(string itemId)
+        {
+            int c = 0;
+            foreach (var s in backpack) if (s.def.id == itemId) c += s.count;
+            foreach (var s in turtleSafe) if (s.def.id == itemId) c += s.count;
+            foreach (var s in bunkerStash) if (s.def.id == itemId) c += s.count;
+            return c;
+        }
+    }
+}
