@@ -36,6 +36,7 @@ namespace Scrappaw.Editor
             BuildPlayerAndTurtle();
             BuildLootPickupsInteractablesAndExtracts();
             BuildEnemies();
+            BuildLanterns(mapRoot.transform); // last: poles look for free ground between everything else
 
             System.IO.Directory.CreateDirectory("Assets/Scrappaw/Scenes");
             string path = "Assets/Scrappaw/Scenes/HemChoCu.unity";
@@ -304,35 +305,7 @@ namespace Scrappaw.Editor
             MakePalletStack(map, new Vector3(54f, 0f, -12f), matWood);
             MakePalletStack(map, new Vector3(37f, 0f, 0f), matWood);
 
-            // 10. Warm Hanging Street Lanterns across all 8 districts
-            Vector3[] lanterns = {
-                new Vector3(0f, 4.2f, -73f), new Vector3(-12f, 4.0f, -76f), new Vector3(12f, 4.0f, -76f),
-                new Vector3(0f, 4.4f, -46f), new Vector3(-12f, 4.0f, -15f), new Vector3(12f, 4.0f, -15f),
-                new Vector3(-12f, 4.0f, 6f),  new Vector3(12f, 4.0f, 6f),   new Vector3(0f, 4.5f, -6f),
-                new Vector3(-54f, 3.8f, -10f), new Vector3(-56f, 4.2f, 52f), new Vector3(-52f, 4.2f, 30f),
-                new Vector3(0f, 4.6f, 42f),   new Vector3(0f, 4.4f, 60f),   new Vector3(55f, 3.8f, 44f),
-                new Vector3(54f, 4.4f, -16f), new Vector3(-30f, 4.4f, 6f),  new Vector3(30f, 4.4f, 12f),
-                new Vector3(-31f, 4.4f, -30f), new Vector3(31f, 4.4f, -30f), new Vector3(41f, 3.8f, 26f)
-            };
-            Material bulbMat = Palette.MakeToyMaterial(Palette.LanternAmber, 0.2f, 0f, Palette.LanternAmber * 2.2f);
-            for (int i = 0; i < lanterns.Length; i++)
-            {
-                var lGo = new GameObject($"Lantern_{i}");
-                lGo.transform.SetParent(map);
-                lGo.transform.position = lanterns[i];
-                var l = lGo.AddComponent<Light>();
-                l.type = LightType.Point;
-                l.color = Palette.LanternAmber;
-                l.intensity = 17f;
-                l.range = 18.5f;
-                var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Object.DestroyImmediate(bulb.GetComponent<Collider>());
-                bulb.transform.SetParent(lGo.transform, false);
-                bulb.transform.localScale = Vector3.one * 0.46f;
-                bulb.GetComponent<Renderer>().sharedMaterial = bulbMat;
-            }
-
-            // 11. Explosive Propane Gas Barrels (parented outside NavMesh root + NavMeshObstacle so destroyed barrels free paths)
+            // 10. Explosive Propane Gas Barrels (parented outside NavMesh root + NavMeshObstacle so destroyed barrels free paths)
             Vector3[] barrels = {
                 new Vector3(-5f, 0.65f, -12f), new Vector3(9f, 0.65f, 4f),
                 new Vector3(-44f, 0.65f, -14f), new Vector3(-56f, 0.65f, 44f),
@@ -358,6 +331,135 @@ namespace Scrappaw.Editor
             }
 
             return mapGo;
+        }
+
+        /// <summary>
+        /// 21 warm lamps. Street lamps hang from a pole, lamps inside roofless buildings from a cable
+        /// strung between the walls, so no bulb floats in the air.
+        /// </summary>
+        private static void BuildLanterns(Transform map)
+        {
+            Material metal = Palette.MakeToyMaterial(Palette.PropMetalDark, 0.40f, 0.35f);
+            Material bulb = Palette.MakeToyMaterial(Palette.LanternAmber, 0.2f, 0f, Palette.LanternAmber * 2.2f);
+
+            // Cables: wall-top anchor, lamp(s), wall-top anchor
+            HangLampsOnCable(map, metal, bulb, new Vector3(-20.5f, 3.6f, -77f), new Vector3(20.5f, 3.6f, -77f),
+                new Vector3(-12f, 4.0f, -76f), new Vector3(0f, 4.2f, -73f), new Vector3(12f, 4.0f, -76f)); // Bunker
+            HangLampsOnCable(map, metal, bulb, new Vector3(-69f, 3.4f, -6f), new Vector3(-43f, 3.4f, -12.93f), new Vector3(-54f, 3.8f, -10f)); // Diner
+            HangLampsOnCable(map, metal, bulb, new Vector3(-22f, 4.2f, 42f), new Vector3(22f, 4.2f, 42f), new Vector3(0f, 4.6f, 42f)); // Warehouse
+            HangLampsOnCable(map, metal, bulb, new Vector3(-22f, 4.2f, 60f), new Vector3(22f, 4.2f, 60f), new Vector3(0f, 4.4f, 60f)); // VIP vault
+            HangLampsOnCable(map, metal, bulb, new Vector3(41f, 3.5f, 47.5f), new Vector3(69f, 3.5f, 40.5f), new Vector3(55f, 3.8f, 44f)); // Tech shop
+
+            // Bracket on the edge of the garage canopy, and a socket on top of the market clock tower
+            MakeLamp(map, new Vector3(-56f, 4.2f, 52f), metal, bulb);
+            MakeRod("Lantern_Post", map, new Vector3(-56f, 4.05f, 53.2f), new Vector3(-56f, 4.75f, 53.2f), 0.12f, metal);
+            MakeRod("Lantern_Arm", map, new Vector3(-56f, 4.75f, 53.2f), new Vector3(-56f, 4.75f, 52f), 0.08f, metal);
+            MakeLamp(map, new Vector3(0f, 4.6f, -6f), metal, bulb, hanging: false);
+            MakeNoColBox("Lantern_Socket", map, new Vector3(0f, 4.36f, -6f), new Vector3(0.5f, 0.14f, 0.5f), metal);
+
+            Vector3[] street = {
+                new Vector3(0f, 4.4f, -46f),   new Vector3(-12f, 4.0f, -15f), new Vector3(12f, 4.0f, -15f),
+                new Vector3(-12f, 4.0f, 6f),   new Vector3(12f, 4.0f, 6f),    new Vector3(-52f, 4.2f, 30f),
+                new Vector3(54f, 4.4f, -16f),  new Vector3(-30f, 4.4f, 6f),   new Vector3(30f, 4.4f, 12f),
+                new Vector3(-31f, 4.4f, -30f), new Vector3(31f, 4.4f, -30f),  new Vector3(41f, 3.8f, 26f)
+            };
+            Physics.SyncTransforms();
+            Collider[] obstacles = Object.FindObjectsByType<Collider>(FindObjectsSortMode.InstanceID);
+            foreach (Vector3 lamp in street)
+            {
+                Vector3 foot = FindPoleSpot(lamp, obstacles);
+                Vector3 top = new Vector3(foot.x, lamp.y + LampDrop, foot.z);
+                MakeLamp(map, lamp, metal, bulb);
+                MakeRod("Lantern_Pole", map, foot, top, 0.16f, metal).AddComponent<BoxCollider>();
+                MakeNoColBox("Lantern_Base", map, foot + Vector3.up * 0.14f, new Vector3(0.42f, 0.28f, 0.42f), metal);
+                MakeRod("Lantern_Arm", map, top, new Vector3(lamp.x, top.y, lamp.z), 0.1f, metal);
+            }
+        }
+
+        private const float LampDrop = 0.55f; // bulb centre to the arm or cable it hangs from
+
+        private static void HangLampsOnCable(Transform map, Material metal, Material bulb, Vector3 wallTopA, Vector3 wallTopB, params Vector3[] lamps)
+        {
+            float anchorY = lamps[0].y + LampDrop + 0.25f;
+            Vector3 from = new Vector3(wallTopA.x, anchorY, wallTopA.z);
+            Vector3 end = new Vector3(wallTopB.x, anchorY, wallTopB.z);
+            MakeRod("Lantern_Anchor", map, wallTopA, from, 0.14f, metal);
+            MakeRod("Lantern_Anchor", map, wallTopB, end, 0.14f, metal);
+            foreach (Vector3 lamp in lamps)
+            {
+                Vector3 hook = lamp + Vector3.up * LampDrop;
+                MakeRod("Lantern_Cable", map, from, hook, 0.05f, metal);
+                MakeLamp(map, lamp, metal, bulb);
+                from = hook;
+            }
+            MakeRod("Lantern_Cable", map, from, end, 0.05f, metal);
+        }
+
+        private static void MakeLamp(Transform map, Vector3 pos, Material metal, Material bulbMat, bool hanging = true)
+        {
+            var lamp = new GameObject("Lantern");
+            lamp.transform.SetParent(map);
+            lamp.transform.position = pos;
+            var l = lamp.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = Palette.LanternAmber;
+            l.intensity = 17f;
+            l.range = 18.5f;
+
+            var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            bulb.transform.SetParent(lamp.transform, false);
+            bulb.transform.localScale = Vector3.one * 0.46f;
+            bulb.GetComponent<Renderer>().sharedMaterial = bulbMat;
+            if (!hanging) return;
+
+            MakeRod("Lantern_Drop", map, pos + Vector3.up * 0.2f, pos + Vector3.up * LampDrop, 0.05f, metal);
+            MakeNoColBox("Lantern_Cap", map, pos + Vector3.up * 0.24f, new Vector3(0.34f, 0.08f, 0.34f), metal);
+        }
+
+        /// <summary>
+        /// Picks the pole position around a lamp with room to walk past on every side
+        /// (agents are about 1m wide), preferring a short arm.
+        /// </summary>
+        private static Vector3 FindPoleSpot(Vector3 lamp, Collider[] obstacles)
+        {
+            Vector3 best = new Vector3(lamp.x, 0f, lamp.z);
+            float bestScore = float.MinValue;
+            float bestClearance = 0f;
+            foreach (float arm in new[] { 1.4f, 1.9f, 2.4f, 3.0f })
+            {
+                for (int a = 0; a < 8; a++)
+                {
+                    Vector3 spot = new Vector3(lamp.x, 0f, lamp.z) + Quaternion.Euler(0f, a * 45f, 0f) * Vector3.right * arm;
+                    if (Mathf.Abs(spot.x) < 1.5f) continue; // keep the walk from the bunker gate to the market open
+                    float clearance = 2f;
+                    foreach (var c in obstacles)
+                    {
+                        Bounds b = c.bounds;
+                        if (b.max.y < 0.3f || b.min.y > 5f) continue; // floors and anything overhead
+                        float dx = Mathf.Max(0f, Mathf.Abs(spot.x - b.center.x) - b.extents.x);
+                        float dz = Mathf.Max(0f, Mathf.Abs(spot.z - b.center.z) - b.extents.z);
+                        clearance = Mathf.Min(clearance, Mathf.Sqrt(dx * dx + dz * dz));
+                    }
+                    float score = clearance - arm * 0.15f;
+                    if (score <= bestScore) continue;
+                    bestScore = score;
+                    bestClearance = clearance;
+                    best = spot;
+                }
+            }
+            if (bestClearance < 1.3f)
+                Debug.LogWarning($"[SCRAPPAW] Lamp pole at {best} is only {bestClearance:0.0}m from other objects.");
+            return best;
+        }
+
+        /// <summary>Thin square bar between two points, without a collider.</summary>
+        private static GameObject MakeRod(string name, Transform parent, Vector3 from, Vector3 to, float thickness, Material mat)
+        {
+            Vector3 dir = to - from;
+            var rod = MakeNoColBox(name, parent, (from + to) * 0.5f, new Vector3(thickness, thickness, dir.magnitude), mat);
+            rod.transform.rotation = Quaternion.LookRotation(dir, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up);
+            return rod;
         }
 
         private static void MakeCrosswalk(Transform parent, Vector3 center, bool eastWestStripes, Material mat)
@@ -750,11 +852,11 @@ namespace Scrappaw.Editor
             MakeLoosePickup(root, new Vector3(67f, 0.2f, -18f), "mil_radio", "tech");
             MakeLoosePickup(root, new Vector3(44f, 0.2f, 11f), "surv12", "meds");
 
-            // --- 4 Tactical Extraction Zones with Beacon Towers ---
-            MakeExtract(root, "E1", "E1: Cổng Chính Phía Bắc (10s)", new Vector3(0f, 0.1f, 80f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
-            MakeExtract(root, "E2", "E2: Hầm Cống Kỹ Thuật ĐB (Xà Beng/Rìu - 5s)", new Vector3(76f, 0.1f, 74f), 5f, needsCrowbar: true, needsPower: false, alwaysOpen: true);
-            MakeExtract(root, "E3", "E3: Bến Xe Tải Tây Bắc (10s)", new Vector3(-76f, 0.1f, 74f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
-            MakeExtract(root, "E4", "E4: Cổng Điện Bãi Container (Cần Máy Phát - 7s)", new Vector3(78f, 0.1f, -34f), 7f, needsCrowbar: false, needsPower: true, alwaysOpen: true);
+            // --- 4 extraction manholes with beacon poles ---
+            MakeExtract(root, "E1", "E1: Nắp Cống Phía Bắc (10s)", new Vector3(0f, 0.05f, 80f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
+            MakeExtract(root, "E2", "E2: Nắp Cống Kỹ Thuật ĐB (Xà Beng/Rìu - 5s)", new Vector3(76f, 0.05f, 74f), 5f, needsCrowbar: true, needsPower: false, alwaysOpen: true);
+            MakeExtract(root, "E3", "E3: Nắp Cống Bến Xe Tải Tây Bắc (10s)", new Vector3(-76f, 0.05f, 74f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
+            MakeExtract(root, "E4", "E4: Nắp Cống Điện Bãi Container (Cần Máy Phát - 7s)", new Vector3(78f, 0.05f, -34f), 7f, needsCrowbar: false, needsPower: true, alwaysOpen: true);
         }
 
         private static void BuildBunkerGateInteractable(Transform parent, Vector3 pos)
@@ -896,15 +998,33 @@ namespace Scrappaw.Editor
 
         private static void MakeExtract(Transform parent, string id, string name, Vector3 pos, float duration, bool needsCrowbar, bool needsPower, bool alwaysOpen)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = name;
+            var go = new GameObject(name);
             go.transform.SetParent(parent);
             go.transform.position = pos;
-            go.transform.localScale = new Vector3(7.5f, 0.08f, 7.5f);
+            var trigger = go.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 2.4f;
             Color col = needsPower ? Palette.ArmorBlue : (needsCrowbar ? Palette.LanternAmber : Palette.ExtractGreen);
-            go.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(col, 0.2f, 0f, col * 1.4f);
-            var cap = go.GetComponent<Collider>();
-            cap.isTrigger = true;
+
+            // Manhole, layered from the ground up: status ring, metal rim, dark shaft with ladder rungs, cover
+            Material metal = Palette.MakeToyMaterial(Palette.PropMetalDark, 0.40f, 0.35f);
+            Material lidMat = Palette.MakeToyMaterial(Palette.TurtleMetal, 0.45f, 0.4f);
+            MakeDisc("StatusRing", go.transform, 3.7f, 0.03f, Palette.MakeToyMaterial(col, 0.2f, 0f, col * 1.4f));
+            MakeDisc("Rim", go.transform, 3.1f, 0.06f, metal);
+            MakeDisc("Shaft", go.transform, 2.5f, 0.09f, Palette.MakeToyMaterial(Palette.ManholeVoid, 0f, 0f));
+            for (int i = 0; i < 4; i++)
+                Object.DestroyImmediate(MakeLocalBox("Rung", go.transform, new Vector3(0f, 0.1f, 0.95f - i * 0.3f), new Vector3(0.8f, 0.02f, 0.08f), metal).GetComponent<Collider>());
+
+            var lid = new GameObject("Lid").transform;
+            lid.SetParent(go.transform, false);
+            lid.localPosition = new Vector3(0f, 0.12f, 0f);
+            MakeDisc("Plate", lid, 2.65f, 0.12f, lidMat);
+            for (int i = -2; i <= 2; i++)
+            {
+                float half = Mathf.Sqrt(1.2f * 1.2f - i * i * 0.2f); // bars stay inside the round plate
+                Object.DestroyImmediate(MakeLocalBox("Tread", lid, new Vector3(i * 0.45f, 0.13f, 0f), new Vector3(0.09f, 0.04f, half * 2f), metal).GetComponent<Collider>());
+                Object.DestroyImmediate(MakeLocalBox("Tread", lid, new Vector3(0f, 0.13f, i * 0.45f), new Vector3(half * 2f, 0.04f, 0.09f), metal).GetComponent<Collider>());
+            }
 
             // Tall Beacon Pole + Light so players can read extract status from down the street!
             var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -931,6 +1051,18 @@ namespace Scrappaw.Editor
             ez.requiresCrowbar = needsCrowbar;
             ez.requiresPower = needsPower;
             ez.alwaysOpen = alwaysOpen;
+        }
+
+        /// <summary>Flat cylinder resting on its parent's origin, without a collider.</summary>
+        private static void MakeDisc(string name, Transform parent, float diameter, float height, Material mat)
+        {
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = name;
+            Object.DestroyImmediate(disc.GetComponent<Collider>());
+            disc.transform.SetParent(parent, false);
+            disc.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            disc.transform.localScale = new Vector3(diameter, height * 0.5f, diameter); // cylinders are 2m tall
+            disc.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         /// <summary>Solid props outside the baked map root must carve the NavMesh or AI walks into them.</summary>

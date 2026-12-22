@@ -143,7 +143,25 @@ namespace Scrappaw.Inventory
             return false;
         }
 
+        /// <summary>Everything picked up since the last deploy, for the in-raid backpack screen.</summary>
+        public readonly List<ItemStack> raidFinds = new List<ItemStack>();
+        public int RaidFindCount { get { int n = 0; foreach (var s in raidFinds) n += s.count; return n; } }
+        public int RaidFindValue { get { int v = 0; foreach (var s in raidFinds) v += s.TotalValue; return v; } }
+        public void ClearRaidFinds() => raidFinds.Clear();
+
         public bool TryAddItem(ItemDef def, int count = 1)
+        {
+            if (!AddToBags(def, count)) return false;
+            if (GameManager.Instance != null && GameManager.Instance.IsRaidActive)
+            {
+                var found = raidFinds.Find(s => s.def.id == def.id);
+                if (found != null) found.count += count;
+                else raidFinds.Add(new ItemStack(def, count));
+            }
+            return true;
+        }
+
+        private bool AddToBags(ItemDef def, int count)
         {
             if (def == null) return false;
 
@@ -237,13 +255,27 @@ namespace Scrappaw.Inventory
             return false;
         }
 
-        public void DepositAllUnlockedToStash()
+        /// <summary>Automatic unload after a raid: locked slots stay in the backpack for the next one.</summary>
+        public void DepositAllUnlockedToStash() => DepositBackpack(includeLocked: false);
+
+        /// <summary>The "store everything" button: empties the whole backpack, locked slots included.</summary>
+        public void DepositEverythingToStash()
+        {
+            if (!RequireBunker()) return;
+            int stacks = backpack.Count;
+            DepositBackpack(includeLocked: true);
+            GameManager.Instance?.PushToast(stacks > 0 ? $"Đã cất toàn bộ Ba lô ({stacks} ô) vào Kho." : "Ba lô đang trống.");
+        }
+
+        private void DepositBackpack(bool includeLocked)
         {
             for (int i = backpack.Count - 1; i >= 0; i--)
             {
-                if (backpack[i].locked) continue;
-                AddToStashMerged(backpack[i]);
+                ItemStack stack = backpack[i];
+                if (stack.locked && !includeLocked) continue;
                 backpack.RemoveAt(i);
+                stack.locked = false; // locks only mean something inside the backpack
+                AddToStashMerged(stack);
             }
             RegisterAllKeysInInventory();
             EvaluateCollectionQuests();

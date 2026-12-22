@@ -164,7 +164,7 @@ namespace Scrappaw.Gameplay
             }
 
             AudioSynth.Play("plane", 0.85f);
-            GameManager.Instance?.PushToast($"✈ THÙNG TIẾP TẾ đang thả xuống khu {zone.name}! (Pháo sáng đỏ trên Bản đồ [M])");
+            GameManager.Instance?.PushToast($"★ THÙNG TIẾP TẾ đang thả xuống khu {zone.name}! (Pháo sáng đỏ trên Bản đồ [M])");
         }
 
         private void Land()

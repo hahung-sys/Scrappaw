@@ -6,12 +6,16 @@ using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
+    /// <summary>
+    /// A manhole leading back to the bunker. Standing on it slides the cover aside; once it is fully open
+    /// GameManager lets the player climb down.
+    /// </summary>
     public class ExtractZone : MonoBehaviour
     {
         public static readonly List<ExtractZone> All = new List<ExtractZone>();
 
         public string extractId = "E1";
-        public string zoneName = "E1: Cổng Chính Phía Bắc";
+        public string zoneName = "E1: Nắp Cống Phía Bắc";
         public float extractTime = 10f;
         public bool requiresCrowbar;
         public bool requiresPower;
@@ -21,7 +25,13 @@ namespace Scrappaw.Gameplay
         public float currentTimer;
         public bool isPlayerInside;
 
-        private Material _discMat;
+        private const float LidTravel = 2.7f;
+        private Transform _lid;
+        private Vector3 _lidClosedPos;
+        private float _lidOpen;      // 0 = closed, 1 = fully aside
+        private bool _holdLidOpen;
+
+        private Material _ringMat;
         private Light _beacon;
         private Renderer _beaconPole;
         private Material _poleMat;
@@ -31,12 +41,15 @@ namespace Scrappaw.Gameplay
 
         private void Awake()
         {
-            var r = GetComponent<Renderer>();
-            if (r != null)
+            var ring = transform.Find("StatusRing");
+            if (ring != null)
             {
-                _discMat = new Material(r.sharedMaterial);
-                r.sharedMaterial = _discMat;
+                var r = ring.GetComponent<Renderer>();
+                _ringMat = new Material(r.sharedMaterial);
+                r.sharedMaterial = _ringMat;
             }
+            _lid = transform.Find("Lid");
+            if (_lid != null) _lidClosedPos = _lid.localPosition;
             _beacon = GetComponentInChildren<Light>();
             var pole = transform.parent != null ? transform.parent.Find(name + "_Beacon") : null;
             if (pole != null)
@@ -50,6 +63,18 @@ namespace Scrappaw.Gameplay
                 }
             }
             RefreshVisual();
+        }
+
+        /// <summary>Keeps the cover aside while the player climbs down, whatever the timer says.</summary>
+        public void HoldLidOpen(bool hold) => _holdLidOpen = hold;
+
+        private void Update()
+        {
+            if (_lid == null) return;
+            float target = _holdLidOpen ? 1f : Mathf.Clamp01(currentTimer / Mathf.Max(0.1f, extractTime));
+            float speed = target > _lidOpen ? 3f : 1.2f;
+            _lidOpen = Mathf.MoveTowards(_lidOpen, target, speed * Time.deltaTime);
+            _lid.localPosition = _lidClosedPos + Vector3.right * (_lidOpen * LidTravel);
         }
 
         public bool IsUsable => isOpenThisRaid && (!requiresPower || isPowered);
@@ -95,7 +120,7 @@ namespace Scrappaw.Gameplay
         {
             Color c = StatusColor;
             float glow = IsUsable ? 1.4f : 0.35f;
-            SetMatColor(_discMat, c, glow);
+            SetMatColor(_ringMat, c, glow);
             SetMatColor(_poleMat, c, glow * 1.3f);
             if (_beacon != null)
             {
@@ -128,17 +153,18 @@ namespace Scrappaw.Gameplay
             if (requiresPower && !isPowered)
             {
                 isPlayerInside = false;
-                GameManager.Instance.PushToast("Cổng điện chưa có nguồn — khởi động Máy Phát ở Trạm Biến Áp (Phố Điện Tử)!");
+                GameManager.Instance.PushToast("Nắp cống điện chưa có nguồn — khởi động Máy Phát ở Trạm Biến Áp (Phố Điện Tử)!");
                 return;
             }
 
             if (requiresCrowbar && (p.equippedMelee == null || !p.equippedMelee.isCrowbarUtility))
             {
                 isPlayerInside = false;
-                GameManager.Instance.PushToast("Cần trang bị Xà Beng / Rìu Cứu Hỏa để cạy Hầm Cống!");
+                GameManager.Instance.PushToast("Cần trang bị Xà Beng / Rìu Cứu Hỏa để cạy nắp cống!");
                 return;
             }
 
+            if (!isPlayerInside) AudioSynth.Play("door", 0.6f);
             isPlayerInside = true;
             currentTimer += Time.deltaTime;
             GameManager.Instance.SetExtractStatus(zoneName, Mathf.Max(0f, extractTime - currentTimer));

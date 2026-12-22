@@ -161,9 +161,13 @@ namespace Scrappaw.UI
             if (!gm.IsUiBlocking) DrawReticle(p);
             if (gm.MapOpen) DrawFullTacticalMap(p, gm, inv);
             if (gm.InventoryOpen) DrawTabWindow(p, gm, inv);
-            string extractMsg = string.IsNullOrEmpty(gm.LastExtractName) ? "RÚT LUI THÀNH CÔNG!" : $"RÚT LUI QUA {gm.LastExtractName.ToUpper()}!";
-            if (gm.phase == GamePhase.Extracted) DrawEndModal(extractMsg, Palette.ExtractGreen, "Về Căn cứ (Bunker)", gm.EnterBunkerHub);
             if (gm.phase == GamePhase.Dead) DrawEndModal("BẠN ĐÃ GỤC NGÃ", Palette.DangerCoral, "Về Căn cứ (Giữ đồ Rùa Mai Két)", gm.EnterBunkerHub);
+            if (gm.ScreenFade > 0f)
+            {
+                GUI.color = new Color(0f, 0f, 0f, gm.ScreenFade);
+                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = Palette.HeroCream;
+            }
         }
 
         private void DrawMiniMapAndQuests(PlayerController p, GameManager gm, InventorySystem inv)
@@ -189,7 +193,7 @@ namespace Scrappaw.UI
                 if (shown >= 3) break;
             }
             if (shown == 0) GUILayout.Label("★ Đã hoàn tất chuỗi nhiệm vụ Map 1!", _textStyle);
-            GUILayout.Label($"Thoát mở: {gm.OpenExtractSummary()}  •  [M] Map  [Tab] Kho", _smallStyle);
+            GUILayout.Label($"Thoát mở: {gm.OpenExtractSummary()}  ", _smallStyle);
             GUILayout.EndArea();
         }
 
@@ -248,7 +252,7 @@ namespace Scrappaw.UI
                     if (gen == null) continue;
                     Color gc = gen.State == PowerGenerator.GenState.Running ? Palette.ExtractGreen : Palette.ArmorBlue;
                     DrawMapDot(mRect, gen.transform.position, fullDetail ? 9f : 5f, gc);
-                    if (fullDetail) DrawMapLabelAt(mRect, gen.transform.position + new Vector3(0f, 0f, 5f), "⚡ MÁY PHÁT", gc);
+                    if (fullDetail) DrawMapLabelAt(mRect, gen.transform.position + new Vector3(0f, 0f, 5f), "MÁY PHÁT", gc);
                 }
             }
             if (_cachedDoors != null)
@@ -257,7 +261,7 @@ namespace Scrappaw.UI
                 {
                     if (door == null || door.IsOpen) continue;
                     DrawMapDot(mRect, door.transform.position, fullDetail ? 8f : 4.5f, Palette.BossGold);
-                    if (fullDetail) DrawMapLabelAt(mRect, door.transform.position + new Vector3(0f, 0f, -4.5f), "🔒 CỬA KÉT", Palette.BossGold);
+                    if (fullDetail) DrawMapLabelAt(mRect, door.transform.position + new Vector3(0f, 0f, -4.5f), "CỬA KÉT", Palette.BossGold);
                 }
             }
 
@@ -267,7 +271,7 @@ namespace Scrappaw.UI
             {
                 float pulse = (fullDetail ? 10f : 6.5f) + Mathf.PingPong(Time.unscaledTime * 8f, 3.5f);
                 DrawMapDot(mRect, drop.DropPosition, pulse, Palette.DangerCoral);
-                if (fullDetail) DrawMapLabelAt(mRect, drop.DropPosition + new Vector3(0f, 0f, 6f), drop.Landed ? "✈ TIẾP TẾ" : "✈ ĐANG HẠ DÙ", Palette.DangerCoral);
+                if (fullDetail) DrawMapLabelAt(mRect, drop.DropPosition + new Vector3(0f, 0f, 6f), drop.Landed ? "TIẾP TẾ" : "ĐANG HẠ DÙ", Palette.DangerCoral);
             }
 
             // All 4 Extract Points (colored by live raid open/power/crowbar state!)
@@ -387,12 +391,12 @@ namespace Scrappaw.UI
                 var g = _cachedGenerators[0];
                 string gs = g.State == PowerGenerator.GenState.Running ? "ĐANG CẤP ĐIỆN CHO E4"
                     : (g.State == PowerGenerator.GenState.SpinningUp ? $"Đang khởi động {Mathf.RoundToInt(g.SpinUpProgress * 100f)}%" : "Chưa bật (Cần Cầu chì / Xăng / Ắc quy)");
-                GUILayout.Label($"• ⚡ Máy Phát Điện: {gs}", _smallStyle);
+                GUILayout.Label($"• Máy Phát Điện: {gs}", _smallStyle);
             }
             if (_cachedDoors != null && _cachedDoors.Length > 0 && _cachedDoors[0] != null)
             {
                 var d = _cachedDoors[0];
-                GUILayout.Label($"• 🔒 Cửa Phòng Két VIP: {(d.IsOpen ? "Đã mở" : "Đang khóa (Chìa / Xà Beng)")}", _smallStyle);
+                GUILayout.Label($"• Cửa Phòng Két VIP: {(d.IsOpen ? "Đã mở" : "Đang khóa (Chìa / Xà Beng)")}", _smallStyle);
             }
             var ad = AirdropDirector.Instance;
             if (ad != null)
@@ -400,7 +404,7 @@ namespace Scrappaw.UI
                 string ds = !ad.HasDrop
                     ? (ad.Scheduled ? $"Dự kiến ~{Mathf.CeilToInt(ad.TimeUntilDrop)}s nữa" : "Không có")
                     : (ad.Looted ? "Đã lục xong" : (ad.Landed ? "ĐÃ CHẠM ĐẤT (Pháo sáng đỏ!)" : "Đang hạ dù xuống!"));
-                GUILayout.Label($"• ✈ Tiếp tế quân sự: {ds}", _smallStyle);
+                GUILayout.Label($"• Tiếp tế quân sự: {ds}", _smallStyle);
             }
             GUILayout.Label($"• Địch còn hoạt động: {EnemyAI.ActiveEnemies.Count}", _smallStyle);
 
@@ -534,7 +538,7 @@ namespace Scrappaw.UI
             DrawBar("THỂ LỰC", p.stamina / p.maxStamina, Palette.UiAccent, $"{Mathf.CeilToInt(p.stamina)}");
             DrawBar("HOẢNG", p.spooked / 100f, Palette.CatnipPurple, $"{Mathf.CeilToInt(p.spooked)}%");
 
-            string buffTxt = p.activeMeal != null ? $" • 🍲 {Mathf.CeilToInt(p.mealTimer)}s" : "";
+            string buffTxt = p.activeMeal != null ? $" • Buff món ăn: {Mathf.CeilToInt(p.mealTimer)}s" : "";
             GUILayout.Label($"Xu: {inv.cash} • Nặng: {inv.CurrentWeight:0.0}/{inv.EffectiveMaxWeight:0.0}kg • Rùa: {inv.turtleSafe.Count}/{inv.turtleCapacity}{buffTxt}", _smallStyle);
             GUILayout.EndArea();
         }
@@ -585,7 +589,7 @@ namespace Scrappaw.UI
         private void DrawToastAndPrompts(PlayerController p, GameManager gm)
         {
             if (!string.IsNullOrEmpty(gm.ActiveExtractName))
-                GUI.Box(new Rect(Screen.width * 0.5f - 180, 112, 360, 52), $"{gm.ActiveExtractName}\nĐang rút lui... {gm.ActiveExtractRemaining:0.0}s", _panelStyle);
+                GUI.Box(new Rect(Screen.width * 0.5f - 180, 112, 360, 52), $"{gm.ActiveExtractName}\nNắp cống đang mở... {gm.ActiveExtractRemaining:0.0}s", _panelStyle);
             if (!string.IsNullOrEmpty(p.currentInteractPrompt))
             {
                 Rect pr = new Rect(Screen.width * 0.5f - 210, Screen.height - 140, 420, p.interactHoldProgress > 0.01f ? 46 : 34);
@@ -600,6 +604,8 @@ namespace Scrappaw.UI
                     GUI.color = Palette.HeroCream;
                 }
             }
+            if (!gm.IsUiBlocking)
+                GUI.Box(new Rect(Screen.width * 0.5f - 474, Screen.height - 88, 128, 74), "[B] Mở Ba lô\n[M] Bản đồ\n[H] Hồi máu", _panelStyle);
             if (!string.IsNullOrEmpty(gm.ToastMessage))
                 GUI.Box(new Rect(Screen.width * 0.5f - 280, 16, 560, 36), gm.ToastMessage, _panelStyle);
         }
@@ -631,7 +637,7 @@ namespace Scrappaw.UI
             if (gm.InBunker && GUILayout.Button("3. Shop Vũ Khí & Giáp", gm.ActiveMenuTab == 2 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 2;
             if (GUILayout.Button(gm.InBunker ? "4. Bếp, Chế Tạo & Quest" : "3. Nhiệm Vụ", gm.ActiveMenuTab == 3 ? _tabActiveStyle : _btnStyle, GUILayout.Height(28))) gm.ActiveMenuTab = 3;
             GUILayout.Space(8);
-            if (GUILayout.Button("Đóng [Tab]", _btnStyle, GUILayout.Width(92), GUILayout.Height(28))) gm.ToggleInventory(false);
+            if (GUILayout.Button("Đóng [B]", _btnStyle, GUILayout.Width(92), GUILayout.Height(28))) gm.ToggleInventory(false);
             GUILayout.EndHorizontal();
             GUILayout.Space(8);
 
@@ -646,6 +652,8 @@ namespace Scrappaw.UI
             GUILayout.EndArea();
         }
 
+        private void DrawIconHeader(Texture2D icon, string text) => GUILayout.Label(new GUIContent("  " + text, icon), _textStyle);
+
         private void DrawTabInventory(GameManager gm, InventorySystem inv)
         {
             GUILayout.BeginHorizontal();
@@ -657,15 +665,16 @@ namespace Scrappaw.UI
                 var st = inv.backpack[i];
                 bool star = inv.IsQuestWantedItem(st.def);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(st.locked ? "🔒" : "·", _btnStyle, GUILayout.Width(28))) inv.ToggleLockSlot(i);
+                if (GUILayout.Button(st.locked ? UiIcons.Lock : UiIcons.Unlock, st.locked ? _tabActiveStyle : _btnStyle, GUILayout.Width(28), GUILayout.Height(22))) inv.ToggleLockSlot(i);
                 GUILayout.Label($"{(star ? "★ " : "")}{st.def.displayName} x{st.count}", _smallStyle, GUILayout.Width(200));
                 if (GUILayout.Button("→Rùa", _btnStyle, GUILayout.Width(54))) inv.MoveBackpackToTurtle(i);
                 GUILayout.EndHorizontal();
             }
             GUILayout.FlexibleSpace();
+            GUILayout.Label("Bấm ổ khóa để khóa ô (nền cam = ĐANG KHÓA): không mất khi chết, không bị bán, không tự cất vào Kho sau trận.", _smallStyle);
             if (gm.InBunker)
             {
-                if (GUILayout.Button("Cất hết vào Kho (giữ ô 🔒)", _btnStyle, GUILayout.Height(28))) inv.DepositAllUnlockedToStash();
+                if (GUILayout.Button("Cất hết Ba lô vào Kho", _btnStyle, GUILayout.Height(28))) inv.DepositEverythingToStash();
                 if (GUILayout.Button("Bán hết Đồ Giá Trị lấy Xu", _btnStyle, GUILayout.Height(28))) inv.SellValuables();
             }
             else
@@ -675,7 +684,7 @@ namespace Scrappaw.UI
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(275), GUILayout.Height(485));
-            GUILayout.Label($"🐢 RÙA MAI KÉT ({inv.turtleSafe.Count}/{inv.turtleCapacity})", _textStyle);
+            DrawIconHeader(UiIcons.Turtle, $"RÙA MAI KÉT ({inv.turtleSafe.Count}/{inv.turtleCapacity})");
             GUILayout.Label("Không tính cân nặng • Bảo toàn 100% khi chết!", _smallStyle);
             GUILayout.Space(6);
             for (int i = 0; i < inv.turtleSafe.Count; i++)
@@ -700,6 +709,13 @@ namespace Scrappaw.UI
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(288), GUILayout.Height(485));
+            if (!gm.InBunker)
+            {
+                DrawRaidFinds(inv);
+                GUILayout.EndVertical();
+                GUILayout.EndHorizontal();
+                return;
+            }
             GUILayout.Label($"KHO CĂN CỨ ({inv.bunkerStash.Count} loại)", _textStyle);
             _scrollStash = GUILayout.BeginScrollView(_scrollStash);
             for (int i = 0; i < inv.bunkerStash.Count; i++)
@@ -708,17 +724,24 @@ namespace Scrappaw.UI
                 bool star = inv.IsQuestWantedItem(st.def);
                 GUILayout.BeginHorizontal();
                 GUILayout.Label($"• {(star ? "★ " : "")}{st.def.displayName} x{st.count}  ({st.TotalValue} Xu)", _smallStyle);
-                if (gm.InBunker)
-                {
-                    if (GUILayout.Button("Lấy 1", _btnStyle, GUILayout.Width(46))) inv.WithdrawFromStash(i, 1);
-                    else if (GUILayout.Button("Hết", _btnStyle, GUILayout.Width(36))) inv.WithdrawFromStash(i, st.count);
-                }
+                if (GUILayout.Button("Lấy 1", _btnStyle, GUILayout.Width(46))) inv.WithdrawFromStash(i, 1);
+                else if (GUILayout.Button("Hết", _btnStyle, GUILayout.Width(36))) inv.WithdrawFromStash(i, st.count);
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
 
             GUILayout.EndHorizontal();
+        }
+
+        private void DrawRaidFinds(InventorySystem inv)
+        {
+            GUILayout.Label($"NHẶT ĐƯỢC TRẬN NÀY ({inv.RaidFindCount} món • ≈{inv.RaidFindValue} Xu)", _textStyle);
+            if (inv.raidFinds.Count == 0) GUILayout.Label("Chưa nhặt được gì. Bấm [E] cạnh hòm hoặc vật phẩm phát sáng.", _smallStyle);
+            _scrollStash = GUILayout.BeginScrollView(_scrollStash);
+            foreach (var st in inv.raidFinds)
+                GUILayout.Label($"• {(inv.IsQuestWantedItem(st.def) ? "★ " : "")}{st.def.displayName} x{st.count}  ({st.TotalValue} Xu)", _smallStyle);
+            GUILayout.EndScrollView();
         }
 
         private void DrawSaveControls(GameManager gm)
@@ -896,7 +919,7 @@ namespace Scrappaw.UI
         private void DrawKitchenAndWorkbench(GameManager gm, InventorySystem inv)
         {
             GUILayout.BeginVertical(_cardStyle, GUILayout.Width(435), GUILayout.Height(485));
-            GUILayout.Label("🍲 BẾP DÃ CHIẾN — ĐẦU BẾP 'BƠ'", _textStyle);
+            DrawIconHeader(UiIcons.Pot, "BẾP DÃ CHIẾN — ĐẦU BẾP 'BƠ'");
             foreach (var meal in ItemCatalog.Meals)
             {
                 int have = inv.CountTotal(meal.ingredientId);
@@ -905,12 +928,12 @@ namespace Scrappaw.UI
             }
 
             GUILayout.Space(12);
-            GUILayout.Label("🔧 BÀN CHẾ TẠO — KỸ SƯ 'TÍ'", _textStyle);
+            DrawIconHeader(UiIcons.Wrench, "BÀN CHẾ TẠO — KỸ SƯ 'TÍ'");
             if (GUILayout.Button("Chế Túi Sơ Cứu IFAK (1 Vải bạt hoặc 1 Băng keo)", _btnWrapStyle)) inv.CraftMedkitFromScrap();
             if (GUILayout.Button("Chế Ống Giảm Thanh PBS/Osprey (2 Ốc vít/Ống thép + 1 Băng keo)", _btnWrapStyle)) inv.CraftSuppressorFromScrap();
 
             GUILayout.Space(12);
-            GUILayout.Label($"💪 PHÒNG GYM — 'TẠ' (Cấp {inv.gymLevel}/4)", _textStyle);
+            DrawIconHeader(UiIcons.Dumbbell, $"PHÒNG GYM — 'TẠ' (Cấp {inv.gymLevel}/4)");
             if (GUILayout.Button($"Tập Gym Lv{inv.gymLevel + 1} ({150 + inv.gymLevel * 120} Xu): +20 HP, +5kg, +1 ô Rùa", _btnStyle, GUILayout.Height(32)))
                 inv.UpgradeGym();
 

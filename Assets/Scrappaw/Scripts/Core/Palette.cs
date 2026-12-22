@@ -32,6 +32,7 @@ namespace Scrappaw.Core
         public static readonly Color HeroCream      = Hex("#F7EDE2");
         public static readonly Color GearOlive      = Hex("#556648");
         public static readonly Color GearSlate      = Hex("#3B4450");
+        public static readonly Color ManholeVoid    = Hex("#060709");
         public static readonly Color TurtleShell    = Hex("#4C6E52");
         public static readonly Color TurtleMetal    = Hex("#7E8C99");
 

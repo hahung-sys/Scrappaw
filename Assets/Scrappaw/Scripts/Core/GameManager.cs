@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -32,6 +33,10 @@ namespace Scrappaw.Core
 
         public string ToastMessage { get; private set; } = "";
         private float _toastTimer;
+
+        /// <summary>0 = clear, 1 = black. Covers the jump from the manhole to the bunker.</summary>
+        public float ScreenFade { get; private set; }
+        private bool _climbing;
 
         private const float AutosaveInterval = 2f;
         private float _autosaveTimer;
@@ -98,7 +103,14 @@ namespace Scrappaw.Core
             var kb = Keyboard.current;
             if (kb != null && phase == GamePhase.Playing)
             {
-                if (kb.tabKey.wasPressedThisFrame)
+                if (kb.bKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame)
+                {
+                    bool alreadyShown = InventoryOpen && ActiveMenuTab == 0;
+                    MapOpen = false;
+                    ActiveMenuTab = 0;
+                    ToggleInventory(!alreadyShown);
+                }
+                else if (kb.tabKey.wasPressedThisFrame)
                 {
                     MapOpen = false;
                     ToggleInventory(!InventoryOpen);
@@ -115,6 +127,9 @@ namespace Scrappaw.Core
                     MapOpen = false;
                 }
             }
+
+            if (!_climbing && ScreenFade > 0f)
+                ScreenFade = Mathf.MoveTowards(ScreenFade, 0f, Time.unscaledDeltaTime / 0.6f);
 
             if (_toastTimer > 0f)
             {
@@ -233,15 +248,63 @@ namespace Scrappaw.Core
         public void OnPlayerExtracted(ExtractZone zone)
         {
             phase = GamePhase.Extracted;
-            LastExtractName = zone != null ? zone.zoneName : "";
             ClearExtractStatus();
             InventorySystem.Instance?.RegisterAllKeysInInventory();
             InventorySystem.Instance?.EvaluateCollectionQuests();
             if (zone != null && zone.requiresCrowbar) InventorySystem.Instance?.AddQuestProgress("q6_crowbar", 1);
-            SaveSystem.Save();
+            SaveSystem.Save(); // the raid already counts as survived, even if the game closes during the climb
+            StartCoroutine(ClimbDownToBunker(zone));
         }
 
-        public string LastExtractName { get; private set; } = "";
+        /// <summary>The cat drops into the open manhole, the turtle hops in after it, then both are home.</summary>
+        private IEnumerator ClimbDownToBunker(ExtractZone zone)
+        {
+            const float step = 0.4f, sink = 0.9f, turtleDelay = 0.55f, total = 2.1f, depth = 2.6f;
+            var p = PlayerController.Instance;
+            if (zone == null || p == null) { EnterBunkerHub(); yield break; }
+
+            _climbing = true;
+            InventoryOpen = false;
+            MapOpen = false;
+            p.currentInteractPrompt = "";
+            zone.HoldLidOpen(true);
+            p.GetComponent<CharacterController>().enabled = false; // EnterBunkerHub turns it back on
+            var turtle = FindFirstObjectByType<TurtleCompanion>();
+            if (turtle != null) turtle.enabled = false;
+
+            Vector3 hole = new Vector3(zone.transform.position.x, 0f, zone.transform.position.z);
+            Vector3 from = p.transform.position;
+            Vector3 turtleFrom = turtle != null ? turtle.transform.position : hole;
+            bool dropped = false;
+
+            for (float t = 0f; t < total && phase == GamePhase.Extracted; t += Time.deltaTime)
+            {
+                DropInto(p.transform, from, hole, t, step, sink, depth);
+                if (turtle != null) DropInto(turtle.transform, turtleFrom, hole, t - turtleDelay, step, sink, depth);
+                if (!dropped && t > step) { dropped = true; AudioSynth.Play("clang", 0.5f); }
+                ScreenFade = Mathf.InverseLerp(total - 0.5f, total - 0.05f, t);
+                yield return null;
+            }
+
+            if (turtle != null) turtle.enabled = true;
+            zone.HoldLidOpen(false);
+            _climbing = false;
+            if (phase != GamePhase.Extracted) yield break; // something else already ended this raid screen
+
+            var inv = InventorySystem.Instance;
+            string haul = inv != null ? $"Thu được {inv.RaidFindCount} món (≈{inv.RaidFindValue} Xu)." : "";
+            EnterBunkerHub();
+            PushToast($"★ Rút lui thành công qua {zone.extractId}! {haul}");
+        }
+
+        private static void DropInto(Transform who, Vector3 from, Vector3 hole, float t, float step, float sink, float depth)
+        {
+            if (t <= 0f) return;
+            Vector3 pos = Vector3.Lerp(from, new Vector3(hole.x, from.y, hole.z), Mathf.SmoothStep(0f, 1f, t / step));
+            float fall = Mathf.Clamp01((t - step) / sink);
+            pos.y = from.y - depth * fall * fall;
+            who.position = pos;
+        }
 
         public void OnPlayerDied()
         {
@@ -300,6 +363,7 @@ namespace Scrappaw.Core
             HasMapPing = false;
             raidTimeRemaining = 960f;
             ClearExtractStatus();
+            InventorySystem.Instance?.ClearRaidFinds();
 
             BeginRaidState(firstRaid: false);
 
@@ -315,7 +379,7 @@ namespace Scrappaw.Core
                 p.secondaryAmmo = p.EffectiveMagSize(p.secondaryGun, p.secondaryMods);
             }
             SaveSystem.Save();
-            PushToast($"Xuất kích Khu Chợ Cũ! Điểm rút lui mở: {OpenExtractSummary()} • [M] Bản đồ");
+            PushToast($"Xuất kích Khu Chợ Cũ! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
         }
 
         /// <summary>
@@ -375,7 +439,7 @@ namespace Scrappaw.Core
                 if (ez == null || !ez.isOpenThisRaid) continue;
                 if (sb.Length > 0) sb.Append(", ");
                 sb.Append(ez.extractId);
-                if (ez.requiresPower) sb.Append("⚡");
+                if (ez.requiresPower) sb.Append(" (cần điện)");
             }
             return sb.ToString();
         }
