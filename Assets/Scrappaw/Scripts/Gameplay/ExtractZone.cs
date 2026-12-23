@@ -164,7 +164,7 @@ namespace Scrappaw.Gameplay
                 return;
             }
 
-            if (!isPlayerInside) AudioSynth.Play("door", 0.6f);
+            if (!isPlayerInside) AudioSynth.PlayAt("door", transform.position, 0.6f);
             isPlayerInside = true;
             currentTimer += Time.deltaTime;
             GameManager.Instance.SetExtractStatus(zoneName, Mathf.Max(0f, extractTime - currentTimer));

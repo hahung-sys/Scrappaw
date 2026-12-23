@@ -20,7 +20,7 @@ namespace Scrappaw.Inventory
         public string[] itemIds = System.Array.Empty<string>(); // items the quest is about, shown as pictures
     }
 
-    public class InventorySystem : MonoBehaviour
+    public partial class InventorySystem : MonoBehaviour
     {
         public static InventorySystem Instance { get; private set; }
 
@@ -51,10 +51,14 @@ namespace Scrappaw.Inventory
         [Header("Quests")]
         public List<QuestState> quests = new List<QuestState>();
 
+        /// <summary>Challenges and parts of the special guns.</summary>
+        public GunUnlocks gunUnlocks;
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            gunUnlocks = new GunUnlocks(this);
             SeedUnlocks();
             SeedStartingItems();
             SeedQuests();
@@ -133,7 +137,9 @@ namespace Scrappaw.Inventory
 
         public bool IsQuestWantedItem(ItemDef def)
         {
-            if (def == null || string.IsNullOrEmpty(def.questTag)) return false;
+            if (def == null) return false;
+            if (!string.IsNullOrEmpty(def.gunPartOf)) return true;
+            if (string.IsNullOrEmpty(def.questTag)) return false;
             foreach (var q in quests)
             {
                 if (q.completed) continue;
@@ -177,9 +183,61 @@ namespace Scrappaw.Inventory
         {
             if (!RequireBunker() || rounds == null || !rounds.IsAmmo) return;
             if (cash < rounds.BundlePrice) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {rounds.BundlePrice} Xu để mua", rounds.id); return; }
+            if (rounds.scarce)
+            {
+                if (ScarceLeft(rounds) <= 0) { GameManager.Instance?.PushToast("Hết hàng! Sói chỉ kiếm thêm được sau mỗi trận:", rounds.id); return; }
+                _scarceBought.TryGetValue(rounds.id, out int bought);
+                _scarceBought[rounds.id] = bought + 1;
+            }
             cash -= rounds.BundlePrice;
             GiveRounds(rounds, rounds.bundle);
             AudioSynth.Play("reload", 0.6f);
+        }
+
+        // Rounds for the heaviest guns: the shop only has a few bundles between two raids
+        private const int ScarceStock = 2;
+        private readonly Dictionary<string, int> _scarceBought = new Dictionary<string, int>();
+
+        public int ScarceLeft(ItemDef rounds) => ScarceStock - (_scarceBought.TryGetValue(rounds.id, out int n) ? n : 0);
+
+        /// <summary>A new raid: the shop has bundles again, and scarce rounds from the free practice in the bunker are gone.</summary>
+        public void RestockScarceAmmo()
+        {
+            _scarceBought.Clear();
+            foreach (var gun in ArsenalCatalog.Guns) if (IsScarce(gun)) _roundsLeft.Remove(gun.id);
+        }
+
+        public List<SavedStack> SaveScarceBought()
+        {
+            var list = new List<SavedStack>();
+            foreach (var pair in _scarceBought) list.Add(new SavedStack { id = pair.Key, count = pair.Value });
+            return list;
+        }
+
+        public void RestoreScarceBought(List<SavedStack> saved)
+        {
+            _scarceBought.Clear();
+            foreach (var s in saved) _scarceBought[s.id] = s.count;
+        }
+
+        /// <summary>Scarce rounds are never handed out for free, so what is left in the guns goes back into the bags.</summary>
+        public void UnloadScarceRounds()
+        {
+            var p = PlayerController.Instance;
+            if (p == null) return;
+            Unload(p.primaryGun, p.primaryAmmo);
+            Unload(p.secondaryGun, p.secondaryAmmo);
+            if (IsScarce(p.primaryGun)) p.primaryAmmo = 0;
+            if (IsScarce(p.secondaryGun)) p.secondaryAmmo = 0;
+            foreach (var pair in _roundsLeft) Unload(ArsenalCatalog.GetGun(pair.Key), pair.Value);
+            _roundsLeft.Clear();
+        }
+
+        private static bool IsScarce(GunDef gun) => gun != null && ItemCatalog.Get(gun.AmmoId).scarce;
+
+        private void Unload(GunDef gun, int count)
+        {
+            if (IsScarce(gun) && count > 0) GiveRounds(ItemCatalog.Get(gun.AmmoId), count);
         }
 
         private static bool FitsHeldGun(ItemDef def)
@@ -498,15 +556,22 @@ namespace Scrappaw.Inventory
             }
         }
 
+        public bool HasIngredients(MealBuffDef meal)
+            => CountTotal(meal.ingredientId) >= meal.ingredientCount && (meal.extraId == null || CountTotal(meal.extraId) > 0);
+
         public void CookMeal(MealBuffDef meal)
         {
             if (!RequireBunker()) return;
             if (meal == null || PlayerController.Instance == null) return;
-            if (!ConsumeItemFromAnyStorage(meal.ingredientId, meal.ingredientCount))
+            if (kitchenLevel < meal.kitchenLevel) { GameManager.Instance?.PushToast($"Cần Bếp cấp {meal.kitchenLevel} để nấu", meal.id); return; }
+            if (!HasIngredients(meal))
             {
-                GameManager.Instance?.PushToast($"Thiếu nguyên liệu: cần {meal.ingredientCount}x", meal.ingredientId);
+                if (meal.extraId == null) GameManager.Instance?.PushToast($"Thiếu nguyên liệu: cần {meal.ingredientCount}x", meal.ingredientId);
+                else GameManager.Instance?.PushToast("Thiếu nguyên liệu, cần cả hai món:", meal.ingredientId, meal.extraId);
                 return;
             }
+            ConsumeItemFromAnyStorage(meal.ingredientId, meal.ingredientCount);
+            if (meal.extraId != null) ConsumeItemFromAnyStorage(meal.extraId, 1);
             PlayerController.Instance.ApplyMealBuff(meal);
             AudioSynth.Play("heal", 0.75f);
             GameManager.Instance?.PushToast($"Ngon tuyệt! {meal.description}", meal.id);
@@ -543,10 +608,13 @@ namespace Scrappaw.Inventory
             if (!unlockedWeapons.Contains(gun.id))
             {
                 if (!RequireBunker()) return;
+                if (!gunUnlocks.Ready(gun.id)) { GameManager.Instance?.PushToast("Chưa đủ điều kiện mở khóa:", gun.id); return; }
                 if (cash < gun.price) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {gun.price} Xu để mua", gun.id); return; }
                 cash -= gun.price;
                 unlockedWeapons.Add(gun.id);
                 AudioSynth.Play("rare", 0.75f);
+                int gift = GunUnlockCatalog.For(gun.id)?.freeRounds ?? 0;
+                if (gift > 0) GiveRounds(ItemCatalog.Get(gun.AmmoId), gift);
             }
             // Out in the streets a gun comes up as it was put away, empty the first time: changing guns must not beat reloading
             int mag = p.EffectiveMagSize(gun, asPrimary ? p.primaryMods : p.secondaryMods);
@@ -603,18 +671,6 @@ namespace Scrappaw.Inventory
             }
             p.EquipArmor(armor);
             GameManager.Instance?.PushToast($"Đã mặc giáp cấp {armor.armorTier} ({armor.maxArmorPoints:0} điểm)", armor.id);
-        }
-
-        public void UpgradeBackpackSize()
-        {
-            if (!RequireBunker()) return;
-            int cost = 180 + backpackLevel * 160;
-            if (backpackLevel >= MaxBackpackLevel) { GameManager.Instance?.PushToast("Ba lô đã đạt cấp tối đa (30 ô)!"); return; }
-            if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để may Ba lô lớn hơn!"); return; }
-            cash -= cost;
-            ApplyBackpackLevel();
-            AudioSynth.Play("rare", 0.75f);
-            GameManager.Instance?.PushToast($"Shop Thợ May Mít: Đã nâng Ba lô lên {backpackCapacity} ô (+4kg)!");
         }
 
         public void RegisterAllKeysInInventory()
@@ -726,8 +782,8 @@ namespace Scrappaw.Inventory
         public void CraftGrenadeRefill()
         {
             if (!RequireBunker()) return;
-            if (cash < 70) { GameManager.Instance?.PushToast("Cần 70 Xu để nạp đầy đồ ném."); return; }
-            cash -= 70;
+            if (cash < GrenadeRefillCost) { GameManager.Instance?.PushToast($"Cần {GrenadeRefillCost} Xu để nạp đầy đồ ném."); return; }
+            cash -= GrenadeRefillCost;
             if (PlayerController.Instance != null)
             {
                 PlayerController.Instance.throwCounts[0] = 3;
@@ -736,18 +792,6 @@ namespace Scrappaw.Inventory
             }
             AudioSynth.Play("reload", 0.65f);
             GameManager.Instance?.PushToast("Đã nạp đầy cả 3 ô Đồ Ném!");
-        }
-
-        public void UpgradeGym()
-        {
-            if (!RequireBunker()) return;
-            int cost = 150 + gymLevel * 120;
-            if (gymLevel >= MaxGymLevel) { GameManager.Instance?.PushToast("Phòng Gym đã đạt cấp tối đa!"); return; }
-            if (cash < cost) { GameManager.Instance?.PushToast($"Cần {cost} Xu để tập Gym cấp tiếp!"); return; }
-            cash -= cost;
-            ApplyGymLevel();
-            AudioSynth.Play("rare", 0.7f);
-            GameManager.Instance?.PushToast($"Gym Lv{gymLevel}: +5kg tải trọng, +20 HP, +1 ô Rùa Mai Két!");
         }
 
         private void ApplyBackpackLevel()
@@ -770,8 +814,10 @@ namespace Scrappaw.Inventory
         }
 
         /// <summary>Re-applies saved upgrades on a fresh scene, so rebalanced bonuses also reach old saves.</summary>
-        public void RestoreUpgrades(int gym, int pack)
+        public void RestoreUpgrades(int gym, int pack, int workbench, int kitchen)
         {
+            workbenchLevel = Mathf.Clamp(workbench, 1, MaxWorkbenchLevel);
+            kitchenLevel = Mathf.Clamp(kitchen, 1, MaxKitchenLevel);
             while (gymLevel < Mathf.Min(gym, MaxGymLevel)) ApplyGymLevel();
             while (backpackLevel < Mathf.Min(pack, MaxBackpackLevel)) ApplyBackpackLevel();
         }

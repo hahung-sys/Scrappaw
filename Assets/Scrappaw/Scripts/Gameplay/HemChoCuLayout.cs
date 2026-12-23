@@ -72,6 +72,16 @@ namespace Scrappaw.Gameplay
                              center = new Vector2(56f, -14f), size = new Vector2(42f, 48f), color = Palette.GearOlive,     danger = 2 },
         };
 
+        // Halls whose roof is cut away for the camera: warehouse and garage bays
+        private static readonly Rect[] Covered = { new Rect(-22f, 27f, 44f, 38f), new Rect(-73f, 52.5f, 34.5f, 10f) };
+
+        public static bool IsCovered(Vector3 p)
+        {
+            foreach (Rect r in Covered)
+                if (r.Contains(new Vector2(p.x, p.z))) return true;
+            return false;
+        }
+
         public static MapZoneDef GetZoneAt(Vector3 p)
         {
             for (int i = 0; i < Zones.Length; i++)

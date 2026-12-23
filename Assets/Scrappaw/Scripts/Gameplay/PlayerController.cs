@@ -67,6 +67,7 @@ namespace Scrappaw.Gameplay
         private int _swingSide = 1;
         private float _lastSwing = -9f;
         private float _fireCooldown;
+        private int _burstLeft; // rounds still to come after one pull of the trigger
         private float _meleeCooldown;
         private float _dodgeTimer;
         private float _dodgeCooldown;
@@ -86,7 +87,7 @@ namespace Scrappaw.Gameplay
 
         public GunDef ActiveGun => activeSlot == ActiveSlotType.PrimaryGun ? primaryGun : secondaryGun;
         public GunModState ActiveMods => activeSlot == ActiveSlotType.PrimaryGun ? primaryMods : secondaryMods;
-        public int EffectiveMagSize(GunDef g, GunModState m) => g != null ? Mathf.Max(1, Mathf.RoundToInt(g.magSize * (m != null ? m.MagSizeMult : 1f))) : 1;
+        public int EffectiveMagSize(GunDef g, GunModState m) => g != null ? g.MagSizeWith(m) : 1;
 
         public int ActiveAmmo
         {
@@ -131,6 +132,8 @@ namespace Scrappaw.Gameplay
             UpdateWeaponVisual();
             if (TopDownCameraRig.Instance != null) TopDownCameraRig.Instance.target = transform;
         }
+
+        public Light Torch => _rig != null ? _rig.flashlight : null;
 
         private void SetupFlashlightAndLaser()
         {
@@ -190,6 +193,7 @@ namespace Scrappaw.Gameplay
                 _isAimingThrow = false;
                 _throwArc.enabled = _blastRing.enabled = false;
                 _isChargingHeavy = false;
+                _burstLeft = 0;
                 if (_rig != null) { _rig.Swing.CancelCharge(); _rig.AimThrow(null); }
                 return;
             }
@@ -256,6 +260,33 @@ namespace Scrappaw.Gameplay
             }
         }
 
+        // Guns are held this far to the right of the body's centre, with the muzzle this far ahead
+        private const float GunSide = 0.46f, GunReach = 1.32f;
+
+        /// <summary>How far the body turns left so that the barrel, not the nose, points at the crosshair.</summary>
+        private float BarrelYaw(Vector3 aim)
+        {
+            if (activeSlot == ActiveSlotType.Melee || ActiveGun == null) return 0f;
+            float distance = aim.magnitude;
+            if (ActiveGun.blastRadius <= 0f)
+            {
+                // Whoever stands on the line of aim is what the shot is meant for, even with the mouse short of them or
+                // past them. Too far is harmless, a bit right of centre at most; too near would cross over to the left.
+                Vector3 chest = new Vector3(transform.position.x, 1f, transform.position.z);
+                float meant = 0f;
+                if (ActiveGun.pierce > 0)
+                {
+                    foreach (RaycastHit h in Physics.RaycastAll(chest, aim, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                        if (h.distance > meant && (h.collider.GetComponentInParent<EnemyAI>() != null || h.collider.GetComponentInParent<PracticeTarget>() != null)) meant = h.distance; // the last of a row
+                }
+                else if (Physics.Raycast(chest, aim, out RaycastHit hit, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && hit.collider.GetComponentInParent<IDamageable>() != null)
+                    meant = hit.distance;
+                distance = meant > 0f ? meant + 0.4f : Mathf.Max(distance, 8f);
+            }
+            return -Mathf.Asin(GunSide / Mathf.Max(distance, 1.2f)) * Mathf.Rad2Deg;
+        }
+
         private void HandleAimAndLaser(Mouse mouse)
         {
             if (_cam == null) _cam = Camera.main;
@@ -264,7 +295,7 @@ namespace Scrappaw.Gameplay
             dir.y = 0f;
             if (dir.sqrMagnitude > 0.04f)
             {
-                Quaternion targetRot = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, currentRecoilYaw, 0f);
+                Quaternion targetRot = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, currentRecoilYaw + BarrelYaw(dir), 0f);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 22f * Time.deltaTime);
             }
 
@@ -316,7 +347,8 @@ namespace Scrappaw.Gameplay
             {
                 float weightMult = InventorySystem.Instance != null ? InventorySystem.Instance.GetWeightSpeedMultiplier() : 1f;
                 bool aiming = Mouse.current.rightButton.isPressed && activeSlot != ActiveSlotType.Melee;
-                float spd = (isCrouching ? crouchSpeed : baseMoveSpeed) * weightMult * (aiming ? 0.74f : 1f);
+                float heavyGun = activeSlot != ActiveSlotType.Melee && ActiveGun != null ? ActiveGun.moveMult : 1f;
+                float spd = (isCrouching ? crouchSpeed : baseMoveSpeed) * weightMult * heavyGun * (aiming ? 0.74f : 1f);
                 velocity = new Vector3(move.x, 0f, move.y) * spd;
 
                 if (move.sqrMagnitude > 0.1f && !isCrouching)
@@ -325,7 +357,7 @@ namespace Scrappaw.Gameplay
                     if (_stepNoiseTimer <= 0f)
                     {
                         _stepNoiseTimer = 0.45f;
-                        NoiseSystem.Emit(transform.position, 5.5f, gameObject, false);
+                        NoiseSystem.Emit(transform.position, 5.5f, gameObject, false, soft: true);
                     }
                 }
             }
@@ -360,9 +392,21 @@ namespace Scrappaw.Gameplay
         /// <summary>The bunker armoury tops up magazines for free; out in the streets only carried rounds count.</summary>
         private static bool FreeAmmo => GameManager.Instance != null && GameManager.Instance.InBunker;
 
+        /// <summary>Full magazines are on the house, except for scarce rounds: those come out of the player's own stock.</summary>
+        public int LoadForRaid(GunDef gun, GunModState mods)
+        {
+            int mag = EffectiveMagSize(gun, mods);
+            var inv = InventorySystem.Instance;
+            if (gun == null || inv == null || !ItemCatalog.Get(gun.AmmoId).scarce) return mag;
+            mag = Mathf.Min(mag, inv.CountTotal(gun.AmmoId));
+            if (mag > 0) inv.ConsumeItemFromAnyStorage(gun.AmmoId, mag);
+            return mag;
+        }
+
         private void StartReload(GunDef gun)
         {
             CancelReload();
+            _burstLeft = 0;
             if (!FreeAmmo && ReserveAmmo(gun) <= 0)
             {
                 AudioSynth.Play("reload", 0.3f, 0.3f);
@@ -377,6 +421,7 @@ namespace Scrappaw.Gameplay
         private void FinishReload(int maxMag)
         {
             int missing = Mathf.Max(0, maxMag - ActiveAmmo);
+            if (ActiveGun.loadsSingly) missing = Mathf.Min(1, missing);
             if (!FreeAmmo)
             {
                 missing = Mathf.Min(missing, ReserveAmmo(ActiveGun));
@@ -384,12 +429,14 @@ namespace Scrappaw.Gameplay
             }
             ActiveAmmo += missing;
             CancelReload();
+            if (ActiveGun.loadsSingly && missing > 0 && ActiveAmmo < maxMag && (FreeAmmo || ReserveAmmo(ActiveGun) > 0)) isReloading = true; // on to the next round
         }
 
         public void SwitchSlot(ActiveSlotType slot)
         {
             activeSlot = slot;
             CancelReload();
+            _burstLeft = 0;
             _isChargingHeavy = false;
             _rig?.Swing.CancelCharge();
             _recoil.Reset();
@@ -421,6 +468,7 @@ namespace Scrappaw.Gameplay
                 currentRecoilYaw = _recoil.Yaw;
                 reticleRecoilPulse = Mathf.Lerp(reticleRecoilPulse, 0f, 14f * Time.deltaTime);
 
+                if (isReloading && gun.loadsSingly && ActiveAmmo > 0 && mouse.leftButton.wasPressedThisFrame) CancelReload();
                 if (isReloading)
                 {
                     if (kb.rKey.wasPressedThisFrame && !activeReloadLocked)
@@ -458,7 +506,8 @@ namespace Scrappaw.Gameplay
                     return;
                 }
 
-                bool trigger = gun.autoFire ? mouse.leftButton.isPressed : mouse.leftButton.wasPressedThisFrame;
+                if (gun.burst > 1 && mouse.leftButton.wasPressedThisFrame && _fireCooldown <= 0f) _burstLeft = gun.burst;
+                bool trigger = gun.autoFire ? mouse.leftButton.isPressed : gun.burst > 1 ? _burstLeft > 0 : mouse.leftButton.wasPressedThisFrame;
                 if (trigger && _fireCooldown <= 0f && !_isAimingThrow && !_rig.Swing.Busy)
                 {
                     if (ActiveAmmo <= 0)
@@ -496,21 +545,33 @@ namespace Scrappaw.Gameplay
         {
             ActiveAmmo--;
             _fireCooldown = 60f / gun.rpm;
+            if (gun.burst > 1 && --_burstLeft <= 0) _fireCooldown = gun.burstPause;
             _rig.Swing.Stop();
-            Vector3 muzzle = transform.position + transform.rotation * new Vector3(0.46f, 0f, 1.32f);
+            Vector3 muzzle = transform.position + transform.rotation * new Vector3(GunSide, 0f, GunReach);
             muzzle.y = 1.0f;
+            Vector3 breech = muzzle - transform.forward * GunReach;
+            if (Physics.Raycast(breech, transform.forward, out RaycastHit close, GunReach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && close.collider.GetComponentInParent<EnemyAI>() != null)
+                muzzle = close.point - transform.forward * 0.05f; // pressed against someone: the shot must not start behind them
 
             float dmg = gun.damage * (mods != null ? mods.DamageMult : 1f);
             int pen = Mathf.Clamp(gun.armorPen + (mods != null ? mods.ArmorPenBonus : 0), 0, 5);
             float range = gun.range * (mods != null ? mods.RangeMult : 1f);
-            bool silenced = gun.hasSuppressor || (mods != null && mods.HasSuppressor);
+            bool silenced = gun.IsSilenced(mods);
             Color tracerCol = gun.isEmpShock ? Palette.ArmorBlue : Palette.LanternAmber;
 
-            for (int i = 0; i < gun.pellets; i++)
+            if (gun.blastRadius > 0f)
+            {
+                Vector3 target = LauncherTarget(gun, range);
+                Vector3 aside = Quaternion.Euler(0f, Random.Range(-currentSpread, currentSpread), 0f) * (target - transform.position);
+                LauncherShell.Fire(gun, muzzle, transform.position + aside, dmg, gameObject);
+                Fx.Smoke(muzzle, transform.forward * 1.5f, Fx.Faded(Palette.SmokeGray, 0.5f), 0.7f, 0.6f);
+            }
+            for (int i = 0; i < gun.pellets && gun.blastRadius <= 0f; i++)
             {
                 float yaw = Random.Range(-currentSpread, currentSpread);
                 Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * transform.forward;
-                Projectile.Spawn(muzzle, dir, 45f, range, dmg, pen, gun.pellets > 1 ? 4.5f : 1.5f, gameObject, true, tracerCol, gun.isEmpShock);
+                Projectile.Spawn(muzzle, dir, gun.bulletSpeed, range, dmg, pen, gun.pellets > 1 ? 4.5f : gun.piercesCover ? 8f : 1.5f, gameObject, true, tracerCol, gun.isEmpShock, gun);
             }
 
             float recoilMult = (mods != null ? mods.RecoilMult : 1f)
@@ -530,14 +591,36 @@ namespace Scrappaw.Gameplay
             TopDownCameraRig.Shake(gun.recoilShake * recoilMult, 0.07f);
 
             if (!silenced) HitSpark.Spawn(muzzle, tracerCol, 2);
+            if (gun.piercesCover)
+            {
+                Fx.Glow(muzzle, Palette.FlashlightWarm, 2.6f, 0.09f);
+                Fx.Dust(Blast.Ground(muzzle), 7, 3.4f, 0.9f, Fx.Faded(Palette.FloorTile, 0.45f));
+            }
             AudioSynth.Play(silenced ? "silenced" : gun.sfxKey, 0.65f);
+            if (!string.IsNullOrEmpty(gun.actionSfx)) StartCoroutine(WorkTheBolt(gun));
 
-            float noise = gun.noiseRadius * (mods != null ? mods.NoiseMult : (gun.hasSuppressor ? 0.38f : 1f));
+            float noise = gun.NoiseWith(mods);
             NoiseSystem.Emit(transform.position, noise, gameObject, true);
+        }
+
+        private IEnumerator WorkTheBolt(GunDef gun)
+        {
+            yield return new WaitForSeconds(0.4f);
+            if (IsAlive && ActiveGun == gun && activeSlot != ActiveSlotType.Melee) AudioSynth.Play(gun.actionSfx, 0.5f, 0.05f);
+        }
+
+        /// <summary>Where a fired grenade comes down: under the crosshair, within range.</summary>
+        private Vector3 LauncherTarget(GunDef gun, float range)
+        {
+            Vector3 flat = _cam != null && Mouse.current != null ? GetMouseWorldPoint(Mouse.current) - transform.position : transform.forward * 8f;
+            flat.y = 0f;
+            float ahead = Mathf.Clamp(flat.magnitude, 1.6f, range);
+            return transform.position + transform.right * GunSide + transform.forward * Mathf.Sqrt(ahead * ahead - GunSide * GunSide);
         }
 
         private void PerformMeleeStrike(bool heavy)
         {
+            _burstLeft = 0;
             if (equippedMelee == null) return;
             float stamCost = heavy ? equippedMelee.staminaHeavy : equippedMelee.staminaLight;
             if (stamina < stamCost) return;
@@ -602,7 +685,19 @@ namespace Scrappaw.Gameplay
                 GameManager.Instance.RecordMeleeKillCheck(enemy);
             }
 
-            if (_struck.Count > 0)
+            int dummies = 0;
+            foreach (PracticeTarget target in PracticeTarget.All)
+            {
+                Vector3 to = target.transform.position - here;
+                to.y = 0f;
+                if (!target.IsAlive || to.magnitude > weapon.reach + 0.8f || Vector3.Angle(transform.forward, to) > weapon.arcAngle * 0.6f) continue;
+                Vector3 spot = target.transform.position + Vector3.up * 0.75f - to.normalized * 0.3f;
+                Fx.Impact(spot, to.normalized, heavy ? Palette.UiAccent : Palette.FlashlightWarm, heavy);
+                target.TakeDamage(heavy ? weapon.heavyDamage : weapon.lightDamage, heavy ? 3 : 2, spot, to.normalized, 0f, gameObject);
+                dummies++;
+            }
+
+            if (_struck.Count > 0 || dummies > 0)
             {
                 AudioSynth.Play(weapon.blocksBackShots ? "clang" : weapon.isElectricStun ? "zap" : "melee_hit", 0.85f);
                 TopDownCameraRig.Shake(heavy ? 0.25f : 0.12f, 0.1f);
@@ -681,7 +776,9 @@ namespace Scrappaw.Gameplay
                 DrawBlastRing(target, thr.radius);
             }
 
-            _blastRing.enabled = holding;
+            bool launcher = !holding && activeSlot != ActiveSlotType.Melee && ActiveGun != null && ActiveGun.blastRadius > 0f;
+            if (launcher) DrawBlastRing(LauncherTarget(ActiveGun, ActiveGun.range * ActiveMods.RangeMult), ActiveGun.blastRadius);
+            _blastRing.enabled = holding || launcher;
 
             if (kb.gKey.wasReleasedThisFrame && thr != null && throwCounts[selectedThrowIndex] > 0)
             {
@@ -833,7 +930,7 @@ namespace Scrappaw.Gameplay
         public void ApplyMealBuff(MealBuffDef meal)
         {
             activeMeal = meal;
-            mealTimer = meal.duration;
+            mealTimer = InventorySystem.Instance != null ? InventorySystem.Instance.MealDuration(meal) : meal.duration;
             FloatingCombatText.Spawn(transform.position, "BUFF!", Palette.ExtractGreen, 1.3f, meal.id);
         }
 

@@ -25,8 +25,8 @@ namespace Scrappaw.Gameplay
 
         public override void Interact(PlayerController p)
         {
-            AudioSynth.Play("door", 0.85f);
-            GameManager.Instance?.RedeployToRaid();
+            AudioSynth.Play("reload", 0.35f, 0.12f);
+            GameManager.Instance?.OpenDeploy();
         }
     }
 }

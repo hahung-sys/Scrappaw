@@ -26,6 +26,8 @@ namespace Scrappaw.Data
         public string description;
         public string ingredientId;
         public int ingredientCount;
+        public string extraId;       // second ingredient, one of it; null = none
+        public int kitchenLevel = 1; // needed to cook it
         public float duration = 300f;
         public float bonusCarryWeight;
         public float staminaRegenMult = 1f;
@@ -53,6 +55,9 @@ namespace Scrappaw.Data
         public string questTag;
         public string unlocksGunId;
         public string unlocksAttachmentId;
+        public string gunPartOf;    // gun this part or drawing is needed for
+        public string foundIn;      // where to look for it
+        public bool scarce;         // rounds that are mostly found, and paid for even when leaving the bunker
 
         public bool IsAmmo => category == ItemCategory.Ammo;
         public int BundlePrice => value * bundle;
@@ -113,13 +118,13 @@ namespace Scrappaw.Data
         {
             new MealBuffDef {
                 id = "meal_fish", displayName = "Cá Nướng Bơ Thơm",
-                description = "+40% hồi Thể lực trong 5 phút",
+                description = "+40% hồi Thể lực",
                 ingredientId = "fish_can", ingredientCount = 1,
                 duration = 300f, staminaRegenMult = 1.4f
             },
             new MealBuffDef {
                 id = "meal_milk", displayName = "Sữa Ấm Mật Ong",
-                description = "+6kg Tải trọng & tự hồi máu nhẹ 5 phút",
+                description = "+6kg Tải trọng & tự hồi máu nhẹ",
                 ingredientId = "warm_milk", ingredientCount = 1,
                 duration = 300f, bonusCarryWeight = 6f, flatHealPerSec = 1.5f
             },
@@ -128,6 +133,18 @@ namespace Scrappaw.Data
                 description = "+8kg Tải trọng, +35% hồi Thể lực, giảm 70% Hoảng loạn",
                 ingredientId = "mre_pack", ingredientCount = 1,
                 duration = 360f, bonusCarryWeight = 8f, staminaRegenMult = 1.35f, calmMult = 0.3f
+            },
+            new MealBuffDef {
+                id = "meal_soup", displayName = "Súp Cá Kem Sữa",
+                description = "+6kg Tải trọng, +30% hồi Thể lực, tự hồi máu nhẹ",
+                ingredientId = "fish_can", ingredientCount = 1, extraId = "warm_milk", kitchenLevel = 2,
+                duration = 300f, bonusCarryWeight = 6f, staminaRegenMult = 1.3f, flatHealPerSec = 1.5f
+            },
+            new MealBuffDef {
+                id = "meal_hotpot", displayName = "Lẩu Xuất Kích",
+                description = "+10kg Tải trọng, +50% hồi Thể lực, tự hồi máu nhẹ, giảm 70% Hoảng loạn",
+                ingredientId = "mre_pack", ingredientCount = 1, extraId = "energy_drink", kitchenLevel = 3,
+                duration = 360f, bonusCarryWeight = 10f, staminaRegenMult = 1.5f, flatHealPerSec = 1.5f, calmMult = 0.3f
             }
         };
 
@@ -208,11 +225,39 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "rounds_shell", displayName = "Đạn Hoa Cải", category = ItemCategory.Ammo, rarity = ItemRarity.Uncommon, value = 4, weight = 0.04f, maxStack = 40, bundle = 8 });
             Add(new ItemDef { id = "rounds_sniper", displayName = "Đạn Bắn Tỉa", category = ItemCategory.Ammo, rarity = ItemRarity.Rare, value = 5, weight = 0.03f, maxStack = 40, bundle = 10 });
             Add(new ItemDef { id = "rounds_cell", displayName = "Pin Xung Điện", category = ItemCategory.Ammo, rarity = ItemRarity.Rare, value = 4, weight = 0.03f, maxStack = 40, bundle = 10 });
+            Add(new ItemDef { id = "rounds_50", displayName = "Đạn .50 BMG", category = ItemCategory.Ammo, rarity = ItemRarity.Epic, value = 40, weight = 0.12f, maxStack = 20, bundle = 5, scarce = true });
+            Add(new ItemDef { id = "rounds_40", displayName = "Lựu đạn 40 mm", category = ItemCategory.Ammo, rarity = ItemRarity.Epic, value = 65, weight = 0.25f, maxStack = 12, bundle = 3, scarce = true });
+
+            // 6. What the legendary guns are put together from; noted down for good once it reaches the bunker
+            AddPart("part_m82_barrel", "Nòng Barrett M82", "gun_m82", 4f, "Két VIP trong Kho Sau Chợ");
+            AddPart("part_m82_receiver", "Thân súng Barrett M82", "gun_m82", 3.5f, "Thùng Tiếp Tế thả dù");
+            AddPart("part_m82_scope", "Kính ngắm Barrett M82", "gun_m82", 1.2f, "Túi của Đại Ca Sẹo");
+            AddPart("part_pkm_barrel", "Nòng PKM", "gun_pkm", 2.6f, "Các hòm ở Bãi Container");
+            AddPart("part_pkm_receiver", "Thân súng PKM", "gun_pkm", 3.2f, "Các hòm ở Bãi Container");
+            AddPart("part_pkm_box", "Hộp dây đạn PKM", "gun_pkm", 1.5f, "Các hòm ở Bãi Container");
+            AddPart("blueprint_m32", "Bản vẽ M32 MGL", "gun_m32", 0.1f, "Hòm trong Phòng Máy Chủ");
         }
+
+        private static void AddPart(string id, string name, string gunId, float weight, string where)
+            => Add(new ItemDef { id = id, displayName = name, category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, weight = weight, gunPartOf = gunId, foundIn = where });
 
         private static void Add(ItemDef def) => _items[def.id] = def;
 
-        public static readonly string[] AmmoIds = { "rounds_pistol", "rounds_rifle", "rounds_shell", "rounds_sniper", "rounds_cell" };
+        public static readonly string[] AmmoIds = { "rounds_pistol", "rounds_rifle", "rounds_shell", "rounds_sniper", "rounds_cell", "rounds_50", "rounds_40" };
+        private const int CommonAmmo = 5; // the first ones; the rest are scarce
+
+        /// <summary>Rounds for a crate. Scarce ones only lie in military crates and safes, and even there not often.</summary>
+        public static ItemDef RollAmmo(string pool, GunDef heldGun)
+        {
+            bool rich = pool == "weapon" || pool == "airdrop" || pool == "vip";
+            if (heldGun != null)
+            {
+                ItemDef fits = Get(heldGun.AmmoId);
+                if (!fits.scarce || (rich && Random.value < 0.6f)) return fits;
+            }
+            bool rare = rich && Random.value < 0.1f;
+            return Get(AmmoIds[rare ? Random.Range(CommonAmmo, AmmoIds.Length) : Random.Range(0, CommonAmmo)]);
+        }
 
         /// <summary>Chance that a crate of this pool holds a bundle of rounds on top of its usual contents.</summary>
         public static float AmmoChance(string poolType) => poolType switch
@@ -223,6 +268,16 @@ namespace Scrappaw.Data
             "general" => 0.25f,
             _ => 0.08f
         };
+
+        /// <summary>With some luck two items are rolled and the rarer one is kept.</summary>
+        public static ItemDef RollRandomLoot(string poolType, float secondRoll)
+        {
+            ItemDef item = RollRandomLoot(poolType);
+            if (secondRoll <= 0f || Random.value >= secondRoll) return item;
+            ItemDef other = RollRandomLoot(poolType);
+            if (item == null || other == null) return item ?? other;
+            return other.rarity > item.rarity || (other.rarity == item.rarity && other.value > item.value) ? other : item;
+        }
 
         public static ItemDef RollRandomLoot(string poolType)
         {

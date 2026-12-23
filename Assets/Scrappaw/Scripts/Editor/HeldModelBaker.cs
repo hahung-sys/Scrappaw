@@ -32,6 +32,83 @@ namespace Scrappaw.Editor
             Debug.Log("[SCRAPPAW] Baked held models into " + Dir);
         }
 
+        private const string GunStore = Dir + "HeldGuns_Meshes.asset";
+
+        [MenuItem("SCRAPPAW/Bake Held Gun Models")]
+        public static void BakeGuns()
+        {
+            Directory.CreateDirectory(Dir);
+            AssetDatabase.Refresh();
+            AssetDatabase.DeleteAsset(GunStore);
+            var store = new Mesh { name = "Store" };
+            AssetDatabase.CreateAsset(store, GunStore);
+            var mats = new Dictionary<Material, Material>();
+            foreach (GunDef gun in ArsenalCatalog.Guns) SaveGun(gun, store, mats);
+            Save("rounds_40", 0.26f, false, store, mats); // in flight
+            IconModels.ReleaseMaterials();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SCRAPPAW] Baked gun models into " + Dir);
+        }
+
+        /// <summary>
+        /// Guns lie along X in their pictures; in the hand they point along +Z with the bore at a fixed height.
+        /// Empty children mark where a suppressor, a sight and a drum magazine sit on this gun.
+        /// </summary>
+        private static void SaveGun(GunDef gun, Object store, Dictionary<Material, Material> mats)
+        {
+            var kit = new PropKit();
+            IconModels.Build(gun.id, kit);
+            var root = new GameObject(gun.id);
+            Transform model = kit.Build("Model", root.transform, store).transform;
+            var points = new List<Vector3>();
+            foreach (var part in model.GetComponentsInChildren<MeshFilter>()) points.AddRange(part.sharedMesh.vertices);
+            KeepMaterials(model, store, mats);
+
+            float back = float.MaxValue, tip = float.MinValue;
+            foreach (Vector3 v in points) { back = Mathf.Min(back, v.x); tip = Mathf.Max(tip, v.x); }
+            bool pistol = gun.category == WeaponCategory.Pistol || gun.id == "gun_emp";
+            float boreLow = float.MaxValue, boreHigh = float.MinValue, top = float.MinValue, bottom = float.MaxValue;
+            foreach (Vector3 v in points)
+            {
+                if (v.x > tip - 0.05f) { boreLow = Mathf.Min(boreLow, v.y); boreHigh = Mathf.Max(boreHigh, v.y); }
+                if (v.x > -0.3f && v.x < 0.25f) top = Mathf.Max(top, v.y);
+                if (pistol) bottom = Mathf.Min(bottom, v.y);
+            }
+            float bore = (boreLow + boreHigh) * 0.5f, k = gun.HeldLength / (tip - back), thick = k * 1.25f; // seen from high above, so a little stout
+            float front = Mathf.Clamp(0.2f + gun.HeldLength * 0.62f, 0.55f, 1.15f);
+            model.localScale = new Vector3(k, k, thick);
+            model.localRotation = Quaternion.Euler(0f, -90f, 0f); // right becomes forward
+            model.localPosition = new Vector3(0f, 0.04f - bore * k, front - tip * k);
+
+            Vector3 On(float x, float y) => new Vector3(0f, model.localPosition.y + y * k, model.localPosition.z + x * k);
+            Mark(root, "Muzzle", On(tip, bore));
+            Mark(root, "Rail", On(-0.02f, top));
+            Mark(root, "Mag", pistol ? On(-0.72f, bottom) : On(0.22f, -0.3f));
+            PrefabUtility.SaveAsPrefabAsset(root, Dir + gun.id + ".prefab");
+            Object.DestroyImmediate(root);
+        }
+
+        private static void Mark(GameObject root, string name, Vector3 at)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root.transform, false);
+            go.transform.localPosition = at;
+        }
+
+        private static void KeepMaterials(Transform model, Object store, Dictionary<Material, Material> mats)
+        {
+            foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
+            {
+                Material source = r.sharedMaterial;
+                if (!mats.TryGetValue(source, out Material copy))
+                {
+                    mats[source] = copy = new Material(source) { name = source.name, hideFlags = HideFlags.None };
+                    AssetDatabase.AddObjectToAsset(copy, store);
+                }
+                r.sharedMaterial = copy;
+            }
+        }
+
         private static void Save(string id, float size, bool weapon, Object store, Dictionary<Material, Material> mats)
         {
             var kit = new PropKit();
@@ -43,15 +120,8 @@ namespace Scrappaw.Editor
             {
                 top = Mathf.Max(top, part.sharedMesh.bounds.max.y);
                 bottom = Mathf.Min(bottom, part.sharedMesh.bounds.min.y);
-                var r = part.GetComponent<MeshRenderer>();
-                Material source = r.sharedMaterial;
-                if (!mats.TryGetValue(source, out Material copy))
-                {
-                    mats[source] = copy = new Material(source) { name = source.name, hideFlags = HideFlags.None };
-                    AssetDatabase.AddObjectToAsset(copy, store);
-                }
-                r.sharedMaterial = copy;
             }
+            KeepMaterials(model, store, mats);
             if (weapon)
             {
                 const float grip = -0.58f;

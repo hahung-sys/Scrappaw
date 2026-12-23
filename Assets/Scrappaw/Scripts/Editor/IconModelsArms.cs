@@ -719,6 +719,32 @@ namespace Scrappaw.Editor
                 B(Steel, 1.06f, 0.42f, -0.1f, 0.5f, 0.05f, 0.18f, 0.02f, 8f);
                 return Above;
             };
+            _makers["meal_soup"] = k =>
+            {
+                C(Blue, 0f, 0f, 0f, 0f, 0.5f, 0f, 0.55f, 0.92f, 40);
+                R(White, 0f, 0.5f, 0f, Vector3.up, 0.9f, 0.045f);
+                C(Mat("cream", Palette.HeroCream, 0.6f), 0f, 0.4f, 0f, 0f, 0.515f, 0f, 0.86f, -1f, 40);
+                k.At(new Vector3(-0.08f, 0.54f, 0.04f), Quaternion.Euler(90f, 24f, 0f));
+                Fish(Mat("grilled", Palette.HeroGinger * 0.85f, 0.55f), 0f, 0f, 0f, 0.82f, 0.15f);
+                k.At(0f, 0f, 0f);
+                foreach (var p in new[] { new Vector2(0.45f, 0.3f), new Vector2(0.36f, -0.42f), new Vector2(-0.5f, 0.36f) }) C(Orange, p.x, 0.45f, p.y, p.x, 0.56f, p.y, 0.11f);
+                foreach (var p in new[] { new Vector2(-0.45f, -0.35f), new Vector2(0.05f, 0.55f), new Vector2(0.6f, -0.08f), new Vector2(-0.02f, -0.6f) }) S(Green, p.x, 0.52f, p.y, 0.15f, 0.1f, 0.15f);
+                return Above;
+            };
+            _makers["meal_hotpot"] = k =>
+            {
+                C(Red, 0f, 0f, 0f, 0f, 0.55f, 0f, 0.8f, 0.95f, 40);
+                R(Brass, 0f, 0.55f, 0f, Vector3.up, 0.93f, 0.05f);
+                foreach (float x in new[] { -1f, 1f }) k.Ring(Brass, new Vector3(x * 1.02f, 0.44f, 0f), Vector3.forward, 0.15f, 0.045f, 20);
+                C(Mat("stew", Palette.PropAwningWarm, 0.7f), 0f, 0.42f, 0f, 0f, 0.565f, 0f, 0.89f, -1f, 40);
+                C(Brass, 0f, 0.4f, 0f, 0f, 1.0f, 0f, 0.26f, 0.2f, 28);
+                R(Brass, 0f, 1.0f, 0f, Vector3.up, 0.2f, 0.035f);
+                foreach (var p in new[] { new Vector2(-0.5f, 0.3f), new Vector2(0.52f, 0.28f), new Vector2(0.06f, -0.58f) }) S(Bronze, p.x, 0.57f, p.y, 0.32f, 0.22f, 0.28f);
+                foreach (var p in new[] { new Vector2(-0.5f, -0.28f), new Vector2(0.05f, 0.58f) }) C(White, p.x, 0.48f, p.y, p.x, 0.61f, p.y, 0.16f);
+                foreach (var p in new[] { new Vector2(-0.5f, -0.28f), new Vector2(0.05f, 0.58f) }) S(Amber, p.x, 0.61f, p.y, 0.15f, 0.08f, 0.15f);
+                foreach (var p in new[] { new Vector2(0.46f, -0.32f), new Vector2(-0.24f, -0.5f), new Vector2(-0.24f, 0.56f), new Vector2(0.68f, 0f) }) S(Green, p.x, 0.57f, p.y, 0.2f, 0.12f, 0.18f);
+                return Above;
+            };
         }
     }
 }

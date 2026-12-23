@@ -86,7 +86,8 @@ namespace Scrappaw.UI
             {
                 var info = new ItemInfo { name = meal.displayName, kind = "Món ăn", color = Palette.RarityUncommon };
                 info.Add(Glyph.Sparkle, meal.description);
-                info.Add(Glyph.Timer, $"Kéo dài {meal.duration / 60f:0.#} phút");
+                info.Add(Glyph.Timer, $"Kéo dài {meal.duration / 60f:0.#} phút, bếp cấp cao thì lâu hơn");
+                if (meal.kitchenLevel > 1) info.Add(Glyph.Pot, $"Cần Bếp cấp {meal.kitchenLevel}");
                 return info;
             }
             return null;
@@ -117,7 +118,13 @@ namespace Scrappaw.UI
             if (item.staminaRestore > 0f) info.Add(Glyph.Lightning, $"Hồi {item.staminaRestore:0} thể lực");
             if (item.spookRestore > 0f) info.Add(Glyph.Ghost, $"Giảm {item.spookRestore:0} hoảng loạn");
             if (item.IsAmmo) info.Add(Glyph.Crosshair, "Dùng cho " + GunsUsing(item.id));
+            if (item.scarce) info.Add(Glyph.Warning, "Hiếm: hòm quân dụng, két, thùng tiếp tế");
             if (item.isKey) info.Add(Glyph.Key, "Mang về Căn cứ để lưu vĩnh viễn");
+            if (!string.IsNullOrEmpty(item.gunPartOf))
+            {
+                info.Add(Glyph.Wrench, "Mang về Căn cứ để ráp " + ArsenalCatalog.GetGun(item.gunPartOf).displayName);
+                info.Add(Glyph.Pin, item.foundIn);
+            }
             info.Add(Glyph.Scales, $"{item.weight:0.##} kg{(item.maxStack > 1 ? $"  •  xếp chồng {item.maxStack}" : "")}");
             return info;
         }
@@ -127,9 +134,22 @@ namespace Scrappaw.UI
             var info = new ItemInfo { name = gun.displayName, kind = $"{CategoryName(gun.category)}  •  cấp {gun.tier}", value = gun.price, color = TierColors[Mathf.Clamp(gun.tier, 0, 4)] };
             info.Add(Glyph.Target, $"Sát thương {gun.damage:0}{(gun.pellets > 1 ? $" × {gun.pellets}" : "")}  •  xuyên giáp {gun.armorPen}");
             info.Add(Glyph.Gauge, $"{gun.rpm:0} viên/phút  •  băng {gun.magSize} viên");
+            foreach (string trait in Traits(gun)) info.Add(Glyph.Sparkle, trait);
             info.Add(Glyph.Ruler, $"Tầm bắn {gun.range:0} m");
             info.Add(Glyph.Crosshair, "Dùng " + ItemCatalog.Get(gun.AmmoId).displayName);
             return info;
+        }
+
+        /// <summary>What sets a gun apart besides its numbers.</summary>
+        private static IEnumerable<string> Traits(GunDef gun)
+        {
+            if (gun.blastRadius > 0f) yield return $"Nổ lan {gun.blastRadius:0.0} m, gần quá sẽ tự thương";
+            if (gun.burst > 1) yield return $"Mỗi lần bấm bắn loạt {gun.burst} viên";
+            if (gun.piercesCover) yield return $"Xuyên qua {gun.pierce} địch và vật chắn mỏng";
+            if (gun.loadsSingly) yield return "Nạp từng viên, bắn được giữa chừng";
+            if (gun.hasSuppressor) yield return "Giảm thanh sẵn trong nòng";
+            if (gun.moveMult < 0.95f) yield return $"Nặng: đi chậm hơn {(1f - gun.moveMult) * 100f:0}%";
+            if (!gun.canSuppress && !gun.hasSuppressor) yield return $"Không giảm thanh được, vang xa {gun.noiseRadius:0} m";
         }
 
         private static string GunsUsing(string ammoId)
@@ -137,7 +157,7 @@ namespace Scrappaw.UI
             var kinds = new List<string>();
             foreach (var gun in ArsenalCatalog.Guns)
             {
-                string kind = gun.isEmpShock ? gun.displayName : CategoryName(gun.category).ToLowerInvariant();
+                string kind = gun.category == WeaponCategory.Special || !string.IsNullOrEmpty(gun.ammoId) ? gun.displayName : CategoryName(gun.category).ToLowerInvariant();
                 if (gun.AmmoId == ammoId && !kinds.Contains(kind)) kinds.Add(kind);
             }
             return string.Join(", ", kinds);
@@ -173,6 +193,7 @@ namespace Scrappaw.UI
             WeaponCategory.AR => "Súng trường",
             WeaponCategory.DMR => "Súng trường thiện xạ",
             WeaponCategory.Sniper => "Súng bắn tỉa",
+            WeaponCategory.LMG => "Súng máy",
             _ => "Vũ khí đặc biệt"
         };
     }

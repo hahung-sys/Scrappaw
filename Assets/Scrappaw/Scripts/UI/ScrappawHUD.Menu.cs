@@ -15,7 +15,8 @@ namespace Scrappaw.UI
         private ItemStack _selected;       // stack picked in any of the grids
         private bool _editingSecondaryGun;
         private bool _confirmNewGame;
-        private float _scrollStash, _scrollQuests, _scrollOwnedGuns;
+        private float _scrollStash, _scrollQuests, _scrollOwnedGuns, _scrollShop;
+        private int _shopFilter;
 
         // ---------------------------------------------------------------- frame shared with the map
         private static Rect WindowRect(float width) => new Rect((Ui.W - width) * 0.5f, Ui.H * 0.5f - 298f, width, WinH);
@@ -49,13 +50,15 @@ namespace Scrappaw.UI
         private void DrawMenu(PlayerController p, GameManager gm, InventorySystem inv)
         {
             Rect win = WindowRect(WinW);
+            GUI.enabled = _unlockCard == null;
             WindowFrame(win, gm.InBunker ? Glyph.House : Glyph.Backpack, gm.InBunker ? "CĂN CỨ" : "TRONG TRẬN");
 
             float x = win.x + 206f;
-            x = TabButton(gm, 0, x, win.y + 14f, 124f, Glyph.Backpack, "Ba lô");
-            x = TabButton(gm, 1, x, win.y + 14f, 134f, Glyph.Crosshair, "Độ súng");
-            if (gm.InBunker) x = TabButton(gm, 2, x, win.y + 14f, 134f, Glyph.Storefront, "Cửa hàng");
-            TabButton(gm, 3, x, win.y + 14f, gm.InBunker ? 200f : 134f, gm.InBunker ? Glyph.Pot : Glyph.Scroll, gm.InBunker ? "Bếp & nhiệm vụ" : "Nhiệm vụ");
+            x = TabButton(gm, 0, x, win.y + 14f, 108f, Glyph.Backpack, "Ba lô");
+            x = TabButton(gm, 1, x, win.y + 14f, 122f, Glyph.Crosshair, "Độ súng");
+            if (gm.InBunker) x = TabButton(gm, 2, x, win.y + 14f, 126f, Glyph.Storefront, "Cửa hàng");
+            if (gm.InBunker) x = TabButton(gm, GameManager.WorkshopTab, x, win.y + 14f, 126f, Glyph.Wrench, "Nâng cấp");
+            TabButton(gm, 3, x, win.y + 14f, gm.InBunker ? 174f : 134f, gm.InBunker ? Glyph.Pot : Glyph.Scroll, gm.InBunker ? "Bếp & nhiệm vụ" : "Nhiệm vụ");
 
             var cash = new Rect(win.xMax - 262f, win.y + 15f, 116f, 34f);
             Ui.Fill(cash, Palette.UiInk, 9f);
@@ -69,8 +72,11 @@ namespace Scrappaw.UI
                 case 1: DrawGunsmith(body, p, gm, inv); break;
                 case 2 when gm.InBunker: DrawShop(body, p, inv); break;
                 case 3: DrawBunkerLife(body, gm, inv); break;
+                case GameManager.WorkshopTab when gm.InBunker: DrawWorkshop(body, inv); break;
                 default: DrawBags(body, p, gm, inv); break;
             }
+            GUI.enabled = true;
+            if (_unlockCard != null) DrawUnlockCard(win, gm, p, inv);
         }
 
         private static float TabButton(GameManager gm, int tab, float x, float y, float w, Glyph glyph, string text)
@@ -290,7 +296,7 @@ namespace Scrappaw.UI
 
         private void DrawSaveAndDeploy(Rect r, GameManager gm)
         {
-            if (Ui.Button(new Rect(r.x, r.yMax - 48f, r.width, 48f), "XUẤT KÍCH", Glyph.Play, UiButton.Primary, true, 18f)) gm.RedeployToRaid();
+            if (Ui.Button(new Rect(r.x, r.yMax - 48f, r.width, 48f), "XUẤT KÍCH", Glyph.Play, UiButton.Primary, true, 18f)) gm.OpenDeploy();
             float y = r.yMax - 82f;
             if (_confirmNewGame)
             {
@@ -420,14 +426,14 @@ namespace Scrappaw.UI
             var next = new GunModState { muzzle = now.muzzle, optic = now.optic, underbarrel = now.underbarrel, magazine = now.magazine, ammo = now.ammo };
             next.SetSlot(preview);
             float step = r.height / 8f, y = r.y;
-            Stat(r, ref y, step, Glyph.Target, "Sát thương", gun.damage * now.DamageMult * gun.pellets, gun.damage * next.DamageMult * gun.pellets, 130f, "0", true);
+            Stat(r, ref y, step, Glyph.Target, "Sát thương", gun.damage * now.DamageMult * gun.pellets, gun.damage * next.DamageMult * gun.pellets, 190f, "0", true);
             Stat(r, ref y, step, Glyph.Shield, "Xuyên giáp", Mathf.Clamp(gun.armorPen + now.ArmorPenBonus, 0, 5), Mathf.Clamp(gun.armorPen + next.ArmorPenBonus, 0, 5), 5f, "0", true);
             Stat(r, ref y, step, Glyph.Gauge, "Tốc độ bắn", gun.rpm, gun.rpm, 1000f, "0", true);
-            Stat(r, ref y, step, Glyph.Repeat, "Độ giật", gun.recoilKick * now.RecoilMult, gun.recoilKick * next.RecoilMult, 2.6f, "0.00", false);
-            Stat(r, ref y, step, Glyph.Package, "Băng đạn", p.EffectiveMagSize(gun, now), p.EffectiveMagSize(gun, next), 75f, "0", true);
-            Stat(r, ref y, step, Glyph.Timer, "Thay đạn (giây)", gun.reloadTime * now.ReloadMult, gun.reloadTime * next.ReloadMult, 4f, "0.0", false);
-            Stat(r, ref y, step, Glyph.Ruler, "Tầm bắn (m)", gun.range * now.RangeMult, gun.range * next.RangeMult, 60f, "0", true);
-            Stat(r, ref y, step, Glyph.Speaker, "Tiếng ồn (m)", gun.noiseRadius * now.NoiseMult, gun.noiseRadius * next.NoiseMult, 45f, "0", false);
+            Stat(r, ref y, step, Glyph.Repeat, "Độ giật", gun.recoilKick * now.RecoilMult, gun.recoilKick * next.RecoilMult, 3.2f, "0.00", false);
+            Stat(r, ref y, step, Glyph.Package, "Băng đạn", p.EffectiveMagSize(gun, now), p.EffectiveMagSize(gun, next), 100f, "0", true);
+            Stat(r, ref y, step, Glyph.Timer, "Thay đạn (giây)", gun.FullReloadWith(now), gun.FullReloadWith(next), 5f, "0.0", false);
+            Stat(r, ref y, step, Glyph.Ruler, "Tầm bắn (m)", gun.range * now.RangeMult, gun.range * next.RangeMult, 80f, "0", true);
+            Stat(r, ref y, step, Glyph.Speaker, "Tiếng ồn (m)", gun.NoiseWith(now), gun.NoiseWith(next), 62f, "0", false);
         }
 
         private static void Stat(Rect r, ref float y, float step, Glyph glyph, string name, float now, float next, float max, string format, bool moreIsBetter)
@@ -445,7 +451,18 @@ namespace Scrappaw.UI
         }
 
         // ---------------------------------------------------------------- shop
-        private static void DrawShop(Rect body, PlayerController p, InventorySystem inv)
+        private static readonly (string name, WeaponCategory[] kinds)[] ShopFilters =
+        {
+            ("Tất cả", null),
+            ("Ngắn", new[] { WeaponCategory.Pistol }),
+            ("Tiểu liên", new[] { WeaponCategory.SMG }),
+            ("Hoa cải", new[] { WeaponCategory.Shotgun }),
+            ("Trường", new[] { WeaponCategory.AR, WeaponCategory.DMR }),
+            ("Bắn tỉa", new[] { WeaponCategory.Sniper }),
+            ("Hạng nặng", new[] { WeaponCategory.LMG, WeaponCategory.Special })
+        };
+
+        private void DrawShop(Rect body, PlayerController p, InventorySystem inv)
         {
             var guns = new Rect(body.x, body.y, 604f, body.height);
             var mid = new Rect(guns.xMax + 10f, body.y, 274f, body.height);
@@ -455,21 +472,35 @@ namespace Scrappaw.UI
             Ui.Card(end);
 
             float y = SectionTitle(guns.x + 12f, guns.y + 9f, guns.width - 24f, Glyph.Crosshair, "Súng & Đạn", "Bấm 1 hoặc 2 để cầm làm súng chính / phụ");
-            float w = (guns.width - 20f - 18f) / 4f, h = (guns.yMax - 10f - y - 18f) / 4f;
-            for (int i = 0; i < ArsenalCatalog.Guns.Count; i++)
-                ShopGun(new Rect(guns.x + 10f + i % 4 * (w + 6f), y + i / 4 * (h + 6f), w, h), ArsenalCatalog.Guns[i], p, inv);
+            float chip = (guns.width - 20f - 6f * 4f) / ShopFilters.Length;
+            for (int i = 0; i < ShopFilters.Length; i++)
+                if (Ui.Button(new Rect(guns.x + 10f + i * (chip + 4f), y, chip, 26f), ShopFilters[i].name, Glyph.None, i == _shopFilter ? UiButton.Primary : UiButton.Quiet, true, 12f)) { _shopFilter = i; _scrollShop = 0f; }
+            y += 32f;
 
-            // Rounds fill the free end of the last row
-            int free = ArsenalCatalog.Guns.Count % 4;
-            var shelf = new Rect(guns.x + 10f + free * (w + 6f), y + 3f * (h + 6f), (4 - free) * (w + 6f) - 6f, h);
-            float pw = (shelf.width - 4f * 5f) / 5f;
-            for (int i = 0; i < ItemCatalog.AmmoIds.Length; i++)
+            const float shelfH = 88f, h = 106f;
+            var shown = new List<GunDef>();
+            foreach (var g in ArsenalCatalog.Guns)
+                if (ShopFilters[_shopFilter].kinds == null || System.Array.IndexOf(ShopFilters[_shopFilter].kinds, g.category) >= 0) shown.Add(g);
+            var view = new Rect(guns.x + 10f, y, guns.width - 20f, guns.yMax - 10f - shelfH - 8f - y);
+            float w = (view.width - 12f - 18f) / 4f;
+            _scrollShop = Ui.BeginScroll(view, _scrollShop, Mathf.CeilToInt(shown.Count / 4f) * (h + 6f) - 6f);
+            for (int i = 0; i < shown.Count; i++)
+                ShopGun(new Rect(i % 4 * (w + 6f), i / 4 * (h + 6f), w, h), shown[i], p, inv);
+            Ui.EndScroll();
+
+            // Rounds have a shelf of their own under the guns
+            var shelf = new Rect(guns.x + 10f, guns.yMax - 10f - shelfH, guns.width - 20f, shelfH);
+            int kinds = ItemCatalog.AmmoIds.Length;
+            float pw = (shelf.width - (kinds - 1) * 5f) / kinds;
+            for (int i = 0; i < kinds; i++)
             {
                 ItemDef rounds = ItemCatalog.Get(ItemCatalog.AmmoIds[i]);
-                var r = new Rect(shelf.x + i * (pw + 5f), shelf.y, pw, h);
+                var r = new Rect(shelf.x + i * (pw + 5f), shelf.y, pw, shelfH);
+                bool stocked = !rounds.scarce || inv.ScarceLeft(rounds) > 0;
                 if (WareCell(r, rounds.id, false, false, rounds.BundlePrice, inv.cash, "")) inv.BuyAmmo(rounds);
                 bool fits = p.primaryGun.AmmoId == rounds.id || p.secondaryGun.AmmoId == rounds.id;
-                Ui.Outlined(new Rect(r.x + 6f, r.y + 4f, pw, 18f), $"+{rounds.bundle}", 13f, Palette.UiTextLight, UiFont.Title);
+                Ui.Outlined(new Rect(r.x + 6f, r.y + 4f, pw, 18f), $"+{rounds.bundle}", 13f, Palette.UiTextLight, UiFont.Title, TextAnchor.MiddleLeft);
+                if (rounds.scarce) Ui.Outlined(new Rect(r.x + 6f, r.yMax - 46f, r.width, 18f), stocked ? $"còn {inv.ScarceLeft(rounds)}" : "hết", 12f, stocked ? Palette.UiAccent : Palette.UiBad, UiFont.Bold, TextAnchor.MiddleLeft);
                 if (fits) Ui.Border(r, Palette.UiAccent, 2f, 8f);
                 int have = inv.CountTotal(rounds.id);
                 Ui.Outlined(new Rect(r.x, r.yMax - 46f, r.width - 6f, 18f), have.ToString(), 14f, have > 0 ? Palette.UiGood : Palette.UiBad, UiFont.Title, TextAnchor.MiddleRight);
@@ -505,28 +536,45 @@ namespace Scrappaw.UI
                 p.selectedThrowIndex = 2;
             }
             y += 3f * (ch + 6f) + 2f;
-            if (Ui.Button(new Rect(end.x + 10f, y, end.width - 20f, 36f), "Nạp đầy cả 3 ô: 70", Glyph.Repeat, UiButton.Normal, inv.cash >= 70, 13f, "ui_cash")) inv.CraftGrenadeRefill();
+            if (Ui.Button(new Rect(end.x + 10f, y, end.width - 20f, 36f), $"Nạp đầy cả 3 ô: {inv.GrenadeRefillCost}", Glyph.Repeat, UiButton.Normal, inv.cash >= inv.GrenadeRefillCost, 13f, "ui_cash")) inv.CraftGrenadeRefill();
 
             y = SectionTitle(end.x + 12f, y + 46f, end.width - 24f, Glyph.Backpack, "May ba lô to hơn");
             Ui.Icon(new Rect(end.x + 10f, y - 2f, 66f, 66f), "ui_backpack");
             bool top = inv.backpackLevel >= InventorySystem.MaxBackpackLevel;
             Ui.Text(new Rect(end.x + 86f, y, 170f, 30f), top ? $"{inv.backpackCapacity} ô" : $"{inv.backpackCapacity} → {Mathf.Min(30, inv.backpackCapacity + 7)} ô", 20f, Palette.UiTextLight, UiFont.Title);
             Ui.Text(new Rect(end.x + 86f, y + 30f, 170f, 20f), top ? "Đã to nhất" : $"Cấp {inv.backpackLevel}/{InventorySystem.MaxBackpackLevel}", 12.5f, Palette.UiTextMuted);
-            int cost = 180 + inv.backpackLevel * 160;
-            if (!top && Ui.Button(new Rect(end.x + 10f, end.yMax - 48f, end.width - 20f, 38f), $"May ngay: {cost}", Glyph.Wrench, UiButton.Primary, inv.cash >= cost, 14f, "ui_cash")) inv.UpgradeBackpackSize();
+            if (!top && Ui.Button(new Rect(end.x + 10f, end.yMax - 48f, end.width - 20f, 38f), "May ở tab Nâng cấp", Glyph.Wrench, UiButton.Normal, true, 14f)) GameManager.Instance.ActiveMenuTab = GameManager.WorkshopTab;
         }
 
-        private static void ShopGun(Rect r, GunDef g, PlayerController p, InventorySystem inv)
+        private void ShopGun(Rect r, GunDef g, PlayerController p, InventorySystem inv)
         {
             bool owned = inv.unlockedWeapons.Contains(g.id), first = p.primaryGun.id == g.id, second = p.secondaryGun.id == g.id;
             Color c = ItemInfo.Of(g.id).color;
             Ui.Fill(r, !owned && Ui.Hover(r) ? Color.Lerp(Palette.UiSlot, Palette.UiTextLight, 0.12f) : Palette.UiSlot, 8f);
             Ui.Gradient(Ui.Inset(r, 2f), Ui.Fade(c, 0.28f), 6f, fromBottom: true);
             Ui.Border(r, first || second ? Palette.UiAccent : Ui.Fade(c, 0.6f), first || second ? 2.5f : 1.5f, 8f);
-            Ui.Icon(new Rect(r.x + 6f, r.y + 4f, r.width - 12f, r.height - 38f), g.id, owned ? 1f : 0.8f);
+            GunUnlock unlock = GunUnlockCatalog.For(g.id);
+            bool sealedOff = !owned && !inv.gunUnlocks.Ready(g.id);
+            var pic = new Rect(r.x + 6f, r.y + 4f, r.width - 12f, r.height - 38f);
+            if (sealedOff) MysteryGun(pic, g.id);
+            else Ui.Icon(pic, g.id, owned ? 1f : 0.8f);
+            if (unlock != null) DrawStars(r.xMax - 6f, r.y + 5f, unlock.stars);
             for (int i = 0; i < g.tier; i++) Ui.Fill(new Rect(r.x + 8f + i * 9f, r.y + 8f, 6f, 6f), c, 3f);
             if (Ui.Hover(r)) Ui.Tip(g.id);
             var foot = new Rect(r.x + 5f, r.yMax - 32f, r.width - 10f, 27f);
+            if (!owned && unlock != null && (sealedOff || unlock.stars > 1))
+            {
+                Ui.Fill(foot, Ui.Fade(Palette.UiInk, 0.75f), 6f);
+                if (sealedOff)
+                {
+                    Ui.Glyph(new Rect(foot.x + 6f, foot.y + 6f, 15f, 15f), Glyph.Lock, Palette.UiTextMuted);
+                    Ui.Bar(new Rect(foot.x + 26f, foot.y + 9f, foot.width - 76f, 9f), inv.gunUnlocks.Share(unlock), Palette.UiAccent);
+                    Ui.Text(new Rect(foot.xMax - 48f, foot.y, 43f, 27f), inv.gunUnlocks.ShortProgress(unlock), 13f, Palette.UiTextLight, UiFont.Title, TextAnchor.MiddleRight);
+                }
+                else Ui.Text(foot, "Ráp ở bàn của Tí", 12.5f, Palette.UiAccent, UiFont.Bold, TextAnchor.MiddleCenter);
+                if (Ui.Click(r) == UiClick.Left) _unlockCard = g.id;
+                return;
+            }
             if (!owned)
             {
                 Ui.Fill(foot, Ui.Fade(Palette.UiInk, 0.75f), 6f);
@@ -557,7 +605,7 @@ namespace Scrappaw.UI
             return Ui.Click(r) == UiClick.Left && !on;
         }
 
-        // ---------------------------------------------------------------- kitchen, workbench, gym, quests
+        // ---------------------------------------------------------------- kitchen, difficulty, quests
         private void DrawBunkerLife(Rect body, GameManager gm, InventorySystem inv)
         {
             if (!gm.InBunker) { DrawQuestBoard(body, inv, 2); return; }
@@ -566,24 +614,12 @@ namespace Scrappaw.UI
             float x = left.x + 12f, w = left.width - 24f;
             float y = SectionTitle(x, left.y + 8f, w, Glyph.Pot, "Bếp của Bơ", "Nấu bằng đồ trong kho và ba lô");
             foreach (var meal in ItemCatalog.Meals)
-            {
-                bool can = inv.CountTotal(meal.ingredientId) >= meal.ingredientCount;
-                if (RecipeRow(x, ref y, w, inv, new[] { meal.ingredientId }, meal.ingredientCount, null, meal.id, meal.description, "Nấu", Glyph.Fire, can)) inv.CookMeal(meal);
-            }
+                if (MealRow(x, ref y, w, inv, meal)) inv.CookMeal(meal);
 
-            y = SectionTitle(x, y + 5f, w, Glyph.Wrench, "Bàn chế tạo của Tí");
-            bool tape = inv.CountTotal("tape") > 0, supp = inv.unlockedAttachments.Contains("muz_supp");
-            if (RecipeRow(x, ref y, w, inv, new[] { "cloth", "tape" }, 1, null, "medkit", "Hồi máu khi bấm H", "Chế", Glyph.Hammer, tape || inv.CountTotal("cloth") > 0)) inv.CraftMedkitFromScrap();
-            bool metal = inv.CountTotal("screw") + inv.CountTotal("metal_pipe") >= 2;
-            if (RecipeRow(x, ref y, w, inv, new[] { "screw", "metal_pipe" }, 2, "tape", "muz_supp", supp ? "Bạn đã có rồi" : "Giảm 62% tiếng súng", "Chế", Glyph.Hammer, metal && tape && !supp)) inv.CraftSuppressorFromScrap();
-
-            bool strong = inv.gymLevel >= InventorySystem.MaxGymLevel;
-            y = SectionTitle(x, y + 5f, w, Glyph.Barbell, "Phòng tập của Tạ", $"Cấp {inv.gymLevel}/{InventorySystem.MaxGymLevel}");
-            for (int i = 0; i < InventorySystem.MaxGymLevel; i++)
-                Ui.Fill(new Rect(x + i * 24f, y + 14f, 20f, 9f), i < inv.gymLevel ? Palette.UiAccent : Palette.UiInk, 4f);
-            Ui.Text(new Rect(x + 108f, y, 270f, 37f), strong ? "Đã tập tới cấp cao nhất" : "+20 máu   •   +5 kg   •   +1 ô rùa", 13f, Palette.UiTextLight, UiFont.Bold);
-            int cost = 150 + inv.gymLevel * 120;
-            if (!strong && Ui.Button(new Rect(x + w - 150f, y, 150f, 36f), $"Tập: {cost}", Glyph.Barbell, UiButton.Primary, inv.cash >= cost, 14f, "ui_cash")) inv.UpgradeGym();
+            bool best = inv.kitchenLevel >= InventorySystem.MaxKitchenLevel;
+            Ui.Stitches(x, y + 8f, w, Ui.Fade(Palette.UiAccent, 0.35f));
+            Ui.Text(new Rect(x + 2f, y + 18f, w - 170f, 36f), inv.kitchenLevel > 1 ? $"Bếp cấp {inv.kitchenLevel}: món ăn kéo dài thêm {(inv.kitchenLevel - 1) * 25}%" : "Nâng cấp bếp để món ăn kéo dài hơn", 13f, best ? Palette.UiGood : Palette.UiTextLight, UiFont.Bold);
+            if (!best && Ui.Button(new Rect(x + w - 158f, y + 18f, 150f, 36f), "Nâng cấp bếp", Glyph.Wrench, UiButton.Normal, true, 14f)) gm.ActiveMenuTab = GameManager.WorkshopTab;
 
             y = left.yMax - 44f;
             Ui.Glyph(new Rect(x, y + 8f, 18f, 18f), Glyph.Sliders, Palette.UiAccent);
@@ -600,40 +636,6 @@ namespace Scrappaw.UI
             if (Ui.Button(r, text, Glyph.None, gm.difficulty == d ? UiButton.Primary : UiButton.Quiet)) gm.difficulty = d;
         }
 
-        /// <summary>"N × (a or b) + extra → result" in pictures, with how many are in stock under each.</summary>
-        private static bool RecipeRow(float x, ref float y, float w, InventorySystem inv, string[] anyOf, int count, string extra, string result, string effect, string verb, Glyph glyph, bool can)
-        {
-            const float h = 55f, s = 43f;
-            var r = new Rect(x, y, w, h);
-            Ui.Fill(r, Ui.Fade(Palette.UiInk, 0.45f), 8f);
-            float cx = x + 8f, cy = y + (h - s) * 0.5f;
-            Ui.Text(new Rect(cx, y, 24f, h), $"{count}×", 15f, Palette.UiTextLight, UiFont.Title);
-            cx += 26f;
-            for (int i = 0; i < anyOf.Length; i++)
-            {
-                if (i > 0) { Ui.Text(new Rect(cx - 1f, y, 12f, h), "/", 18f, Palette.UiTextMuted, UiFont.Bold, TextAnchor.MiddleCenter); cx += 12f; }
-                Ingredient(new Rect(cx, cy, s, s), anyOf[i], inv.CountTotal(anyOf[i]), count);
-                cx += s + 2f;
-            }
-            if (extra != null)
-            {
-                Ui.Text(new Rect(cx, y, 14f, h), "+", 18f, Palette.UiTextMuted, UiFont.Bold, TextAnchor.MiddleCenter);
-                Ingredient(new Rect(cx + 16f, cy, s, s), extra, inv.CountTotal(extra), 1);
-            }
-            Ui.Glyph(new Rect(x + 204f, y + h * 0.5f - 10f, 20f, 20f), Glyph.ArrowRight, Palette.UiAccent);
-            Ui.Badge(new Rect(x + 232f, y + 4f, 47f, 47f), result);
-            Ui.Text(new Rect(x + 289f, y, w - 289f - 112f, h), effect, 12f, Palette.UiTextLight, UiFont.Text, TextAnchor.MiddleLeft, true);
-            bool hit = Ui.Button(new Rect(x + w - 104f, y + 9f, 96f, 37f), verb, glyph, UiButton.Primary, can, 14f);
-            y += h + 5f;
-            return hit;
-        }
-
-        private static void Ingredient(Rect r, string id, int have, int need)
-        {
-            Ui.Badge(r, id, have >= need ? 1f : 0.55f);
-            Ui.Outlined(new Rect(r.x, r.yMax - 16f, r.width - 3f, 16f), have.ToString(), 13f, have >= need ? Palette.UiGood : Palette.UiBad, UiFont.Title, TextAnchor.MiddleRight);
-        }
-
         private void DrawQuestBoard(Rect r, InventorySystem inv, int columns)
         {
             Ui.Card(r);
@@ -644,9 +646,15 @@ namespace Scrappaw.UI
             foreach (var q in inv.quests) if (q.completed) order.Add(q);
             const float h = 78f;
             float w = (view.width - 12f - (columns - 1) * 8f) / columns;
-            _scrollQuests = Ui.BeginScroll(view, _scrollQuests, Mathf.CeilToInt(order.Count / (float)columns) * (h + 6f) - 6f);
-            for (int i = 0; i < order.Count; i++)
-                QuestCard(new Rect(i % columns * (w + 8f), i / columns * (h + 6f), w, h), order[i]);
+            // Open quests, then the special guns, then what is done
+            int open = inv.quests.Count - CountCompletedQuests(inv), specials = GunUnlockCatalog.All.Length;
+            _scrollQuests = Ui.BeginScroll(view, _scrollQuests, Mathf.CeilToInt((order.Count + specials) / (float)columns) * (h + 6f) - 6f);
+            for (int i = 0; i < order.Count + specials; i++)
+            {
+                var cell = new Rect(i % columns * (w + 8f), i / columns * (h + 6f), w, h);
+                if (i >= open && i < open + specials) GunChallengeCard(cell, GunUnlockCatalog.All[i - open], inv);
+                else QuestCard(cell, order[i < open ? i : i - specials]);
+            }
             Ui.EndScroll();
         }
 

@@ -36,7 +36,7 @@ namespace Scrappaw.Gameplay
             _mult = mult;
             // Slow single shots keep a kick of their own, fast guns build theirs up over about eight rounds
             float weave = Mathf.Sin(_shots * 0.62f) + gun.recoilBias;
-            float grip = gun.autoFire ? Heat : 0.8f;
+            float grip = gun.RapidFire ? Heat : 0.8f;
             _drift += (gun.recoilPull * 1.5f * weave * grip + Random.Range(-gun.recoilSide, gun.recoilSide) * (0.6f + 0.9f * Heat)) * mult;
             _drift = Mathf.Clamp(_drift, -MaxYaw, MaxYaw);
             Climb = Mathf.Min(1.5f, Climb + gun.recoilKick * mult * 0.34f);
@@ -46,7 +46,7 @@ namespace Scrappaw.Gameplay
         public void Tick(GunDef gun, float dt, bool focusing)
         {
             _sinceShot += dt;
-            bool firing = _sinceShot < (gun.autoFire ? Mathf.Max(0.16f, 80f / gun.rpm) : 0.16f);
+            bool firing = _sinceShot < (gun.burst > 1 ? gun.burstPause + 0.05f : gun.autoFire ? Mathf.Max(0.16f, 80f / gun.rpm) : 0.16f);
             float speed = gun.recoilRecovery * (focusing ? 1.25f : 1f) * (firing ? 0.42f : 1f);
             float keep = Mathf.Exp(-speed * dt);
             _drift *= keep;

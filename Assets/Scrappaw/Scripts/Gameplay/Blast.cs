@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Scrappaw.Core;
 
@@ -20,12 +21,26 @@ namespace Scrappaw.Gameplay
             if (k > 0.02f) TopDownCameraRig.Shake(strength * k, time);
         }
 
+        /// <summary>Damage around a burst, less towards the edge. It does not spare whoever fired it.</summary>
+        public static void Hurt(Vector3 pos, float radius, float damage, int armorPen, float knockback, GameObject owner, DamageSource source)
+        {
+            var done = new HashSet<IDamageable>();
+            foreach (var col in Physics.OverlapSphere(pos, radius))
+            {
+                var target = col.GetComponentInParent<IDamageable>();
+                if (target == null || !target.IsAlive || !done.Add(target)) continue;
+                float falloff = Mathf.Clamp01(1f - Vector3.Distance(pos, col.transform.position) / (radius + 1f));
+                Vector3 push = (col.transform.position - pos).normalized;
+                DamageSource.Deal(source, target, damage * (0.4f + 0.6f * falloff), armorPen, col.transform.position, push, knockback, owner);
+            }
+        }
+
         /// <summary>Fragmentation grenade or gas barrel.</summary>
         public static void Explosive(Vector3 pos, float radius, bool barrel)
         {
             Vector3 ground = Ground(pos), core = ground + Vector3.up * 0.7f;
             float k = radius / 4.6f;
-            AudioSynth.Play("boom", 1f, 0.08f);
+            AudioSynth.PlayAt("boom", pos, 1f, 0.08f);
             Shake(pos, barrel ? 0.55f : 0.42f, barrel ? 0.34f : 0.26f);
             FlashLight.Spawn(core + Vector3.up * 1.2f, Palette.LanternAmber, radius * 3.2f, barrel ? 60f : 42f, barrel ? 0.5f : 0.34f);
 
@@ -56,7 +71,7 @@ namespace Scrappaw.Gameplay
         public static void Flashbang(Vector3 pos, float radius)
         {
             Vector3 ground = Ground(pos), core = ground + Vector3.up * 0.8f;
-            AudioSynth.Play("bang", 0.9f, 0.05f);
+            AudioSynth.PlayAt("bang", pos, 0.9f, 0.05f);
             Shake(pos, 0.22f, 0.14f);
             FlashLight.Spawn(core + Vector3.up * 1.5f, Color.white, radius * 3f, 70f, 0.42f);
             Fx.Glow(core, Color.white, radius * 1.5f, 0.17f);
@@ -70,8 +85,8 @@ namespace Scrappaw.Gameplay
         public static void FireBottle(Vector3 pos, float radius)
         {
             Vector3 ground = Ground(pos);
-            AudioSynth.Play("glass", 0.8f, 0.1f);
-            AudioSynth.Play("whoomp", 0.9f, 0.08f);
+            AudioSynth.PlayAt("glass", pos, 0.8f, 0.1f);
+            AudioSynth.PlayAt("whoomp", pos, 0.9f, 0.08f);
             Shake(pos, 0.18f, 0.16f);
             FlashLight.Spawn(ground + Vector3.up * 1.6f, Palette.HeroGinger, radius * 3f, 30f, 0.4f);
             Fx.Glow(ground + Vector3.up * 0.5f, Palette.HeroGinger, radius * 1.6f, 0.2f);
@@ -86,7 +101,7 @@ namespace Scrappaw.Gameplay
         public static void Pulse(Vector3 pos, float radius)
         {
             Vector3 ground = Ground(pos), core = ground + Vector3.up * 0.7f;
-            AudioSynth.Play("zap", 0.9f, 0.06f);
+            AudioSynth.PlayAt("zap", pos, 0.9f, 0.06f);
             Shake(pos, 0.16f, 0.16f);
             FlashLight.Spawn(core + Vector3.up * 1.2f, Palette.ArmorBlue, radius * 2.6f, 45f, 0.45f);
             Fx.Glow(core, Palette.ArmorBlue, radius * 1.5f, 0.28f);
@@ -114,7 +129,7 @@ namespace Scrappaw.Gameplay
         public static void Slam(Vector3 pos)
         {
             Vector3 ground = Ground(pos);
-            AudioSynth.Play("slam", 0.8f, 0.08f);
+            AudioSynth.PlayAt("slam", pos, 0.8f, 0.08f);
             Shake(pos, 0.2f, 0.12f);
             Fx.Ring(ground, Fx.Faded(Palette.HeroCream, 0.7f), 1.5f, 0.26f);
             Fx.Scorch(ground, 0.75f, 5f, 0.5f);

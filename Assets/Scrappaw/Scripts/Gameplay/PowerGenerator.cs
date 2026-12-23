@@ -81,7 +81,7 @@ namespace Scrappaw.Gameplay
             State = GenState.SpinningUp;
             _timer = spinUpTime;
             _pulse = 0f;
-            AudioSynth.Play("engine", 0.8f);
+            AudioSynth.PlayAt("engine", transform.position, 0.8f);
             GameManager.Instance?.PushToast("Máy phát đang khởi động — tiếng máy sẽ thu hút kẻ địch xung quanh!");
             ApplyVisual();
         }
@@ -97,7 +97,7 @@ namespace Scrappaw.Gameplay
             if (_pulse <= 0f)
             {
                 _pulse = 2f;
-                AudioSynth.Play("engine", 0.45f, 0.1f);
+                AudioSynth.PlayAt("engine", transform.position, 0.45f, 0.1f);
                 NoiseSystem.Emit(transform.position, 20f, PlayerController.Instance != null ? PlayerController.Instance.gameObject : gameObject, true);
             }
             if (_statusLight != null) _statusLight.intensity = 6f + Mathf.PingPong(Time.time * 18f, 6f);
@@ -111,6 +111,7 @@ namespace Scrappaw.Gameplay
                     if (ez != null && ez.extractId == linkedExtractId) ez.SetPowered(true);
                 GameManager.Instance?.PushToast($"★ Có điện! Nắp cống {linkedExtractId} (Bãi Container) đã mở — xem Bản đồ [M]");
                 if (!string.IsNullOrEmpty(questIdOnRun)) InventorySystem.Instance?.AddQuestProgress(questIdOnRun, 1);
+                InventorySystem.Instance?.gunUnlocks.Count(GoalKind.StartGenerator, transform.position);
             }
         }
 

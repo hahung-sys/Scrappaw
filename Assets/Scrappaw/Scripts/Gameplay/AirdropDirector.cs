@@ -163,7 +163,7 @@ namespace Scrappaw.Gameplay
                 cord.GetComponent<Renderer>().sharedMaterial = cordMat;
             }
 
-            AudioSynth.Play("plane", 0.85f);
+            AudioSynth.PlayAt("plane", DropPosition, 0.85f);
             GameManager.Instance?.PushToast($"★ THÙNG TIẾP TẾ đang thả xuống khu {zone.name}! (Pháo sáng đỏ trên Bản đồ [M])");
         }
 
@@ -196,7 +196,7 @@ namespace Scrappaw.Gameplay
             _crate.guaranteedItemId = jackpots[Random.Range(0, jackpots.Length)];
             _crate.questIdOnOpen = "q11_airdrop";
 
-            AudioSynth.Play("boom", 0.55f);
+            AudioSynth.PlayAt("boom", DropPosition, 0.55f);
             TopDownCameraRig.Shake(0.2f, 0.15f);
             HitSpark.Spawn(_cargo.position + Vector3.up * 0.3f, Palette.HeroCream, 12);
             NoiseSystem.Emit(DropPosition, 38f, gameObject, true);

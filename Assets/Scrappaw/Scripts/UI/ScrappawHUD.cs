@@ -87,7 +87,7 @@ namespace Scrappaw.UI
 
             Ui.Begin();
             Ui.TipsEnabled = gm.IsUiBlocking;
-            bool window = gm.MapOpen || gm.InventoryOpen || gm.phase == GamePhase.Dead;
+            bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.phase == GamePhase.Dead;
 
             DrawHurtVignette(p);
             if (!window)
@@ -106,7 +106,9 @@ namespace Scrappaw.UI
             {
                 Ui.Fill(new Rect(0f, 0f, Ui.W, Ui.H), Ui.Fade(Palette.UiInk, 0.55f));
                 if (gm.MapOpen) DrawFullMap(p, gm, inv);
+                if (gm.DeployOpen) DrawDeploy(gm);
                 if (gm.InventoryOpen) DrawMenu(p, gm, inv);
+                else _unlockCard = null;
                 if (gm.phase == GamePhase.Dead) DrawDeathScreen(gm, inv);
                 DrawToast(gm, 8f);
             }
@@ -456,6 +458,7 @@ namespace Scrappaw.UI
                 Ui.Keycap(new Rect(r.xMax + 6f, r.y - 4f, 20f, 20f), "R");
             }
 
+            if (gm.InBunker) DrawPracticeTotals(cam);
             foreach (var f in FloatingCombatText.Entries)
             {
                 if (!ToScreen(cam, f.worldPos, out Vector2 at)) continue;

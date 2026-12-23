@@ -37,7 +37,7 @@ namespace Scrappaw.Gameplay
                     if (col.gameObject == gameObject) continue;
                     var d = col.GetComponentInParent<IDamageable>();
                     if (d != null && d.IsAlive)
-                        d.TakeDamage(110f, 3, col.transform.position, (col.transform.position - transform.position).normalized, 9f, attacker);
+                        DamageSource.Deal(new DamageSource(null, true, transform.position), d, 110f, 3, col.transform.position, (col.transform.position - transform.position).normalized, 9f, attacker);
                 }
                 gameObject.SetActive(false);
             }

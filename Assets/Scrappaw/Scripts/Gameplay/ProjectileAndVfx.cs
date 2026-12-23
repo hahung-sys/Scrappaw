@@ -158,12 +158,12 @@ namespace Scrappaw.Gameplay
             if (_tick <= 0f)
             {
                 _tick = 0.5f;
-                AudioSynth.Play("burn", 0.35f, 0.15f);
+                AudioSynth.PlayAt("burn", _ground, 0.35f, 0.15f);
                 foreach (var col in Physics.OverlapSphere(_ground, _radius))
                 {
                     var d = col.GetComponentInParent<IDamageable>();
                     if (d != null && d.IsAlive)
-                        d.TakeDamage(_dps * 0.5f, 2, col.transform.position, Vector3.zero, 0f, _owner);
+                        DamageSource.Deal(new DamageSource(null, true, _ground), d, _dps * 0.5f, 2, col.transform.position, Vector3.zero, 0f, _owner);
                 }
             }
             if (_life <= 0f) Destroy(gameObject);
@@ -226,7 +226,7 @@ namespace Scrappaw.Gameplay
             {
                 _popTimer = 0.55f;
                 Vector3 at = transform.position + Vector3.up * 0.2f;
-                AudioSynth.Play("pistol", 0.45f, 0.25f);
+                AudioSynth.PlayAt("pistol", at, 0.45f, 0.25f);
                 Fx.Glow(at, Palette.LanternAmber, 1.7f, 0.1f);
                 Fx.Sparks(at, Palette.LanternAmber, 9, 8f);
                 Fx.Bits(at, Palette.PropGasRed, 7, 5f);
@@ -294,6 +294,13 @@ namespace Scrappaw.Gameplay
         private GameObject _owner;
         private bool _fromPlayer;
         private bool _isEmp;
+        private GunDef _gun;                 // null for enemies
+        private Vector3 _from;
+        private int _shot;
+        private int _enemiesLeft, _coverLeft; // how much the round can still go through
+        private List<IDamageable> _passed;
+
+        private const float MaxCover = 0.75f; // metres a heavy round punches through
 
         private static readonly Dictionary<Color, Material> Tracers = new Dictionary<Color, Material>();
 
@@ -304,17 +311,19 @@ namespace Scrappaw.Gameplay
             return m;
         }
 
-        public static void Spawn(Vector3 origin, Vector3 dir, float speed, float range, float damage, int armorPen, float knockback, GameObject owner, bool fromPlayer, Color tracerColor, bool isEmp = false)
+        public static void Spawn(Vector3 origin, Vector3 dir, float speed, float range, float damage, int armorPen, float knockback, GameObject owner, bool fromPlayer, Color tracerColor, bool isEmp = false, GunDef gun = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             go.name = "Bullet";
             Destroy(go.GetComponent<Collider>());
             go.transform.position = origin;
             go.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(90f, 0f, 0f);
-            go.transform.localScale = new Vector3(0.09f, 0.36f, 0.09f);
+            bool heavy = gun != null && gun.piercesCover;
+            go.transform.localScale = heavy ? new Vector3(0.14f, 0.8f, 0.14f) : new Vector3(0.09f, 0.36f, 0.09f);
             go.GetComponent<Renderer>().sharedMaterial = Tracer(tracerColor);
 
             var p = go.AddComponent<Projectile>();
+            p._shot = Time.frameCount; // a gun fires at most once a frame, all pellets together
             p._velocity = dir.normalized * speed;
             p._damage = damage;
             p._armorPen = armorPen;
@@ -323,6 +332,44 @@ namespace Scrappaw.Gameplay
             p._owner = owner;
             p._fromPlayer = fromPlayer;
             p._isEmp = isEmp;
+            p._gun = gun;
+            p._from = origin;
+            if (gun != null && gun.pierce > 0)
+            {
+                p._enemiesLeft = gun.pierce;
+                p._coverLeft = gun.piercesCover ? 2 : 0;
+                p._passed = new List<IDamageable>();
+            }
+        }
+
+        /// <summary>The nearest thing ahead, looking past everyone a heavy round already went through.</summary>
+        private bool NextHit(float distance, out RaycastHit hit)
+        {
+            Vector3 dir = _velocity.normalized;
+            if (_passed == null || _passed.Count == 0)
+                return Physics.Raycast(transform.position, dir, out hit, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            hit = default;
+            foreach (RaycastHit h in Physics.RaycastAll(transform.position, dir, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider != null && h.distance >= hit.distance) continue;
+                var target = h.collider.GetComponentInParent<IDamageable>();
+                if (target == null || !_passed.Contains(target)) hit = h;
+            }
+            return hit.collider != null;
+        }
+
+        /// <summary>Goes on behind thin cover, weaker. False when it is too thick.</summary>
+        private bool PunchThrough(RaycastHit hit)
+        {
+            if (_coverLeft <= 0) return false;
+            Vector3 dir = _velocity.normalized;
+            if (!hit.collider.Raycast(new Ray(hit.point + dir * MaxCover, -dir), out RaycastHit far, MaxCover)) return false;
+            _coverLeft--;
+            _damage *= 0.65f;
+            Fx.SparkFan(far.point, dir, Palette.LanternAmber, 7, 8f);
+            Fx.Dust(far.point, 2, 1.6f, 0.6f, Fx.Faded(Palette.SmokeGray, 0.4f));
+            transform.position = far.point + dir * 0.02f;
+            return true;
         }
 
         private void Update()
@@ -331,7 +378,7 @@ namespace Scrappaw.Gameplay
             Vector3 step = _velocity * dt;
             float dist = step.magnitude;
 
-            if (Physics.Raycast(transform.position, _velocity.normalized, out RaycastHit hit, dist + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (NextHit(dist + 0.1f, out RaycastHit hit))
             {
                 if (hit.collider.gameObject != _owner)
                 {
@@ -348,9 +395,16 @@ namespace Scrappaw.Gameplay
                                 hitEnemy.ApplyEmpShock(2.2f);
                                 if (hitEnemy.IsRobotic) finalDmg *= 2.4f;
                             }
-                            dmg.TakeDamage(finalDmg, _armorPen, hit.point, _velocity.normalized, _knockback, _owner);
+                            DamageSource.Deal(new DamageSource(_gun, false, _from, _shot), dmg, finalDmg, _armorPen, hit.point, _velocity.normalized, _knockback, _owner);
                             HitSpark.Spawn(hit.point, _isEmp ? Palette.ArmorBlue : (_fromPlayer ? Palette.LanternAmber : Palette.DangerCoral), 5);
                             if (_fromPlayer) AudioSynth.Play("hit", 0.5f, 0.1f);
+                            if (_enemiesLeft-- > 0)
+                            {
+                                _passed.Add(dmg);
+                                _damage *= 0.75f;
+                                transform.position = hit.point + _velocity.normalized * 0.05f; // the rest of the way next frame
+                                return;
+                            }
                             Destroy(gameObject);
                             return;
                         }
@@ -359,6 +413,7 @@ namespace Scrappaw.Gameplay
                     {
                         Fx.SparkFan(hit.point, hit.normal, Palette.LanternAmber, 4, 6f);
                         Fx.Dust(hit.point - Vector3.up * 0.1f, 1, 0.8f, 0.6f, Fx.Faded(Palette.SmokeGray, 0.4f));
+                        if (PunchThrough(hit)) return;
                         Destroy(gameObject);
                         return;
                     }
@@ -426,7 +481,7 @@ namespace Scrappaw.Gameplay
                 if (_def.type == ThrowableType.Molotov) { transform.position = next; Detonate(); return; }
                 if (_velocity.y < -2f)
                 {
-                    AudioSynth.Play("clink", 0.45f, 0.15f);
+                    AudioSynth.PlayAt("clink", next, 0.45f, 0.15f);
                     Fx.Dust(new Vector3(next.x, 0f, next.z), 3, 1.6f, 0.5f, Fx.Faded(Palette.FloorTile, 0.4f));
                 }
                 _landed = true;
@@ -493,21 +548,11 @@ namespace Scrappaw.Gameplay
             {
                 case ThrowableType.Frag:
                     Blast.Explosive(pos, _def.radius, false);
-                    foreach (var col in Physics.OverlapSphere(pos, _def.radius))
-                    {
-                        var dmg = col.GetComponentInParent<IDamageable>();
-                        if (dmg != null && dmg.IsAlive)
-                        {
-                            float d = Vector3.Distance(pos, col.transform.position);
-                            float falloff = Mathf.Clamp01(1f - (d / (_def.radius + 1f)));
-                            Vector3 push = (col.transform.position - pos).normalized;
-                            dmg.TakeDamage(_def.damage * (0.4f + 0.6f * falloff), 3, col.transform.position, push, 7f, _owner);
-                        }
-                    }
+                    Blast.Hurt(pos, _def.radius, _def.damage, 3, 7f, _owner, new DamageSource(null, true, pos));
                     break;
 
                 case ThrowableType.Smoke:
-                    AudioSynth.Play("smoke", 0.7f);
+                    AudioSynth.PlayAt("smoke", pos, 0.7f);
                     var cloudGo = new GameObject("SmokeCloud");
                     cloudGo.transform.position = new Vector3(pos.x, 0f, pos.z);
                     cloudGo.AddComponent<SmokeCloud>().Init(_def.radius, _def.duration, Palette.SmokeGray);
@@ -549,7 +594,7 @@ namespace Scrappaw.Gameplay
                     break;
 
                 case ThrowableType.Catnip:
-                    AudioSynth.Play("catnip", 0.75f);
+                    AudioSynth.PlayAt("catnip", pos, 0.75f);
                     var nipGo = new GameObject("CatnipCloud");
                     nipGo.transform.position = new Vector3(pos.x, 0f, pos.z);
                     var nip = nipGo.AddComponent<SmokeCloud>();

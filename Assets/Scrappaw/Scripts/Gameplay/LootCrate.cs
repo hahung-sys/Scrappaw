@@ -80,9 +80,10 @@ namespace Scrappaw.Gameplay
                 }
 
                 RollContents();
-                AudioSynth.Play(hasCrowbar ? "clang" : "loot", 0.55f);
+                if (hasCrowbar) AudioSynth.PlayAt("clang", transform.position, 0.55f);
+                else AudioSynth.Play("loot", 0.55f);
                 bool smashed = isLocked && !string.IsNullOrEmpty(requiredKeyId) && !inv.HasKeyFor(requiredKeyId);
-                NoiseSystem.Emit(transform.position, smashed ? 16f : hasCrowbar ? 5.5f : 11f, player.gameObject, false);
+                NoiseSystem.Emit(transform.position, smashed ? 16f : hasCrowbar ? 5.5f : 11f, player.gameObject, false, soft: !smashed);
                 if (_lid == null) transform.localScale = new Vector3(_initialScale.x, _initialScale.y * 0.45f, _initialScale.z);
                 if (!string.IsNullOrEmpty(questIdOnOpen)) inv.AddQuestProgress(questIdOnOpen, 1);
             }
@@ -94,21 +95,24 @@ namespace Scrappaw.Gameplay
         {
             _contents = new List<ItemDef>();
             ItemDef guaranteed = !string.IsNullOrEmpty(guaranteedItemId) ? ItemCatalog.Get(guaranteedItemId) : null;
+            ItemDef part = InventorySystem.Instance.gunUnlocks.PartIn(this);
+            if (part != null) _contents.Add(part); // first, so that a full bag leaves something else behind
             if (guaranteed != null) _contents.Add(guaranteed);
+            float luck = GameManager.Instance != null ? GameManager.Instance.Mood.secondRoll : 0f;
             for (int i = 0; i < lootCount; i++)
             {
-                ItemDef item = ItemCatalog.RollRandomLoot(lootPool);
+                ItemDef item = ItemCatalog.RollRandomLoot(lootPool, luck);
                 if (item != null) _contents.Add(item);
             }
             if (Random.value < (ammoChance >= 0f ? ammoChance : ItemCatalog.AmmoChance(lootPool))) _contents.Add(RollAmmo());
         }
 
         /// <summary>Mostly rounds for a gun the player carries, so that a find is usually of use.</summary>
-        private static ItemDef RollAmmo()
+        private ItemDef RollAmmo()
         {
             var p = PlayerController.Instance;
             GunDef gun = p == null || Random.value > 0.75f ? null : Random.value < 0.65f ? p.primaryGun : p.secondaryGun;
-            return ItemCatalog.Get(gun != null ? gun.AmmoId : ItemCatalog.AmmoIds[Random.Range(0, ItemCatalog.AmmoIds.Length)]);
+            return ItemCatalog.RollAmmo(lootPool, gun);
         }
 
         private void TakeContents(InventorySystem inv)

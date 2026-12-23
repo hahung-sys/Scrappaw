@@ -7,6 +7,7 @@ namespace Scrappaw.Gameplay
     public class LightFlicker : MonoBehaviour
     {
         public bool flame;
+        [System.NonSerialized] public float boost = 1f;
         public Vector2 calmSeconds = new Vector2(5f, 14f);
 
         private Light _light;
@@ -26,7 +27,7 @@ namespace Scrappaw.Gameplay
         {
             if (flame)
             {
-                _light.intensity = _base * (0.75f + 0.5f * Mathf.PerlinNoise(Time.time * 7f, 0.3f));
+                _light.intensity = _base * boost * (0.75f + 0.5f * Mathf.PerlinNoise(Time.time * 7f, 0.3f));
                 return;
             }
             if (Time.time >= _nextStutter)
@@ -35,7 +36,7 @@ namespace Scrappaw.Gameplay
                 _nextStutter = _stutterEnd + Random.Range(calmSeconds.x, calmSeconds.y);
             }
             bool dim = Time.time < _stutterEnd && Mathf.PerlinNoise(Time.time * 22f, 7f) > 0.45f;
-            _light.intensity = dim ? _base * 0.35f : _base;
+            _light.intensity = _base * boost * (dim ? 0.35f : 1f);
         }
     }
 }

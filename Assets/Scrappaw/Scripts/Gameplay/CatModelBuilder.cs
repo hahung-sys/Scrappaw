@@ -40,8 +40,8 @@ namespace Scrappaw.Gameplay
 
         private const float ThrowTime = 0.24f;
         private bool _holdingMelee;
-        private string _meleeId, _grenadeId;
-        private GameObject _meleeModel, _grenadeModel;
+        private string _meleeId, _grenadeId, _gunId;
+        private GameObject _meleeModel, _grenadeModel, _gunModel;
         private float _aimThrow, _throwLeft;
         private bool _aimingThrow;
         private Vector2 _flinch, _flinchSpeed; // degrees of pitch and roll
@@ -153,6 +153,31 @@ namespace Scrappaw.Gameplay
             if (meleeVisual != null && meleeVisual.activeSelf != melee) meleeVisual.SetActive(melee);
         }
 
+        /// <summary>Puts the real model of the gun in the paws and moves the attachments to where they belong on it.</summary>
+        private void ShowGun(GunDef gun)
+        {
+            _gunId = gun.id;
+            if (_gunModel != null) Destroy(_gunModel);
+            _gunModel = HeldModels.Spawn(gun.id, gunVisual.transform);
+            foreach (Transform part in gunVisual.transform)
+                if (part.name == "Receiver" || part.name == "Barrel" || part.name == "Mag") part.gameObject.SetActive(_gunModel == null); // plain stand-in
+            if (_gunModel == null) return;
+            Place(partSuppressor, "Muzzle", new Vector3(0f, 0f, 0.13f), new Vector3(0.1f, 0.17f, 0.1f));
+            Place(partCompensator, "Muzzle", new Vector3(0f, 0f, 0.04f), new Vector3(0.1f, 0.1f, 0.14f));
+            Place(partRedDot, "Rail", new Vector3(0f, 0.045f, 0f), new Vector3(0.08f, 0.1f, 0.12f));
+            Place(partScope, "Rail", new Vector3(0f, 0.06f, 0f), new Vector3(0.09f, 0.19f, 0.09f));
+            Place(partDrumMag, "Mag", Vector3.zero, new Vector3(0.23f, 0.07f, 0.23f));
+            Place(partLaserPod, "Muzzle", new Vector3(0f, -0.07f, -0.34f), new Vector3(0.07f, 0.06f, 0.14f));
+        }
+
+        private void Place(GameObject part, string anchor, Vector3 offset, Vector3 size)
+        {
+            Transform at = part != null ? _gunModel.transform.Find(anchor) : null;
+            if (at == null) return;
+            part.transform.localPosition = at.localPosition + offset;
+            part.transform.localScale = size;
+        }
+
         public void RefreshLoadoutVisuals(GunDef gun, GunModState mods, MeleeDef melee, ArmorDef armor, bool holdingMelee)
         {
             _holdingMelee = holdingMelee;
@@ -169,6 +194,8 @@ namespace Scrappaw.Gameplay
             if (vestRenderer != null && armor != null)
                 vestRenderer.sharedMaterial = Palette.MakeToyMaterial(armor.vestColor, 0.32f, 0.14f);
 
+            if (gun != null && gunVisual != null && gun.id != _gunId) ShowGun(gun);
+
             if (gunReceiverRenderer != null && gun != null)
                 gunReceiverRenderer.sharedMaterial = Palette.MakeToyMaterial(gun.bodyColor, 0.35f, 0.35f);
 
@@ -180,11 +207,11 @@ namespace Scrappaw.Gameplay
 
             if (mods != null && !holdingMelee)
             {
-                if (partSuppressor != null)  partSuppressor.SetActive(mods.muzzle != null && mods.muzzle.id == "muz_supp");
-                if (partCompensator != null) partCompensator.SetActive(mods.muzzle != null && mods.muzzle.id == "muz_comp");
-                if (partRedDot != null)      partRedDot.SetActive(mods.optic != null && mods.optic.id == "opt_reddot");
-                if (partScope != null)       partScope.SetActive(mods.optic != null && mods.optic.id == "opt_scope");
-                if (partDrumMag != null)     partDrumMag.SetActive(mods.magazine != null && mods.magazine.id == "mag_drum");
+                if (partSuppressor != null)  partSuppressor.SetActive(mods.muzzle != null && mods.muzzle.id == "muz_supp" && (gun == null || (gun.canSuppress && !gun.hasSuppressor)));
+                if (partCompensator != null) partCompensator.SetActive(mods.muzzle != null && mods.muzzle.id == "muz_comp" && (gun == null || (!gun.hasSuppressor && gun.blastRadius <= 0f)));
+                if (partRedDot != null)      partRedDot.SetActive(mods.optic != null && mods.optic.id == "opt_reddot" && (gun == null || !gun.hasOwnScope));
+                if (partScope != null)       partScope.SetActive(mods.optic != null && mods.optic.id == "opt_scope" && (gun == null || !gun.hasOwnScope));
+                if (partDrumMag != null)     partDrumMag.SetActive(mods.magazine != null && mods.magazine.id == "mag_drum" && (gun == null || !gun.fixedMag));
                 if (partLaserPod != null)    partLaserPod.SetActive(mods.HasLaser);
             }
         }

@@ -11,8 +11,10 @@ namespace Scrappaw.Gameplay
     {
         public static event Action<Vector3, float, GameObject> OnNoiseEmitted;
 
-        public static void Emit(Vector3 position, float radius, GameObject source, bool showRing = true)
+        public static void Emit(Vector3 position, float radius, GameObject source, bool showRing = true, bool soft = false)
         {
+            // Rain drowns steps and prying, but no shot, blast or door that is broken down
+            if (soft && GameManager.Instance != null) radius *= GameManager.Instance.Mood.softNoise;
             if (radius <= 0.5f) return;
             OnNoiseEmitted?.Invoke(position, radius, source);
             if (showRing)

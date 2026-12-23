@@ -101,7 +101,7 @@ namespace Scrappaw.Gameplay
                 if (!_whooshed && _time >= _tCock * 0.6f)
                 {
                     _whooshed = true;
-                    AudioSynth.Play(_heavy ? "whoosh" : "swing", _heavy ? 0.8f : 0.6f, 0.12f);
+                    PlaySwingSfx(actor, _heavy ? "whoosh" : "swing", _heavy ? 0.8f : 0.6f, 0.12f);
                 }
                 if (_time > _tCock && before < _tFollow) LeaveTrail(Mathf.Max(before, _tCock), Mathf.Min(_time, _tFollow), actor, body);
                 if (_time >= _tFollow) CloseTrail();
@@ -129,13 +129,20 @@ namespace Scrappaw.Gameplay
                         _glinted = true;
                         BladeAt(aim, actor, body, out _, out Vector3 tip);
                         Fx.Glint(tip, _def.isElectricStun ? Palette.ArmorBlue : Palette.FlashlightWarm);
-                        AudioSynth.Play("charged", 0.5f, 0.03f);
+                        PlaySwingSfx(actor, "charged", 0.5f, 0.03f);
                     }
                 }
                 Current = Pose.Lerp(Current, aim, 1f - Mathf.Exp(-22f * dt));
                 return;
             }
             Current = Pose.Lerp(Current, Ready, 1f - Mathf.Exp(-14f * dt));
+        }
+
+        private static void PlaySwingSfx(Transform actor, string key, float volume, float pitchJitter)
+        {
+            bool isPlayer = PlayerController.Instance != null && actor == PlayerController.Instance.transform;
+            if (isPlayer || actor == null) AudioSynth.Play(key, volume, pitchJitter);
+            else AudioSynth.PlayAt(key, actor.position, volume, pitchJitter);
         }
 
         private Pose Evaluate(float t)

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using Scrappaw.Core;
 using Scrappaw.Data;
+using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
@@ -35,6 +36,9 @@ namespace Scrappaw.Gameplay
         /// <summary>Tag-free check (project has no 'Enemy' tag defined).</summary>
         public static bool IsEnemyObject(GameObject go) => go != null && go.GetComponentInParent<EnemyAI>() != null;
         public bool IsUnaware => state == AiState.Patrol || state == AiState.Suspicious;
+        private float _noticedAt = -1f; // when it first turned on the player since its last quiet patrol
+        /// <summary>It has not seen the player, or only this very moment, too late to react.</summary>
+        public bool Unnoticed => _noticedAt < 0f || Time.time - _noticedAt < 0.9f;
         public bool IsRobotic => archetype == EnemyArchetype.RoboVacuum;
 
         private CharacterController _cc;
@@ -222,10 +226,13 @@ namespace Scrappaw.Gameplay
                     state = AiState.Combat;
                     _reactionTimer = archetype == EnemyArchetype.BossScar ? 0.65f : Random.Range(0.80f, 1.20f);
                     _firstShotFired = false;
-                    AudioSynth.Play("alert", 0.4f);
+                    Sound("alert", transform.position, 0.4f);
                     AlertNearbyAllies(_player.position);
                 }
             }
+
+            if (state == AiState.Combat || state == AiState.Retreat) { if (_noticedAt < 0f) _noticedAt = Time.time; }
+            else if (state == AiState.Patrol) _noticedAt = -1f;
 
             switch (state)
             {
@@ -347,7 +354,7 @@ namespace Scrappaw.Gameplay
                     {
                         PlayerController.Instance.TakeDamage(16f, 1, _player.position, toP.normalized, 4f, gameObject);
                         SlashArcFx.Spawn(transform.position, transform.forward, 2.0f, 115f, Palette.ArmorBlue);
-                        AudioSynth.Play("clang", 0.55f);
+                        Sound("clang", transform.position, 0.55f);
                     }
                     else
                     {
@@ -379,7 +386,7 @@ namespace Scrappaw.Gameplay
                         _fireCooldown = 2.6f;
                         Vector3 muzzle = transform.position + Vector3.up * 1.1f + _lockedAimDir * 0.8f;
                         Projectile.Spawn(muzzle, _lockedAimDir, 34f, 28f, 24f, 2, 2f, gameObject, false, Palette.DangerCoral);
-                        AudioSynth.Play("rifle", 0.55f);
+                        Sound("rifle", muzzle, 0.55f);
                     }
                 }
                 else if (_fireCooldown <= 0f)
@@ -387,7 +394,7 @@ namespace Scrappaw.Gameplay
                     _sniperLocking = true;
                     _sniperLockTimer = 0.85f;
                     _lockedAimDir = toP.normalized;
-                    AudioSynth.Play("reload", 0.35f, 0.2f);
+                    Sound("reload", transform.position, 0.35f, 0.2f);
                 }
                 return;
             }
@@ -410,7 +417,7 @@ namespace Scrappaw.Gameplay
                             Vector3 d = Quaternion.Euler(0f, yaw, 0f) * _lockedAimDir;
                             Projectile.Spawn(muzzle, d, 23f, 18f, 11f, 2, 2f, gameObject, false, Palette.BossGold);
                         }
-                        AudioSynth.Play("shotgun", 0.65f);
+                        Sound("shotgun", muzzle, 0.65f);
                     }
                     return;
                 }
@@ -422,7 +429,7 @@ namespace Scrappaw.Gameplay
                     _bossWindupTimer = 0.80f;
                     _lockedAimDir = toP.normalized;
                     DangerTelegraphFx.SpawnCone(transform.position, _lockedAimDir, 12f, 22f, 0.80f);
-                    AudioSynth.Play("alert", 0.45f, 0.15f);
+                    Sound("alert", transform.position, 0.45f, 0.15f);
                 }
                 return;
             }
@@ -440,7 +447,7 @@ namespace Scrappaw.Gameplay
                 Vector3 muzzle = transform.position + Vector3.up * 1.05f + transform.forward * 0.8f;
                 Vector3 d = Quaternion.Euler(0f, Random.Range(-spread, spread), 0f) * toP.normalized;
                 Projectile.Spawn(muzzle, d, 23f, 22f, 10f, 1, 1f, gameObject, false, Palette.DangerCoral);
-                AudioSynth.Play("pistol", 0.45f);
+                Sound("pistol", muzzle, 0.45f);
             }
         }
 
@@ -453,7 +460,7 @@ namespace Scrappaw.Gameplay
             if (toP.magnitude > 2.7f) return;
             PlayerController.Instance.TakeDamage(14f, 1, _player.position, toP.normalized, 4f, gameObject);
             Fx.Impact(_player.position + Vector3.up - toP.normalized * 0.3f, toP.normalized, Palette.DangerCoral, false);
-            AudioSynth.Play("melee_hit", 0.5f);
+            Sound("melee_hit", transform.position, 0.5f);
         }
 
         private void MoveToward(Vector3 target, float speed)
@@ -517,6 +524,9 @@ namespace Scrappaw.Gameplay
             return _corners[Mathf.Clamp(_cornerIdx, 0, _corners.Length - 1)];
         }
 
+        private static void Sound(string key, Vector3 at, float volume, float jitter = 0.06f)
+            => AudioSynth.PlayAt(key, at, volume, jitter, GameManager.Instance != null ? GameManager.Instance.Mood.enemySound : 1f);
+
         private bool CanSeePlayer()
         {
             if (_player == null || PlayerController.Instance == null || !PlayerController.Instance.IsAlive) return false;
@@ -524,7 +534,10 @@ namespace Scrappaw.Gameplay
             Vector3 toP = _player.position - transform.position;
             toP.y = 0f;
             float range = sightRange * (PlayerController.Instance.isCrouching ? 0.65f : 1f);
-            if (PlayerController.Instance.flashlightOn) range *= 1.15f;
+            // Dark streets hide the player only until someone has noticed: a fight is fought at the usual range
+            RaidMoodDef mood = GameManager.Instance != null && state != AiState.Combat && state != AiState.Retreat ? GameManager.Instance.Mood : null;
+            if (PlayerController.Instance.flashlightOn) range *= mood != null ? mood.sightTorch : RaidMoodDef.NormalTorch;
+            else if (mood != null) range *= mood.sightDark;
             if (toP.magnitude > range) return false;
             if (Vector3.Angle(transform.forward, toP) > sightAngle * 0.5f && toP.magnitude > 2.8f) return false;
             if (SmokeCloud.BlocksLine(transform.position, _player.position)) return false;
@@ -619,13 +632,15 @@ namespace Scrappaw.Gameplay
                 _stateTimer = 3.5f;
             }
 
-            if (hp <= 0f) Die();
+            if (hp <= 0f) Die(attacker);
         }
 
-        private void Die()
+        private void Die(GameObject killer)
         {
             GameManager.Instance?.OnEnemyKilled(this);
-            AudioSynth.Play("melee_hit", 0.7f, 0.15f);
+            if (killer != null && killer.GetComponent<PlayerController>() != null)
+                InventorySystem.Instance?.gunUnlocks.OnPlayerKill(this, DamageSource.Current, Unnoticed);
+            Sound("melee_hit", transform.position, 0.7f, 0.15f);
             HitSpark.Spawn(transform.position + Vector3.up, IsRobotic ? Palette.ArmorBlue : Palette.LanternAmber, archetype == EnemyArchetype.BossScar ? 20 : 8);
 
             var dropGo = new GameObject("LootDrop_" + displayName);

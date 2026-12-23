@@ -206,6 +206,19 @@ namespace Scrappaw.UI
             GUI.DrawTexture(Px(r), tex, ScaleMode.ScaleToFit, true, 0f, new Color(1f, 1f, 1f, alpha * Alpha), 0f, 0f);
         }
 
+        public static void Picture(Rect r, Texture2D tex, float radius, float light = 1f)
+        {
+            if (tex != null) Shape(r, tex, new Color(light, light, light, 1f), 0f, radius);
+        }
+
+        /// <summary>The shape of an item without giving away more.</summary>
+        public static void Silhouette(Rect r, string id)
+        {
+            if (!Repainting) return;
+            Texture2D tex = ItemInfo.Of(id).icon;
+            if (tex != null) GUI.DrawTexture(Px(r), tex, ScaleMode.ScaleToFit, true, 0f, new Color(0f, 0f, 0f, 0.94f * Alpha), 0f, 0f);
+        }
+
         /// <summary>Small framed picture without interaction, for prompts and recipes.</summary>
         public static void Badge(Rect r, string id, float alpha = 1f)
         {

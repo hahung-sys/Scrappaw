@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace Scrappaw.Editor
     /// <summary>
     /// Builds the home base: an old pumping station under the market that the cats turned into a home.
     /// North wall (facing the camera): gun shop, manhole ladder, blast door, workshop. West: stash. East: kitchen.
-    /// South: beds, catnip garden, gym. The middle is the living room where the game starts.
+    /// South: beds, catnip garden, shooting range, gym. The middle is the living room where the game starts.
     /// </summary>
     public static class BunkerBuilder
     {
@@ -46,6 +47,7 @@ namespace Scrappaw.Editor
             BuildKitchen();
             BuildLivingRoom();
             BuildGym();
+            BuildRange();
             BuildBedsAndGarden();
             BuildLampsAndCables();
             BuildAir();
@@ -570,7 +572,7 @@ namespace Scrappaw.Editor
             Sign("Kitchen", new Vector3(17.4f, 3.45f, -71.0f), 2.9f, 0.97f, 1.8f, posts: 3.0f);
             LightFlicker fire = PointLight("StoveFire", new Vector3(15.1f, 1.75f, -73.6f), Palette.LanternAmber, 2.6f, 3.6f).gameObject.AddComponent<LightFlicker>();
             fire.flame = true;
-            Station("Kitchen_Gym_Bo_Ta", "Bếp (Bơ), Gym (Tạ) & Nhiệm vụ", 3, new Vector3(15.4f, 0.62f, -73.6f), new Vector3(1.2f, 1.24f, 4.6f));
+            Station("Kitchen_Gym_Bo_Ta", "Bếp (Bơ) & Nhiệm vụ", 3, new Vector3(15.4f, 0.62f, -73.6f), new Vector3(1.2f, 1.24f, 4.6f));
             Npc("NPC_Bo", BunkerRole.CookBo, new Vector3(16.6f, StepTop, -73.3f), 252f);
             Particles("Steam", new Vector3(15.4f, 1.85f, -73.56f), new Vector3(0.25f, 0.01f, 0.25f), 7f, 2.4f, 0.45f, new Vector2(0.25f, 0.5f), Fade(Palette.HeroCream, 0.13f), 3f);
             Solid(new Vector3(19.1f, 1f, -74.4f), new Vector3(1.2f, 2f, 7f));
@@ -718,6 +720,102 @@ namespace Scrappaw.Editor
             Solid(new Vector3(16.6f, 0.3f, -83.2f), new Vector3(0.6f, 0.6f, 1.7f));
             Solid(new Vector3(16.1f, 1.2f, -79.7f), new Vector3(2.7f, 2.4f, 0.7f));
             Solid(new Vector3(9.3f, 0.2f, -80.0f), new Vector3(1.3f, 0.4f, 1.3f));
+        }
+
+        /// <summary>Shooting range between the living room and the garden: fire line on the left, three cats on springs, sandbags.</summary>
+        private static void BuildRange()
+        {
+            var k = new PropKit();
+            k.Box(_rubber, new Vector3(-2.3f, Floor + 0.015f, -81.8f), new Vector3(1.5f, 0.04f, 2.9f), 0.015f);
+            k.Picture(_lane, new Vector3(-1.4f, Floor + 0.007f, -81.8f), 3.2f, 0.16f, Quaternion.Euler(90f, 90f, 0f)); // toe line
+            foreach (float z in new[] { -83.4f, -80.2f })
+                for (int i = 0; i < 2; i++)
+                    k.Picture(_lane, new Vector3(0.75f + i * 4.3f, Floor + 0.007f, z), 4.3f, 0.11f, Quaternion.Euler(90f, 0f, 0f));
+
+            // Sandbags that stop what goes past
+            for (int row = 0; row < 5; row++)
+                for (int i = 0; i < (row == 4 ? 3 : 4 - row % 2); i++)
+                {
+                    float z = -83.0f + i * 0.93f + (row % 2 == 1 ? 0.465f : 0f) + (row == 4 ? 0.4f : 0f), lean = (row * 5 + i * 3) % 4 * 1.6f - 2.4f;
+                    Vector3 p = new Vector3(8.0f + (row + i) % 2 * 0.05f, 0.19f + row * 0.25f, z);
+                    k.Box((row + i) % 3 == 0 ? _fabricCream : _fabricSage, p, new Vector3(0.62f, 0.28f, 0.98f), 0.12f, Quaternion.Euler(0f, lean, lean * 0.6f));
+                    if (row < 2) k.Box((row + i) % 3 == 1 ? _fabricCream : _fabricSage, p + new Vector3(0.52f, 0f, 0.1f), new Vector3(0.6f, 0.27f, 0.95f), 0.12f, Quaternion.Euler(0f, -lean, 0f));
+                }
+            Solid(new Vector3(8.15f, 0.7f, -81.55f), new Vector3(0.95f, 1.4f, 3.9f));
+
+            // Rounds and a rag at the fire line
+            Crate(k, new Vector3(-2.4f, 0f, -83.95f), 0.72f, 8f);
+            AmmoBox(k, new Vector3(-2.5f, 0.72f, -83.88f), _olive);
+            AmmoBox(k, new Vector3(-2.25f, 0.72f, -84.1f), _red);
+            Solid(new Vector3(-2.4f, 0.4f, -83.95f), new Vector3(0.8f, 0.8f, 0.8f));
+
+            HangingLamp(k, new Vector3(3.2f, 3.6f, -82.4f), Palette.BulbWork, 24f, false, 0f);
+            Cable(k, new Vector3(13.6f, 4.35f, -82.6f), new Vector3(3.2f, 4.05f, -82.4f));
+
+            // Health and armour of the enemies they stand for: a thug at 5 and 7 m, a guard at 9 m
+            Target(k, 1, new Vector3(3.3f, 0f, -82.75f), 65f, 0);
+            Target(k, 2, new Vector3(5.1f, 0f, -81.75f), 65f, 0);
+            Target(k, 3, new Vector3(6.75f, 0f, -80.75f), 105f, 2);
+            k.Build("Range", _room, _meshes);
+        }
+
+        /// <summary>Foot with a spring in the shared mesh, and the cat above it, which can swing. Turned halfway to the camera.</summary>
+        private static void Target(PropKit foot, int number, Vector3 pos, float toughness, int armorTier)
+        {
+            const float hinge = 0.34f;
+            Quaternion turn = Quaternion.Euler(0f, 52f, 0f);
+            foot.At(pos, turn);
+            foot.Box(_dark, new Vector3(0f, 0.1f, 0.05f), new Vector3(0.95f, 0.1f, 0.62f), 0.025f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                foot.Box(_amber, new Vector3(s * 0.2f, 0.25f, 0.02f), new Vector3(0.07f, 0.28f, 0.22f), 0.02f);
+                foot.Cyl(_steel, new Vector3(s * 0.38f, 0.14f, -0.14f), new Vector3(s * 0.38f, 0.18f, -0.14f), 0.035f, -1f, 6);
+            }
+            foot.Cyl(_steel, new Vector3(-0.27f, hinge, 0.02f), new Vector3(0.27f, hinge, 0.02f), 0.035f, -1f, 10);
+            for (int i = 0; i < 5; i++) foot.Ring(_steel, new Vector3(0f, 0.17f + i * 0.035f, 0.2f), Vector3.up, 0.07f, 0.014f, 12);
+            foot.At(0f, 0f, 0f);
+
+            var k = new PropKit();
+            k.Box(_dark, new Vector3(0f, 0.22f, 0.07f), new Vector3(0.12f, 0.5f, 0.06f), 0.02f);
+            k.Prism(_woodDark, CatOutline(1f), 0.01f, 0.08f, 0.025f);
+            k.Prism(_cream, CatOutline(0.88f), -0.04f, 0.04f, 0.015f);
+            float face = -0.062f;
+            if (armorTier > 0)
+            {
+                k.Box(_steel, new Vector3(0f, 0.55f, -0.075f), new Vector3(0.86f, 0.56f, 0.05f), 0.025f);
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (int sy = -1; sy <= 1; sy += 2) k.Cyl(_dark, new Vector3(sx * 0.36f, 0.55f + sy * 0.21f, -0.09f), new Vector3(sx * 0.36f, 0.55f + sy * 0.21f, -0.115f), 0.03f, -1f, 6);
+                face = -0.1f;
+            }
+            Material[] rings = { _red, _cream, _red, _amber };
+            for (int i = 0; i < rings.Length; i++)
+                k.Cyl(rings[i], new Vector3(0f, 0.56f, face + 0.02f), new Vector3(0f, 0.56f, face - 0.01f * (i + 1)), 0.25f - i * 0.065f, -1f, 26, 0.004f);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                k.Ball(_black, new Vector3(s * 0.12f, 1.14f, -0.062f), new Vector3(0.075f, 0.1f, 0.03f), 10);
+                for (int w = 0; w < 2; w++) k.Box(_black, new Vector3(s * 0.19f, 1.03f - w * 0.045f, -0.063f), new Vector3(0.13f, 0.012f, 0.01f), 0f, Quaternion.Euler(0f, 0f, s * (8f - w * 16f)));
+            }
+            k.Ball(_red, new Vector3(0f, 1.05f, -0.065f), new Vector3(0.06f, 0.045f, 0.03f), 8);
+
+            GameObject body = k.Build("PracticeTarget_" + number, _room, _meshes);
+            body.transform.SetPositionAndRotation(pos + Vector3.up * hinge, turn);
+            var box = body.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.75f, 0f);
+            box.size = new Vector3(0.95f, 1.4f, 0.2f);
+            var target = body.AddComponent<PracticeTarget>();
+            target.toughness = toughness;
+            target.armorTier = armorTier;
+        }
+
+        /// <summary>Head with ears, neck and shoulders of a sitting cat, scaled about the chest.</summary>
+        private static List<Vector2> CatOutline(float scale)
+        {
+            var half = new[] { new Vector2(0.3f, 0.12f), new Vector2(0.45f, 0.2f), new Vector2(0.5f, 0.42f), new Vector2(0.47f, 0.68f), new Vector2(0.36f, 0.82f), new Vector2(0.23f, 0.88f), new Vector2(0.31f, 0.98f), new Vector2(0.35f, 1.12f), new Vector2(0.36f, 1.46f), new Vector2(0.15f, 1.31f) };
+            var middle = new Vector2(0f, 0.75f);
+            var points = new List<Vector2>();
+            foreach (Vector2 p in half) points.Add(middle + (p - middle) * scale);
+            for (int i = half.Length - 1; i >= 0; i--) points.Add(middle + (new Vector2(-half[i].x, half[i].y) - middle) * scale);
+            return points;
         }
 
         private static void BuildBedsAndGarden()

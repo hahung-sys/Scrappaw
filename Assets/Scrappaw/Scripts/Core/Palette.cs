@@ -76,6 +76,19 @@ namespace Scrappaw.Core
         public static readonly Color DuskZenith     = Hex("#3C4A74");
         public static readonly Color DuskGlow       = Hex("#F0A070");
 
+        // The same streets late at night, and in a shower
+        public static readonly Color MoonLight      = Hex("#B4C2EA");
+        public static readonly Color NightSky       = Hex("#525C82");
+        public static readonly Color NightHorizon   = Hex("#494A62");
+        public static readonly Color NightGround    = Hex("#312F38");
+        public static readonly Color NightFog       = Hex("#1F2338");
+        public static readonly Color RainLight      = Hex("#D6D3DC");
+        public static readonly Color RainSky        = Hex("#A3A6B8");
+        public static readonly Color RainHorizon    = Hex("#9C97A6");
+        public static readonly Color RainGround     = Hex("#625E66");
+        public static readonly Color RainFog        = Hex("#77758A");
+        public static readonly Color RainDrop       = Hex("#D5DEEE");
+
         // Street facades
         public static readonly Color HouseOchre     = Hex("#D6BC8A");
         public static readonly Color HouseMint      = Hex("#9DBBA6");

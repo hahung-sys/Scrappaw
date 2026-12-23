@@ -61,8 +61,8 @@ namespace Scrappaw.Gameplay
         {
             if (!HasKey())
             {
-                AudioSynth.Play("clang", 0.6f);
-                NoiseSystem.Emit(transform.position, 14f, p.gameObject, true);
+                AudioSynth.PlayAt("clang", transform.position, 0.6f);
+                NoiseSystem.Emit(transform.position, 14f, p.gameObject, true, soft: true);
             }
         }
 
@@ -72,10 +72,10 @@ namespace Scrappaw.Gameplay
             bool usedKey = HasKey();
             IsOpen = true;
             if (_obstacle != null) _obstacle.enabled = false;
-            AudioSynth.Play("door", 0.8f);
+            AudioSynth.PlayAt("door", transform.position, 0.8f);
             if (!usedKey)
             {
-                AudioSynth.Play("clang", 0.8f);
+                AudioSynth.PlayAt("clang", transform.position, 0.8f);
                 NoiseSystem.Emit(transform.position, 24f, p.gameObject, true);
                 TopDownCameraRig.Shake(0.15f, 0.12f);
             }

@@ -32,9 +32,12 @@ namespace Scrappaw.Core
         public bool inRaid; // still true on load = the last raid was cut off (crash / killed process)
         public bool inBunker; // false = raid ended but its loot was not unloaded into the stash yet
         public int difficulty;
+        public int raidMood; // 0 in older saves: dusk
         public int cash;
         public int gymLevel;
         public int backpackLevel;
+        public int workbenchLevel = 1; // kept by saves from before these two could be upgraded
+        public int kitchenLevel = 1;
         public bool ammoIssued; // false in saves from before rounds were items
 
         public List<SavedStack> backpack = new List<SavedStack>();
@@ -46,6 +49,9 @@ namespace Scrappaw.Core
         public List<string> weapons = new List<string>();
         public List<string> armors = new List<string>();
         public List<SavedQuest> quests = new List<SavedQuest>();
+        public List<SavedStack> gunGoals = new List<SavedStack>(); // challenges of the special guns
+        public List<string> gunParts = new List<string>();
+        public List<SavedStack> scarceBought = new List<SavedStack>(); // since the last raid
 
         public string primaryGun;
         public string secondaryGun;
@@ -180,9 +186,12 @@ namespace Scrappaw.Core
                 inRaid = gm.IsRaidActive,
                 inBunker = gm.InBunker,
                 difficulty = (int)gm.difficulty,
+                raidMood = (int)gm.raidMood,
                 cash = inv.cash,
                 gymLevel = inv.gymLevel,
                 backpackLevel = inv.backpackLevel,
+                workbenchLevel = inv.workbenchLevel,
+                kitchenLevel = inv.kitchenLevel,
                 ammoIssued = true,
                 backpack = ToSaved(inv.backpack),
                 turtleSafe = ToSaved(inv.turtleSafe),
@@ -199,7 +208,10 @@ namespace Scrappaw.Core
                 mealSeconds = p.activeMeal != null ? Mathf.Ceil(p.mealTimer / MealStep) * MealStep : 0f,
                 primaryMods = ToSaved(p.primaryMods),
                 secondaryMods = ToSaved(p.secondaryMods),
-                throwCounts = new List<int>(p.throwCounts)
+                throwCounts = new List<int>(p.throwCounts),
+                gunGoals = inv.gunUnlocks.SaveGoals(),
+                gunParts = new List<string>(inv.gunUnlocks.parts),
+                scarceBought = inv.SaveScarceBought()
             };
             foreach (var q in inv.quests)
                 d.quests.Add(new SavedQuest { id = q.id, progress = q.progress, completed = q.completed });
@@ -240,9 +252,10 @@ namespace Scrappaw.Core
             if (d == null || gm == null || inv == null || p == null) return;
 
             if (Enum.IsDefined(typeof(GameDifficulty), d.difficulty)) gm.difficulty = (GameDifficulty)d.difficulty;
+            if (Enum.IsDefined(typeof(RaidMood), d.raidMood)) gm.raidMood = (RaidMood)d.raidMood;
 
             inv.cash = Mathf.Max(0, d.cash);
-            inv.RestoreUpgrades(d.gymLevel, d.backpackLevel);
+            inv.RestoreUpgrades(d.gymLevel, d.backpackLevel, d.workbenchLevel, d.kitchenLevel);
             Restore(inv.backpack, d.backpack);
             Restore(inv.turtleSafe, d.turtleSafe);
             Restore(inv.bunkerStash, d.bunkerStash);
@@ -258,6 +271,9 @@ namespace Scrappaw.Core
                 q.progress = Mathf.Clamp(saved.progress, 0, q.target);
                 q.completed = saved.completed;
             }
+
+            inv.gunUnlocks.Restore(d.gunGoals, d.gunParts);
+            inv.RestoreScarceBought(d.scarceBought);
 
             p.primaryGun = ArsenalCatalog.Guns.Find(g => g.id == d.primaryGun) ?? p.primaryGun;
             p.secondaryGun = ArsenalCatalog.Guns.Find(g => g.id == d.secondaryGun) ?? p.secondaryGun;
@@ -277,7 +293,7 @@ namespace Scrappaw.Core
 
             MealBuffDef meal = ItemCatalog.Meals.Find(m => m.id == d.meal);
             p.activeMeal = d.mealSeconds > 0f ? meal : null;
-            p.mealTimer = p.activeMeal != null ? Mathf.Min(d.mealSeconds, meal.duration) : 0f;
+            p.mealTimer = p.activeMeal != null ? Mathf.Min(d.mealSeconds, inv.MealDuration(meal)) : 0f;
 
             p.EquipArmor(ItemCatalog.Armors.Find(a => a.id == d.armor) ?? p.equippedArmor);
             if (!d.ammoIssued) inv.IssueStarterAmmo(p);
