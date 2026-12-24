@@ -35,7 +35,7 @@ namespace Scrappaw.Gameplay
         public static void Spawn(Vector3 pos, float radius)
         {
             var go = new GameObject("NoiseRing");
-            go.transform.position = new Vector3(pos.x, 0.08f, pos.z);
+            go.transform.position = new Vector3(pos.x, RaidMaps.Here.GroundBelow(pos) + 0.08f, pos.z);
             var fx = go.AddComponent<NoiseRingFx>();
             fx.Init(radius);
         }

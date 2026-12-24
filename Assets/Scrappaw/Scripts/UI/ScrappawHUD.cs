@@ -57,10 +57,10 @@ namespace Scrappaw.UI
 
         private void TickZoneAndPing(PlayerController p, GameManager gm)
         {
-            MapZoneDef z = HemChoCuLayout.GetZoneAt(p.transform.position);
+            MapZoneDef z = RaidMaps.Here.GetZoneAt(p.transform.position);
             if (z.id != _lastZoneId)
             {
-                bool show = !string.IsNullOrEmpty(_lastZoneId) && z.id != "street";
+                bool show = !string.IsNullOrEmpty(_lastZoneId) && z.id != RaidMaps.Here.openZone.id;
                 _lastZoneId = z.id;
                 if (show)
                 {
@@ -168,7 +168,7 @@ namespace Scrappaw.UI
         // ---------------------------------------------------------------- top centre: a stack that never overlaps
         private void DrawTopCenter(PlayerController p, GameManager gm)
         {
-            string place = gm.InBunker ? "CĂN CỨ AN TOÀN" : HemChoCuLayout.GetZoneAt(p.transform.position).shortLabel;
+            string place = gm.InBunker ? "CĂN CỨ AN TOÀN" : RaidMaps.Here.GetZoneAt(p.transform.position).shortLabel;
             string time = gm.InBunker ? "" : Clock(gm.raidTimeRemaining);
             bool late = !gm.InBunker && gm.raidTimeRemaining < 120f;
             float placeW = Ui.TextWidth(place, 13f, UiFont.Bold), timeW = gm.InBunker ? 0f : 62f;

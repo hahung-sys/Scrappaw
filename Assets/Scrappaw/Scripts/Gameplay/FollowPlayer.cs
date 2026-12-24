@@ -9,7 +9,7 @@ namespace Scrappaw.Gameplay
         {
             if (PlayerController.Instance == null) return;
             Vector3 p = PlayerController.Instance.transform.position;
-            transform.position = new Vector3(p.x, 0f, p.z);
+            transform.position = new Vector3(p.x, RaidMaps.Here.GroundBelow(p), p.z);
         }
     }
 }

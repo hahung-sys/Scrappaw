@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scrappaw/Scenes/HemChoCu.unity
     guid: 43f9c37e9e886ef4993645bc4bc6f7d6
+  - enabled: 1
+    path: Assets/Scrappaw/Scenes/RungCamNgoaiO.unity
+    guid: 084abf4703765de429a2bbce367f71b0
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

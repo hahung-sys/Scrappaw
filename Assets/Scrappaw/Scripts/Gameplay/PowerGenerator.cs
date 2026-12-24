@@ -109,7 +109,7 @@ namespace Scrappaw.Gameplay
                 AudioSynth.Play("rare", 0.8f);
                 foreach (var ez in ExtractZone.All)
                     if (ez != null && ez.extractId == linkedExtractId) ez.SetPowered(true);
-                GameManager.Instance?.PushToast($"★ Có điện! Nắp cống {linkedExtractId} (Bãi Container) đã mở — xem Bản đồ [M]");
+                GameManager.Instance?.PushToast($"★ Có điện! Điểm rút lui {linkedExtractId} đã mở — xem Bản đồ [M]");
                 if (!string.IsNullOrEmpty(questIdOnRun)) InventorySystem.Instance?.AddQuestProgress(questIdOnRun, 1);
                 InventorySystem.Instance?.gunUnlocks.Count(GoalKind.StartGenerator, transform.position);
             }

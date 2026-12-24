@@ -137,7 +137,7 @@ namespace Scrappaw.Inventory
             else if (crate.lootPool == "airdrop") id = "part_m82_receiver";
             else if (crate.requiredKeyId == "backroom_vip") id = "part_m82_barrel";
             else if (crate.requiredKeyId == "tech_room") id = "blueprint_m32";
-            else if (crate.GetComponent<RaidSpawned>() == null && HemChoCuLayout.GetZoneAt(crate.transform.position).id == "container" && Random.value < ContainerPartChance)
+            else if (crate.GetComponent<RaidSpawned>() == null && RaidMaps.Here.GetZoneAt(crate.transform.position).id == "container" && Random.value < ContainerPartChance)
             {
                 var open = new List<string>();
                 foreach (string part in GunUnlockCatalog.For("gun_pkm").partIds) if (Missing(part)) open.Add(part);

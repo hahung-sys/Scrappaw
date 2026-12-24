@@ -147,6 +147,7 @@ namespace Scrappaw.Gameplay
             l.spotAngle = 58f;
             l.intensity = 10f;
             l.color = Palette.FlashlightWarm;
+            l.enabled = flashlightOn;
             _rig.flashlight = l;
 
             var laserGo = new GameObject("Laser");
@@ -260,6 +261,14 @@ namespace Scrappaw.Gameplay
             }
         }
 
+        /// <summary>Height of the floor the cat stands on; muzzle, chest and hands are measured from it.</summary>
+        public float FloorY => RaidMaps.Here.LevelOf(transform);
+
+        private float _aimRise; // metres up per metre ahead: 0 on level ground
+        /// <summary>Where shots go: level with the body, tilted towards what is under the mouse when that is higher or lower.</summary>
+        public Vector3 AimForward => Tilt(transform.forward);
+        private Vector3 Tilt(Vector3 flat) => _aimRise == 0f ? flat : (flat + Vector3.up * _aimRise).normalized;
+
         // Guns are held this far to the right of the body's centre, with the muzzle this far ahead
         private const float GunSide = 0.46f, GunReach = 1.32f;
 
@@ -272,14 +281,14 @@ namespace Scrappaw.Gameplay
             {
                 // Whoever stands on the line of aim is what the shot is meant for, even with the mouse short of them or
                 // past them. Too far is harmless, a bit right of centre at most; too near would cross over to the left.
-                Vector3 chest = new Vector3(transform.position.x, 1f, transform.position.z);
+                Vector3 chest = new Vector3(transform.position.x, FloorY + 1f, transform.position.z), way = Tilt(aim.normalized);
                 float meant = 0f;
                 if (ActiveGun.pierce > 0)
                 {
-                    foreach (RaycastHit h in Physics.RaycastAll(chest, aim, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    foreach (RaycastHit h in Physics.RaycastAll(chest, way, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         if (h.distance > meant && (h.collider.GetComponentInParent<EnemyAI>() != null || h.collider.GetComponentInParent<PracticeTarget>() != null)) meant = h.distance; // the last of a row
                 }
-                else if (Physics.Raycast(chest, aim, out RaycastHit hit, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                else if (Physics.Raycast(chest, way, out RaycastHit hit, ActiveGun.range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                     && hit.collider.GetComponentInParent<IDamageable>() != null)
                     meant = hit.distance;
                 distance = meant > 0f ? meant + 0.4f : Mathf.Max(distance, 8f);
@@ -293,6 +302,12 @@ namespace Scrappaw.Gameplay
             Vector3 aimPoint = GetMouseWorldPoint(mouse);
             Vector3 dir = aimPoint - transform.position;
             dir.y = 0f;
+            _aimRise = 0f;
+            if (!RaidMaps.Here.Flat)
+            {
+                float rise = aimPoint.y - AimHeight - FloorY, run = Mathf.Max(1f, dir.magnitude - GunReach);
+                if (Mathf.Abs(rise) > 0.03f) _aimRise = Mathf.Clamp(rise / run, -1f, 1f);
+            }
             if (dir.sqrMagnitude > 0.04f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(dir) * Quaternion.Euler(0f, currentRecoilYaw + BarrelYaw(dir), 0f);
@@ -307,8 +322,8 @@ namespace Scrappaw.Gameplay
                 {
                     float range = ActiveGun.range * (ActiveMods != null ? ActiveMods.RangeMult : 1f);
                     Vector3 origin = _rig.weaponMount.position + _rig.weaponMount.forward * 0.7f;
-                    Vector3 end = origin + transform.forward * Mathf.Min(22f, range);
-                    if (Physics.Raycast(origin, transform.forward, out RaycastHit hit, Mathf.Min(22f, range), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    Vector3 end = origin + AimForward * Mathf.Min(22f, range);
+                    if (Physics.Raycast(origin, AimForward, out RaycastHit hit, Mathf.Min(22f, range), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                         end = hit.point;
                     _rig.laserLine.SetPosition(0, origin);
                     _rig.laserLine.SetPosition(1, end);
@@ -362,11 +377,32 @@ namespace Scrappaw.Gameplay
                 }
             }
 
-            velocity.y = -9.8f;
+            velocity.y = -FallSpeed();
             _cc.Move(velocity * Time.deltaTime);
 
             if (_rig != null && _rig.bodyRoot != null)
                 _rig.bodyRoot.localScale = Vector3.Lerp(_rig.bodyRoot.localScale, isCrouching ? new Vector3(1.06f, 0.80f, 1.06f) : Vector3.one, 12f * Time.deltaTime);
+        }
+
+        private const float LedgeHeight = 0.45f; // lower than this is a step, not a drop
+        private float _falling;
+
+        /// <summary>Pressed to the ground on slopes; off a ledge the cat drops faster and faster and lands with a thud.</summary>
+        private float FallSpeed()
+        {
+            RaidMapDef map = RaidMaps.Here;
+            if (map.Flat) return 9.8f;
+            float above = FloorY - map.GroundBelow(transform.position, 0.3f);
+            if (above > LedgeHeight || (_falling > 0f && above > 0.1f)) return _falling = Mathf.Min(16f, _falling + 24f * Time.deltaTime);
+            if (_falling > 3f)
+            {
+                Fx.Dust(Blast.Ground(transform.position), 7, 2.6f, 0.7f, Fx.Faded(Palette.FloorTile, 0.45f));
+                AudioSynth.Play("melee_hit", 0.3f);
+                TopDownCameraRig.Shake(0.09f, 0.08f);
+                NoiseSystem.Emit(transform.position, 7f, gameObject, false, soft: true);
+            }
+            _falling = 0f;
+            return 9.8f;
         }
 
         private void HandleSlots(Keyboard kb)
@@ -548,10 +584,10 @@ namespace Scrappaw.Gameplay
             if (gun.burst > 1 && --_burstLeft <= 0) _fireCooldown = gun.burstPause;
             _rig.Swing.Stop();
             Vector3 muzzle = transform.position + transform.rotation * new Vector3(GunSide, 0f, GunReach);
-            muzzle.y = 1.0f;
+            muzzle.y = FloorY + 1.0f;
             Vector3 breech = muzzle - transform.forward * GunReach;
             if (Physics.Raycast(breech, transform.forward, out RaycastHit close, GunReach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && close.collider.GetComponentInParent<EnemyAI>() != null)
+                && (close.collider.GetComponentInParent<EnemyAI>() != null || !RaidMaps.Here.Flat)) // or against a cliff: not from inside it
                 muzzle = close.point - transform.forward * 0.05f; // pressed against someone: the shot must not start behind them
 
             float dmg = gun.damage * (mods != null ? mods.DamageMult : 1f);
@@ -564,13 +600,15 @@ namespace Scrappaw.Gameplay
             {
                 Vector3 target = LauncherTarget(gun, range);
                 Vector3 aside = Quaternion.Euler(0f, Random.Range(-currentSpread, currentSpread), 0f) * (target - transform.position);
-                LauncherShell.Fire(gun, muzzle, transform.position + aside, dmg, gameObject);
+                Vector3 at = transform.position + aside;
+                at.y = RaidMaps.Here.Top(at.x, at.z);
+                LauncherShell.Fire(gun, muzzle, at, dmg, gameObject);
                 Fx.Smoke(muzzle, transform.forward * 1.5f, Fx.Faded(Palette.SmokeGray, 0.5f), 0.7f, 0.6f);
             }
             for (int i = 0; i < gun.pellets && gun.blastRadius <= 0f; i++)
             {
                 float yaw = Random.Range(-currentSpread, currentSpread);
-                Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * transform.forward;
+                Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * AimForward;
                 Projectile.Spawn(muzzle, dir, gun.bulletSpeed, range, dmg, pen, gun.pellets > 1 ? 4.5f : gun.piercesCover ? 8f : 1.5f, gameObject, true, tracerCol, gun.isEmpShock, gun);
             }
 
@@ -640,6 +678,9 @@ namespace Scrappaw.Gameplay
             _rig.Swing.Begin(weapon, heavy, _swingSide, () => LandMeleeStrike(weapon, heavy, from));
         }
 
+        /// <summary>Blows reach no further up or down than this.</summary>
+        public const float MeleeHeight = 1.25f;
+
         private readonly List<EnemyAI> _struck = new List<EnemyAI>();
 
         /// <summary>The blade reaches the middle of its strike: everyone in its way is hit once.</summary>
@@ -657,6 +698,7 @@ namespace Scrappaw.Gameplay
                 Vector3 to = enemy.transform.position - here;
                 to.y = 0f;
                 bool inArc = to.magnitude <= weapon.reach + 0.8f && Vector3.Angle(transform.forward, to) <= weapon.arcAngle * 0.6f;
+                if (Mathf.Abs(enemy.FloorY - FloorY) > MeleeHeight) continue; // on another level
                 if (!inArc && !(dashed && NearPath(enemy.transform.position, from, here, 1.4f))) continue;
                 if (!WallBetween(chest, enemy.transform.position + Vector3.up)) _struck.Add(enemy);
             }
@@ -764,7 +806,7 @@ namespace Scrappaw.Gameplay
                 Vector3 flat = target - transform.position;
                 flat.y = 0f;
                 if (flat.magnitude > thr.maxRange) target = transform.position + flat.normalized * thr.maxRange;
-                target.y = 0.1f;
+                target.y = RaidMaps.Here.Top(target.x, target.z) + 0.1f;
 
                 for (int i = 0; i < _throwArc.positionCount; i++)
                 {
@@ -787,6 +829,7 @@ namespace Scrappaw.Gameplay
                 Vector3 flat = target - transform.position;
                 flat.y = 0f;
                 if (flat.magnitude > thr.maxRange) target = transform.position + flat.normalized * thr.maxRange;
+                target.y = RaidMaps.Here.Top(target.x, target.z);
                 ThrownGrenade.Spawn(thr, _rig.ThrowPoint, target, gameObject);
                 _rig.ReleaseThrow();
                 AudioSynth.Play("swing", 0.55f);
@@ -800,7 +843,8 @@ namespace Scrappaw.Gameplay
             for (int i = 0; i < _blastRing.positionCount; i++)
             {
                 float a = i / (float)_blastRing.positionCount * Mathf.PI * 2f;
-                _blastRing.SetPosition(i, new Vector3(center.x + Mathf.Cos(a) * radius, 0.12f, center.z + Mathf.Sin(a) * radius));
+                float x = center.x + Mathf.Cos(a) * radius, z = center.z + Mathf.Sin(a) * radius;
+                _blastRing.SetPosition(i, new Vector3(x, RaidMaps.Here.Top(x, z) + 0.12f, z));
             }
         }
 
@@ -936,13 +980,21 @@ namespace Scrappaw.Gameplay
 
         private static Vector3 CameraJolt => TopDownCameraRig.Instance != null ? TopDownCameraRig.Instance.Jolt : Vector3.zero;
 
+        private const float AimHeight = 0.8f; // the mouse points at bodies, not at the floor
+
         public Vector3 GetMouseWorldPoint(Mouse mouse)
         {
             if (_cam == null) return transform.position + transform.forward * 5f;
             Ray ray = _cam.ScreenPointToRay(mouse.position.ReadValue());
             ray.origin -= CameraJolt; // a shaking picture does not shake the hands
-            Plane plane = new Plane(Vector3.up, new Vector3(0f, 0.8f, 0f));
-            return plane.Raycast(ray, out float enter) ? ray.GetPoint(enter) : transform.position + transform.forward * 5f;
+            RaidMapDef map = RaidMaps.Here;
+            if (!map.Flat && Physics.Raycast(ray, out RaycastHit hit, 60f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                // Someone near an edge is meant, not the lower ground that the mouse shows behind them
+                var enemy = hit.collider.GetComponentInParent<EnemyAI>();
+                if (enemy != null) return ray.GetPoint((enemy.FloorY + AimHeight - ray.origin.y) / ray.direction.y);
+            }
+            return map.UnderRay(ray, AimHeight);
         }
 
         /// <summary>Where the crosshair is: at the mouse, pushed off it by recoil. Shots go through this point.</summary>
@@ -950,7 +1002,7 @@ namespace Scrappaw.Gameplay
         {
             Vector2 at = mouse.position.ReadValue();
             if (_cam == null || (Mathf.Abs(currentRecoilYaw) < 0.01f && _recoil.Climb < 0.01f)) return at;
-            Vector3 center = new Vector3(transform.position.x, 0.8f, transform.position.z), aim = GetMouseWorldPoint(mouse) - center;
+            Vector3 point = GetMouseWorldPoint(mouse), center = new Vector3(transform.position.x, point.y, transform.position.z), aim = point - center;
             aim.y = 0f;
             Vector3 pushed = center + Quaternion.Euler(0f, currentRecoilYaw, 0f) * (aim + aim.normalized * _recoil.Climb);
             return _cam.WorldToScreenPoint(pushed + CameraJolt);

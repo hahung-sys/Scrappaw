@@ -153,7 +153,7 @@ namespace Scrappaw.Gameplay
             if (requiresPower && !isPowered)
             {
                 isPlayerInside = false;
-                GameManager.Instance.PushToast("Nắp cống điện chưa có nguồn — khởi động Máy Phát ở Trạm Biến Áp (Phố Điện Tử)!");
+                GameManager.Instance.PushToast(RaidMaps.Here.powerHint);
                 return;
             }
 

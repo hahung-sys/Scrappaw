@@ -24,6 +24,7 @@ namespace Scrappaw.Core
         public bool MapOpen { get; private set; }
         public bool DeployOpen { get; private set; } // choice of the raid's light and weather
         public RaidMood raidMood = RaidMood.Dusk;
+        public RaidMapId raidMap = RaidMapId.HemChoCu; // chosen for the next raid
         /// <summary>What holds right now: the bunker knows neither night nor rain.</summary>
         public RaidMoodDef Mood => RaidMoodCatalog.Get(InBunker ? RaidMood.Dusk : raidMood);
         public const int ShopTab = 2, WorkshopTab = 4; // bunker only
@@ -57,6 +58,7 @@ namespace Scrappaw.Core
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            if (RaidTravel.Pending) ScreenFade = 1f;
         }
 
         private void Start()
@@ -64,6 +66,16 @@ namespace Scrappaw.Core
             if (AudioSynth.Instance == null) gameObject.AddComponent<AudioSynth>();
             if (InventorySystem.Instance == null) gameObject.AddComponent<InventorySystem>();
             if (AirdropDirector.Instance == null) gameObject.AddComponent<AirdropDirector>();
+            if (RaidTravel.Pending)
+            {
+                Arrive();
+                return;
+            }
+            if (!RaidMaps.Here.hasBunker) // started from the Editor in a raid scene: the game begins at home
+            {
+                SceneManager.LoadScene(RaidMaps.Home.sceneName);
+                return;
+            }
             bool hasSave = SaveSystem.TryLoad(out SaveData save);
             BeginRaidState(firstRaid: true);
             if (hasSave)
@@ -74,6 +86,46 @@ namespace Scrappaw.Core
             // A new game starts in the bunker too, so the player can gear up before the first raid.
             EnterBunkerHub(unloadLoot: false);
             PushToast("Chào mừng tới Căn cứ! [Tab] chuẩn bị đồ, rồi ra Cửa Hầm phía Bắc bấm [E] để xuất kích.");
+        }
+
+        /// <summary>Another scene has been loaded on the way to a raid or back home.</summary>
+        private void Arrive()
+        {
+            BeginRaidState(firstRaid: true);
+            SaveSystem.Apply(RaidTravel.Unpack());
+            if (RaidTravel.ToRaid)
+            {
+                RedeployToRaid();
+                return;
+            }
+            EnterBunkerHub(unloadLoot: true);
+            if (!string.IsNullOrEmpty(RaidTravel.Message)) PushToast(RaidTravel.Message);
+            if (RaidTravel.ByLadder) StartCoroutine(ComeDownTheLadder());
+        }
+
+        private IEnumerator ComeDownTheLadder()
+        {
+            _climbing = true;
+            yield return null; // everyone in the new scene is ready
+            yield return ArriveByLadder(PlayerController.Instance, FindFirstObjectByType<TurtleCompanion>());
+            _climbing = false;
+        }
+
+        private static void Leave(RaidMapDef map, bool toRaid, bool byLadder = false, string message = null)
+        {
+            Time.timeScale = 1f; // a blow may have slowed it down
+            RaidTravel.Pack(SaveSystem.Snapshot(), toRaid, byLadder, message);
+            SceneManager.LoadScene(map.sceneName);
+        }
+
+        private IEnumerator LeaveForRaid(RaidMapDef map)
+        {
+            _climbing = true;
+            DeployOpen = false;
+            for (; ScreenFade < 1f; ScreenFade += Time.unscaledDeltaTime / 0.35f) yield return null;
+            ScreenFade = 1f;
+            yield return null;
+            Leave(map, toRaid: true);
         }
 
         /// <summary>A save always resumes in the bunker. A raid that was cut off counts as a death.</summary>
@@ -104,7 +156,8 @@ namespace Scrappaw.Core
                 PushToast("Không xóa được file lưu, hãy thử lại!");
                 return;
             }
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            RaidTravel.Forget();
+            SceneManager.LoadScene(RaidMaps.Home.sceneName);
         }
 
         private void Update()
@@ -147,9 +200,9 @@ namespace Scrappaw.Core
                 _toastTimer -= Time.unscaledDeltaTime;
                 if (_toastTimer <= 0f) ToastMessage = "";
             }
-            else if (_laterToasts.Count > 0 && !_climbing && phase == GamePhase.Playing)
+            else if (RaidTravel.News.Count > 0 && !_climbing && phase == GamePhase.Playing)
             {
-                var (text, icons) = _laterToasts.Dequeue();
+                var (text, icons) = RaidTravel.News.Dequeue();
                 PushToast(text, icons);
                 AudioSynth.Play("rare", 0.8f);
             }
@@ -203,8 +256,15 @@ namespace Scrappaw.Core
         public void Deploy()
         {
             if (!DeployOpen) return;
+            RaidMapDef map = RaidMaps.Get(raidMap);
+            if (map != RaidMaps.Here && !Application.CanStreamedLevelBeLoaded(map.sceneName))
+            {
+                PushToast($"Chưa có bản đồ {map.name} trong bản game này!");
+                return;
+            }
             AudioSynth.Play("door", 0.85f);
-            RedeployToRaid();
+            if (map == RaidMaps.Here) RedeployToRaid();
+            else StartCoroutine(LeaveForRaid(map));
         }
 
         private void DeployKeys(Keyboard kb)
@@ -212,6 +272,7 @@ namespace Scrappaw.Core
             if (kb.digit1Key.wasPressedThisFrame) raidMood = RaidMood.Dusk;
             else if (kb.digit2Key.wasPressedThisFrame) raidMood = RaidMood.Night;
             else if (kb.digit3Key.wasPressedThisFrame) raidMood = RaidMood.Rain;
+            else if (kb.qKey.wasPressedThisFrame) raidMap = (RaidMapId)(((int)raidMap + 1) % RaidMaps.All.Length);
             else if (kb.escapeKey.wasPressedThisFrame) DeployOpen = false;
             else if (kb.eKey.wasPressedThisFrame && Time.frameCount > _deployFrame + 1) Deploy(); // not the press that opened it
         }
@@ -237,10 +298,8 @@ namespace Scrappaw.Core
         public void SetMapPing(Vector3 worldPos)
         {
             HasMapPing = true;
-            MapPingWorld = new Vector3(
-                Mathf.Clamp(worldPos.x, -HemChoCuLayout.WorldHalf, HemChoCuLayout.WorldHalf),
-                0f,
-                Mathf.Clamp(worldPos.z, -HemChoCuLayout.WorldHalf, HemChoCuLayout.WorldHalf));
+            float half = RaidMaps.Here.half, x = Mathf.Clamp(worldPos.x, -half, half), z = Mathf.Clamp(worldPos.z, -half, half);
+            MapPingWorld = new Vector3(x, RaidMaps.Here.Top(x, z), z);
             AudioSynth.Play("reload", 0.4f, 0.2f);
         }
 
@@ -276,10 +335,8 @@ namespace Scrappaw.Core
             _toastTimer = 3.4f;
         }
 
-        private readonly Queue<(string text, string[] icons)> _laterToasts = new Queue<(string, string[])>();
-
         /// <summary>News that must not be missed: waits until the message on screen is gone.</summary>
-        public void QueueToast(string message, params string[] iconIds) => _laterToasts.Enqueue((message, iconIds));
+        public void QueueToast(string message, params string[] iconIds) => RaidTravel.News.Enqueue((message, iconIds));
 
         public void OnEnemyKilled(EnemyAI enemy)
         {
@@ -328,7 +385,7 @@ namespace Scrappaw.Core
             var turtle = FindFirstObjectByType<TurtleCompanion>();
             if (turtle != null) turtle.enabled = false;
 
-            Vector3 hole = new Vector3(zone.transform.position.x, 0f, zone.transform.position.z);
+            Vector3 hole = new Vector3(zone.transform.position.x, RaidMaps.Here.GroundBelow(zone.transform.position), zone.transform.position.z);
             Vector3 from = p.transform.position;
             Vector3 turtleFrom = turtle != null ? turtle.transform.position : hole;
             bool dropped = false;
@@ -348,8 +405,14 @@ namespace Scrappaw.Core
 
             var inv = InventorySystem.Instance;
             string haul = inv != null ? $"Thu được {inv.RaidFindCount} món (≈{inv.RaidFindValue} Xu)." : "";
+            haul = $"★ Rút lui thành công qua {zone.extractId}! {haul}";
+            if (!RaidMaps.Here.hasBunker)
+            {
+                Leave(RaidMaps.Home, toRaid: false, byLadder: true, message: haul); // the screen stays black
+                yield break;
+            }
             EnterBunkerHub();
-            PushToast($"★ Rút lui thành công qua {zone.extractId}! {haul}");
+            PushToast(haul);
             yield return ArriveByLadder(p, turtle);
             _climbing = false;
         }
@@ -412,7 +475,11 @@ namespace Scrappaw.Core
             SaveSystem.Save();
         }
 
-        public void EnterBunkerHub() => EnterBunkerHub(unloadLoot: true);
+        public void EnterBunkerHub()
+        {
+            if (RaidMaps.Here.hasBunker) EnterBunkerHub(unloadLoot: true);
+            else Leave(RaidMaps.Home, toRaid: false);
+        }
 
         private void EnterBunkerHub(bool unloadLoot)
         {
@@ -450,7 +517,7 @@ namespace Scrappaw.Core
 
             if (TopDownCameraRig.Instance != null) TopDownCameraRig.Instance.SnapTo(position);
             var turtle = FindFirstObjectByType<TurtleCompanion>();
-            if (turtle != null) turtle.transform.position = new Vector3(position.x - 1.35f, 0f, position.z - 1.4f);
+            if (turtle != null) turtle.transform.position = new Vector3(position.x - 1.35f, RaidMaps.Here.GroundBelow(position), position.z - 1.4f);
         }
 
         public void RedeployToRaid()
@@ -489,7 +556,7 @@ namespace Scrappaw.Core
                 PushToast("Chỉ có đạn trong băng! Không mang đạn dự trữ loại:", noA && noB ? new[] { a, b } : new[] { noA ? a : b });
                 return;
             }
-            PushToast($"{Mood.name} ở Khu Chợ Cũ! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
+            PushToast($"{Mood.name} ở {RaidMaps.Here.place}! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
         }
 
         /// <summary>
@@ -521,25 +588,19 @@ namespace Scrappaw.Core
         }
 
         /// <summary>
-        /// E2 (crowbar sewer) and E4 (power gate) are always present but conditional.
-        /// E1 / E3 are rolled each raid — at least one of them is always open.
+        /// Extracts that need a tool or power are always present but conditional.
+        /// Two others are rolled each raid — at least one of them is always open.
         /// </summary>
         private void RandomizeExtracts()
         {
-            bool e1 = Random.value < 0.7f;
-            bool e3 = Random.value < 0.7f;
-            if (!e1 && !e3) { if (Random.value < 0.5f) e1 = true; else e3 = true; }
+            bool first = Random.value < 0.7f, second = Random.value < 0.7f;
+            if (!first && !second) { if (Random.value < 0.5f) first = true; else second = true; }
+            string[] rolled = RaidMaps.Here.rolledExtracts;
 
             foreach (var ez in ExtractZone.All)
             {
                 if (ez == null) continue;
-                bool open = ez.extractId switch
-                {
-                    "E1" => e1,
-                    "E3" => e3,
-                    _ => true
-                };
-                ez.ApplyRaidState(open);
+                ez.ApplyRaidState(ez.extractId == rolled[0] ? first : ez.extractId != rolled[1] || second);
             }
         }
 
@@ -559,8 +620,8 @@ namespace Scrappaw.Core
         private void RespawnRaidRoster()
         {
             var root = GameObject.Find("Enemies");
-            foreach (var def in HemChoCuLayout.EnemySpawns)
-                HemChoCuLayout.SpawnEnemy(def, root != null ? root.transform : null);
+            foreach (var def in RaidMaps.Here.enemySpawns)
+                RaidMapDef.SpawnEnemy(def, root != null ? root.transform : null);
         }
     }
 }

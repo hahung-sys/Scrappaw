@@ -17,7 +17,7 @@ namespace Scrappaw.Gameplay
             var gm = GameManager.Instance;
             if (gm == null) return "";
             return gm.InBunker
-                ? "[E] Mở Cửa Hầm — XUẤT KÍCH Khu Chợ Cũ"
+                ? "[E] Mở Cửa Hầm — XUẤT KÍCH"
                 : "[Cửa Hầm khóa từ bên trong] Hãy rút lui qua E1–E4 (xem Bản đồ [M])";
         }
 

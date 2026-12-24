@@ -36,7 +36,7 @@ namespace Scrappaw.UI
 
         private static Vector2 MapPoint(Rect map, Vector3 world)
         {
-            Vector2 n = HemChoCuLayout.WorldToMap01(world);
+            Vector2 n = RaidMaps.Here.WorldToMap01(world);
             return new Vector2(map.x + Mathf.Clamp01(n.x) * map.width, map.y + (1f - Mathf.Clamp01(n.y)) * map.height);
         }
 
@@ -64,11 +64,13 @@ namespace Scrappaw.UI
             if (!Ui.Repainting) return;
             Ui.Fill(map, Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.55f));
             Color road = Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.15f);
-            float unit = map.width / HemChoCuLayout.WorldSpan;
-            foreach (float x in new[] { -31f, 31f }) Ui.Fill(new Rect(MapPoint(map, new Vector3(x, 0f, 0f)).x - 3.5f * unit, map.y, 7f * unit, map.height), road);
-            foreach (float z in new[] { 19f, -30f }) Ui.Fill(new Rect(map.x, MapPoint(map, new Vector3(0f, 0f, z)).y - 3.5f * unit, map.width, 7f * unit), road);
+            RaidMapDef here = RaidMaps.Here;
+            float unit = map.width / here.Span;
+            foreach (float x in here.roadsX) Ui.Fill(new Rect(MapPoint(map, new Vector3(x, 0f, 0f)).x - 3.5f * unit, map.y, 7f * unit, map.height), road);
+            foreach (float z in here.roadsZ) Ui.Fill(new Rect(map.x, MapPoint(map, new Vector3(0f, 0f, z)).y - 3.5f * unit, map.width, 7f * unit), road);
 
-            foreach (var z in HemChoCuLayout.Zones)
+            DrawGround(map, here, unit);
+            foreach (var z in here.zones)
             {
                 Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
                 var r = new Rect(at.x - z.size.x * unit * 0.5f, at.y - z.size.y * unit * 0.5f, z.size.x * unit, z.size.y * unit);
@@ -87,7 +89,7 @@ namespace Scrappaw.UI
                     MapDot(map, g.transform.position, big ? 5f : 3f, Palette.HeroCream);
 
             if (big)
-                foreach (var z in HemChoCuLayout.Zones)
+                foreach (var z in here.zones)
                 {
                     Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
                     float w = z.size.x * unit - 6f, size = 12.5f;
@@ -133,11 +135,34 @@ namespace Scrappaw.UI
             GUI.matrix = before;
         }
 
+        /// <summary>Water and everything that stands higher than the ground around it, lighter the higher it is.</summary>
+        private static void DrawGround(Rect map, RaidMapDef here, float unit)
+        {
+            if (here.Flat) return;
+            const float slice = 2f;
+            for (float x = -here.half; x < here.half; x += slice)
+            {
+                if (!here.Banks(x + slice * 0.5f, out float south, out float north)) continue;
+                Vector2 a = MapPoint(map, new Vector3(x, 0f, north)), b = MapPoint(map, new Vector3(x + slice, 0f, south));
+                Ui.Fill(Rect.MinMaxRect(a.x, a.y, b.x + 0.5f, b.y), Color.Lerp(Palette.ArmorBlue, Palette.UiInk, 0.55f));
+            }
+            Matrix4x4 before = GUI.matrix;
+            foreach (TerrainPiece p in here.pieces)
+            {
+                Vector2 at = MapPoint(map, new Vector3(p.center.x, 0f, p.center.y));
+                GUIUtility.RotateAroundPivot(p.yaw, at * Ui.Scale);
+                float w = p.size.x * unit, h = p.size.y * unit;
+                Color c = p.deck ? Palette.PropCrateWood : Color.Lerp(Palette.FloorAsphalt, Palette.HeroCream, 0.12f + 0.12f * Mathf.Max(0f, (p.low + p.high) * 0.5f));
+                Ui.Fill(new Rect(at.x - w * 0.5f, at.y - h * 0.5f, w, h), c);
+                GUI.matrix = before;
+            }
+        }
+
         private void DrawFullMap(PlayerController p, GameManager gm, InventorySystem inv)
         {
             const float mapSize = 538f, sideW = 400f;
             Rect win = WindowRect(mapSize + sideW + 42f);
-            WindowFrame(win, Glyph.Map, "BẢN ĐỒ KHU CHỢ CŨ");
+            WindowFrame(win, Glyph.Map, "BẢN ĐỒ " + RaidMaps.Here.name.ToUpper());
             if (CloseButton(win, "M")) gm.ToggleMap(false);
 
             var map = new Rect(win.x + 14f, win.y + 68f, mapSize, mapSize);
@@ -148,7 +173,7 @@ namespace Scrappaw.UI
             if (click == UiClick.Left)
             {
                 Vector2 n = (Ui.Mouse - map.position) / mapSize;
-                gm.SetMapPing(new Vector3((n.x - 0.5f) * HemChoCuLayout.WorldSpan, 0f, (0.5f - n.y) * HemChoCuLayout.WorldSpan));
+                gm.SetMapPing(new Vector3((n.x - 0.5f) * RaidMaps.Here.Span, 0f, (0.5f - n.y) * RaidMaps.Here.Span));
             }
             else if (click == UiClick.Right) gm.ClearMapPing();
 
@@ -179,7 +204,7 @@ namespace Scrappaw.UI
             {
                 PowerGenerator g = _cachedGenerators[0];
                 bool on = g.State == PowerGenerator.GenState.Running, off = g.State == PowerGenerator.GenState.Off;
-                MapInfoRow(x, ref row, sideW, Glyph.Lightning, "Máy phát điện", on ? "Đang chạy, E4 có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? FuelIcons : null);
+                MapInfoRow(x, ref row, sideW, Glyph.Lightning, "Máy phát điện", on ? $"Đang chạy, {g.linkedExtractId} có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? FuelIcons : null);
             }
             if (_cachedDoors.Length > 0 && _cachedDoors[0] != null)
             {

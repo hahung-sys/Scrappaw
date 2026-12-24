@@ -75,10 +75,10 @@ namespace Scrappaw.Gameplay
             if (!Landed && _cargo != null)
             {
                 Vector3 p = _cargo.position;
-                p.y = Mathf.Max(0.6f, p.y - fallSpeed * Time.deltaTime);
+                p.y = Mathf.Max(DropPosition.y + 0.6f, p.y - fallSpeed * Time.deltaTime);
                 _cargo.position = p;
                 _cargo.rotation = Quaternion.Euler(Mathf.Sin(Time.time * 1.7f) * 6f, Time.time * 12f, Mathf.Cos(Time.time * 1.3f) * 6f);
-                if (p.y <= 0.6f) Land();
+                if (p.y <= DropPosition.y + 0.6f) Land();
             }
 
             if (_flare != null)
@@ -88,9 +88,9 @@ namespace Scrappaw.Gameplay
         private void SpawnDrop()
         {
             _scheduled = false;
-            Vector3[] spots = HemChoCuLayout.AirdropSpots;
+            Vector3[] spots = RaidMaps.Here.airdropSpots;
             DropPosition = spots[Random.Range(0, spots.Length)];
-            MapZoneDef zone = HemChoCuLayout.GetZoneAt(DropPosition);
+            MapZoneDef zone = RaidMaps.Here.GetZoneAt(DropPosition);
 
             _root = new GameObject("Airdrop_SupplyDrop");
             _root.AddComponent<RaidSpawned>();
@@ -172,7 +172,7 @@ namespace Scrappaw.Gameplay
             Landed = true;
             if (_chute != null) Destroy(_chute.gameObject);
             _cargo.rotation = Quaternion.identity;
-            _cargo.position = new Vector3(DropPosition.x, 0f, DropPosition.z);
+            _cargo.position = DropPosition;
 
             // Re-parent visuals under a collider root so LootCrate's squash-on-open works nicely
             var body = _cargo.Find("CrateBody");

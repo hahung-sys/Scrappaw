@@ -42,8 +42,9 @@ namespace Scrappaw.Gameplay
             shell._owner = owner;
             shell._from = start;
             Vector3 flat = new Vector3(target.x - start.x, 0f, target.z - start.z);
-            float time = Mathf.Max(0.12f, flat.magnitude / Speed);
-            shell._velocity = flat / time + Vector3.up * ((0.1f - start.y + 0.5f * Gravity * time * time) / time);
+            float climb = target.y - RaidMaps.Here.GroundBelow(start);
+            float time = Mathf.Max(0.12f, flat.magnitude / Speed) + Mathf.Clamp(climb * 0.2f, 0f, 0.35f); // lobbed over the edge of higher ground
+            shell._velocity = flat / time + Vector3.up * ((target.y + 0.1f - start.y + 0.5f * Gravity * time * time) / time);
             go.transform.rotation = Quaternion.FromToRotation(Vector3.up, shell._velocity);
         }
 
@@ -69,12 +70,12 @@ namespace Scrappaw.Gameplay
                 _puff = 0.03f;
                 Fx.Smoke(transform.position, Vector3.up * 0.3f, Fx.Faded(Palette.SmokeGray, 0.25f), 0.35f, 0.45f);
             }
-            if (transform.position.y < 0.1f) Burst();
+            if (transform.position.y < RaidMaps.Here.GroundBelow(transform.position, 0.25f) + 0.1f) Burst();
         }
 
         private void Burst()
         {
-            Vector3 pos = new Vector3(transform.position.x, Mathf.Max(0.18f, transform.position.y), transform.position.z);
+            Vector3 pos = new Vector3(transform.position.x, Mathf.Max(RaidMaps.Here.GroundBelow(transform.position, 0.25f) + 0.18f, transform.position.y), transform.position.z);
             NoiseSystem.Emit(pos, 36f, _owner, true);
             Blast.Explosive(pos, _gun.blastRadius, false);
             Blast.Hurt(pos, _gun.blastRadius, _damage, 3, 7f, _owner, new DamageSource(_gun, true, _from));

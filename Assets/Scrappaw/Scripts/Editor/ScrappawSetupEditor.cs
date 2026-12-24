@@ -56,12 +56,50 @@ namespace Scrappaw.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, path);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+            RaidScenes.Register();
             AssetDatabase.SaveAssets();
             Debug.Log("[SCRAPPAW] Built Upgraded 180x180m Map 1 + Baked NavMesh at " + path + " — Press PLAY!");
         }
 
         private static Light SetupLightingAndVolume()
+        {
+            Light sun = MakeDuskSun();
+            RenderSettings.customReflectionTexture = BuildDuskReflection();
+
+            MakeDuskVolume("Assets/Scrappaw/Settings/HemChoCu_Volume.asset");
+            return sun;
+        }
+
+        internal static void MakeDuskVolume(string profilePath)
+        {
+            var volGo = new GameObject("GlobalVolume_Dusk");
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+            var bloom = profile.Add<Bloom>(true);
+            bloom.intensity.Override(0.32f);
+            bloom.threshold.Override(1.05f);
+            var vig = profile.Add<Vignette>(true);
+            vig.intensity.Override(0.22f);
+            var colorAdj = profile.Add<ColorAdjustments>(true);
+            colorAdj.saturation.Override(10f);
+            colorAdj.contrast.Override(6f);
+
+            System.IO.Directory.CreateDirectory("Assets/Scrappaw/Settings");
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath) != null)
+                AssetDatabase.DeleteAsset(profilePath);
+            AssetDatabase.CreateAsset(profile, profilePath);
+            // Overrides are separate objects: without this they are saved as null references.
+            foreach (var component in profile.components)
+                AssetDatabase.AddObjectToAsset(component, profile);
+            AssetDatabase.SaveAssets();
+            vol.sharedProfile = profile; // 'profile' is a runtime-only instance and is not serialized
+        }
+
+        /// <summary>Sun, ambient light and fog of the evening after the rain, the same on every map.</summary>
+        internal static Light MakeDuskSun()
         {
             var sunGo = new GameObject("Sun_DuskKey");
             var sun = sunGo.AddComponent<Light>();
@@ -84,33 +122,6 @@ namespace Scrappaw.Editor
             RenderSettings.fogEndDistance = 138f;
 
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = BuildDuskReflection();
-
-            var volGo = new GameObject("GlobalVolume_Dusk");
-            var vol = volGo.AddComponent<Volume>();
-            vol.isGlobal = true;
-            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.ACES);
-            var bloom = profile.Add<Bloom>(true);
-            bloom.intensity.Override(0.32f);
-            bloom.threshold.Override(1.05f);
-            var vig = profile.Add<Vignette>(true);
-            vig.intensity.Override(0.22f);
-            var colorAdj = profile.Add<ColorAdjustments>(true);
-            colorAdj.saturation.Override(10f);
-            colorAdj.contrast.Override(6f);
-
-            System.IO.Directory.CreateDirectory("Assets/Scrappaw/Settings");
-            string profilePath = "Assets/Scrappaw/Settings/HemChoCu_Volume.asset";
-            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(profilePath) != null)
-                AssetDatabase.DeleteAsset(profilePath);
-            AssetDatabase.CreateAsset(profile, profilePath);
-            // Overrides are separate objects: without this they are saved as null references.
-            foreach (var component in profile.components)
-                AssetDatabase.AddObjectToAsset(component, profile);
-            AssetDatabase.SaveAssets();
-            vol.sharedProfile = profile; // 'profile' is a runtime-only instance and is not serialized
             return sun;
         }
 
@@ -442,7 +453,7 @@ namespace Scrappaw.Editor
             MakeRod("Lantern_Cable", map, from, end, 0.05f, metal);
         }
 
-        private static void MakeLamp(Transform map, Vector3 pos, Material metal, Material bulbMat, bool hanging = true)
+        internal static void MakeLamp(Transform map, Vector3 pos, Material metal, Material bulbMat, bool hanging = true)
         {
             var lamp = new GameObject("Lantern");
             lamp.transform.SetParent(map);
@@ -722,7 +733,7 @@ namespace Scrappaw.Editor
             MakeBox("PalletCargo", parent, pos + new Vector3(0.2f, 0.85f, -0.1f), new Vector3(1.4f, 0.9f, 1.4f), woodMat);
         }
 
-        private static void BuildManagersAndCamera()
+        internal static void BuildManagersAndCamera()
         {
             var sys = new GameObject("_SCRAPPAW_Systems");
             sys.AddComponent<GameManager>();
@@ -742,7 +753,7 @@ namespace Scrappaw.Editor
             camGo.AddComponent<TopDownCameraRig>();
         }
 
-        private static void BuildPlayerAndTurtle()
+        internal static void BuildPlayerAndTurtle()
         {
             var player = new GameObject("Player_Cat");
             player.transform.position = new Vector3(0f, 0.1f, -74f); // GameManager.bunkerSpawn
@@ -762,7 +773,7 @@ namespace Scrappaw.Editor
         {
             var root = new GameObject("Enemies").transform;
             foreach (var def in HemChoCuLayout.EnemySpawns)
-                HemChoCuLayout.SpawnEnemy(def, root);
+                RaidMapDef.SpawnEnemy(def, root);
         }
 
         private static void BuildLootPickupsInteractablesAndExtracts()
@@ -919,7 +930,7 @@ namespace Scrappaw.Editor
             ld.questIdOnOpen = "q10_vault";
         }
 
-        private static void BuildSubstationGenerator(Transform parent, Vector3 pos)
+        internal static PowerGenerator BuildSubstationGenerator(Transform parent, Vector3 pos)
         {
             var root = new GameObject("Substation_PowerGenerator");
             root.transform.SetParent(parent);
@@ -962,9 +973,10 @@ namespace Scrappaw.Editor
             gen.linkedExtractId = "E4";
             gen.spinUpTime = 9f;
             gen.questIdOnRun = "q9_power";
+            return gen;
         }
 
-        private static void MakeStyledCrate(Transform parent, string name, Vector3 pos, string pool, int count, bool locked, Color color, bool longWeaponCase, string keyId = null)
+        internal static void MakeStyledCrate(Transform parent, string name, Vector3 pos, string pool, int count, bool locked, Color color, bool longWeaponCase, string keyId = null)
         {
             Vector3 size = longWeaponCase ? new Vector3(1.85f, 0.65f, 0.85f) : new Vector3(1.15f, 0.92f, 1.15f);
             var go = MakeBox(name, parent, pos + new Vector3(0f, size.y * 0.5f, 0f), size,
@@ -982,7 +994,7 @@ namespace Scrappaw.Editor
             c.requiredKeyId = keyId;
         }
 
-        private static void MakeLoosePickup(Transform parent, Vector3 pos, string itemId, string fallbackPool = "general", float spawnChance = 0.78f, float rerollChance = 0.50f)
+        internal static void MakeLoosePickup(Transform parent, Vector3 pos, string itemId, string fallbackPool = "general", float spawnChance = 0.78f, float rerollChance = 0.50f)
         {
             var go = new GameObject("Pickup_" + itemId);
             go.transform.SetParent(parent);
@@ -1005,7 +1017,7 @@ namespace Scrappaw.Editor
             gp.rerollChance = rerollChance;
         }
 
-        private static void MakeExtract(Transform parent, string id, string name, Vector3 pos, float duration, bool needsCrowbar, bool needsPower, bool alwaysOpen)
+        internal static void MakeExtract(Transform parent, string id, string name, Vector3 pos, float duration, bool needsCrowbar, bool needsPower, bool alwaysOpen)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -1084,7 +1096,7 @@ namespace Scrappaw.Editor
             obs.carving = true;
         }
 
-        private static GameObject MakeBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
+        internal static GameObject MakeBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -1095,7 +1107,7 @@ namespace Scrappaw.Editor
             return go;
         }
 
-        private static GameObject MakeNoColBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
+        internal static GameObject MakeNoColBox(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat)
         {
             var go = MakeBox(name, parent, pos, scale, mat);
             Object.DestroyImmediate(go.GetComponent<Collider>());

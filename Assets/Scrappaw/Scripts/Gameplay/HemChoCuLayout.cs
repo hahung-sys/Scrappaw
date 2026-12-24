@@ -42,7 +42,6 @@ namespace Scrappaw.Gameplay
     public static class HemChoCuLayout
     {
         public const float WorldHalf = 90f;
-        public const float WorldSpan = 180f;
         /// <summary>AI never paths south of this line (bunker is a safe zone).</summary>
         public const float BunkerNorthZ = -62.5f;
 
@@ -74,20 +73,6 @@ namespace Scrappaw.Gameplay
 
         // Halls whose roof is cut away for the camera: warehouse and garage bays
         private static readonly Rect[] Covered = { new Rect(-22f, 27f, 44f, 38f), new Rect(-73f, 52.5f, 34.5f, 10f) };
-
-        public static bool IsCovered(Vector3 p)
-        {
-            foreach (Rect r in Covered)
-                if (r.Contains(new Vector2(p.x, p.z))) return true;
-            return false;
-        }
-
-        public static MapZoneDef GetZoneAt(Vector3 p)
-        {
-            for (int i = 0; i < Zones.Length; i++)
-                if (Zones[i].Contains(p)) return Zones[i];
-            return StreetZone;
-        }
 
         /// <summary>
         /// Balanced, well-spaced enemies with readable patrol loops (Duckov-like "Chill" pacing).
@@ -130,25 +115,14 @@ namespace Scrappaw.Gameplay
             new Vector3(0f, 0f, -29f),
         };
 
-        public static EnemyAI SpawnEnemy(EnemySpawnDef def, Transform parent)
+        public static readonly RaidMapDef Map = new RaidMapDef
         {
-            var go = new GameObject("Enemy_" + def.type);
-            if (parent != null) go.transform.SetParent(parent);
-            go.transform.position = def.home;
-            var cc = go.AddComponent<CharacterController>();
-            cc.height = 1.6f;
-            cc.radius = 0.48f;
-            cc.center = new Vector3(0f, 0.8f, 0f);
-            var ai = go.AddComponent<EnemyAI>();
-            ai.archetype = def.type;
-            ai.patrolRoute = def.route;
-            return ai;
-        }
-
-        /// <summary>World XZ → normalized [0..1] map coordinates (x right, y up).</summary>
-        public static Vector2 WorldToMap01(Vector3 world)
-        {
-            return new Vector2(Mathf.Clamp01((world.x + WorldHalf) / WorldSpan), Mathf.Clamp01((world.z + WorldHalf) / WorldSpan));
-        }
+            id = RaidMapId.HemChoCu, sceneName = "HemChoCu", number = "Khu 1", name = "Hẻm Chợ Cũ", place = "Khu Chợ Cũ",
+            features = "Phố chợ, kho hàng, phòng máy chủ • 180 × 180 m",
+            half = WorldHalf, hasBunker = true, northOfBunker = BunkerNorthZ,
+            zones = Zones, openZone = StreetZone, enemySpawns = EnemySpawns, airdropSpots = AirdropSpots, covered = Covered,
+            roadsX = new[] { -31f, 31f }, roadsZ = new[] { 19f, -30f }, rolledExtracts = new[] { "E1", "E3" },
+            powerHint = "Nắp cống điện chưa có nguồn — khởi động Máy Phát ở Trạm Biến Áp (Phố Điện Tử)!"
+        };
     }
 }

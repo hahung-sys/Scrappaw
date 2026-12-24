@@ -17,6 +17,12 @@ namespace Scrappaw.Gameplay
         public float lookAheadStrength = 3.2f;
         public float aimMultiplier = 1f;
 
+        /// <summary>On high ground the camera pulls back a little: a wider view is what the climb is for.</summary>
+        private const float HighGround = 1.1f, HighPullBack = 1.11f;
+        private float _pull = 1f;
+        private Vector3 Offset => offset * _pull;
+        private static float PullAt(Vector3 p) => !RaidMaps.Here.Flat && p.y > HighGround ? HighPullBack : 1f;
+
         private Vector3 _vel;
         private float _shakeAmp;
         private float _shakeTime;
@@ -63,7 +69,8 @@ namespace Scrappaw.Gameplay
 
         public void SnapTo(Vector3 targetPosition)
         {
-            transform.position = _steady = Focus(targetPosition) + offset;
+            _pull = PullAt(targetPosition);
+            transform.position = _steady = Focus(targetPosition) + Offset;
             Jolt = Vector3.zero;
             _vel = Vector3.zero;
             _recoilKickOffset = Vector3.zero;
@@ -85,7 +92,8 @@ namespace Scrappaw.Gameplay
                 lookAhead = new Vector3(norm.x * lookAheadStrength * mult, 0f, norm.y * lookAheadStrength * mult);
             }
 
-            Vector3 desired = Focus(target.position) + offset + lookAhead;
+            _pull = Mathf.MoveTowards(_pull, PullAt(target.position), 0.16f * Time.deltaTime);
+            Vector3 desired = Focus(target.position) + Offset + lookAhead;
             // Kick and shake are added on top, never fed back: otherwise a burst drags the camera away, further the higher the frame rate
             _steady = Vector3.SmoothDamp(_steady, desired, ref _vel, followSmooth);
             Vector3 jolt = _recoilKickOffset;

@@ -59,7 +59,7 @@ namespace Scrappaw.Gameplay
         private void Update()
         {
             var p = PlayerController.Instance;
-            bool covered = p != null && HemChoCuLayout.IsCovered(p.transform.position);
+            bool covered = p != null && RaidMaps.Here.IsCovered(p.transform.position);
             _sound.volume = Mathf.MoveTowards(_sound.volume, covered ? CoveredVolume : OpenVolume, Time.unscaledDeltaTime * 0.12f);
 
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
@@ -92,8 +92,8 @@ namespace Scrappaw.Gameplay
         private bool GroundOnScreen(out Vector3 at)
         {
             Ray ray = _cam.ViewportPointToRay(new Vector3(Random.Range(-0.05f, 1.05f), Random.Range(-0.05f, 1.05f), 0f));
-            at = ray.direction.y < -0.05f ? ray.GetPoint(-ray.origin.y / ray.direction.y) : default;
-            return ray.direction.y < -0.05f && !HemChoCuLayout.IsCovered(at);
+            at = ray.direction.y < -0.05f ? RaidMaps.Here.UnderRay(ray, 0f) : default;
+            return ray.direction.y < -0.05f && !RaidMaps.Here.IsCovered(at);
         }
 
         private ParticleSystem Make(string label, Texture2D tex, int most, ParticleSystemRenderMode mode)

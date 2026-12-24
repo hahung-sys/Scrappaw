@@ -9,8 +9,11 @@ namespace Scrappaw.Gameplay
     {
         /// <summary>The floor under a point; explosions leave their marks on it.</summary>
         public static Vector3 Ground(Vector3 p)
-            => Physics.Raycast(new Vector3(p.x, Mathf.Max(p.y, 0f) + 0.6f, p.z), Vector3.down, out RaycastHit hit, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.point.y < 0.5f
-                ? hit.point : new Vector3(p.x, 0f, p.z);
+        {
+            float floor = RaidMaps.Here.GroundBelow(p);
+            return Physics.Raycast(new Vector3(p.x, Mathf.Max(p.y, floor) + 0.6f, p.z), Vector3.down, out RaycastHit hit, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.point.y < floor + 0.5f
+                ? hit.point : new Vector3(p.x, floor, p.z);
+        }
 
         /// <summary>Shakes the camera less the further away it happens.</summary>
         public static void Shake(Vector3 pos, float strength, float time)

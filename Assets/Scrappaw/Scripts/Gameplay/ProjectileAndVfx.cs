@@ -113,7 +113,8 @@ namespace Scrappaw.Gameplay
                 Vector2 pC = new Vector2(c.transform.position.x, c.transform.position.z);
                 float t = Mathf.Clamp01(Vector2.Dot(pC - pA, ab) / lenSq);
                 Vector2 closest = pA + ab * t;
-                if ((pC - closest).sqrMagnitude < c.radius * c.radius * 0.7f)
+                float over = Mathf.Lerp(a.y, b.y, t) - c.transform.position.y; // from a hill one looks over it
+                if (over > -2f && over < 2.4f && (pC - closest).sqrMagnitude < c.radius * c.radius * 0.7f)
                     return true;
             }
             return false;
@@ -133,7 +134,6 @@ namespace Scrappaw.Gameplay
         public static void Spawn(Vector3 pos, float radius, float duration, float dps, GameObject owner)
         {
             var go = new GameObject("MolotovFireZone");
-            go.transform.position = new Vector3(pos.x, 0.05f, pos.z);
             var fz = go.AddComponent<FireZone>();
             fz._radius = radius;
             fz._life = duration;
@@ -145,7 +145,7 @@ namespace Scrappaw.Gameplay
             fz._light.type = LightType.Point;
             fz._light.color = Palette.HeroGinger;
             fz._light.range = radius * 2.6f;
-            go.transform.position = new Vector3(pos.x, 1.4f, pos.z);
+            go.transform.position = new Vector3(pos.x, RaidMaps.Here.GroundBelow(pos) + 1.4f, pos.z);
             Fx.Scorch(fz._ground, radius * 0.95f, duration + 9f);
         }
 
@@ -162,7 +162,7 @@ namespace Scrappaw.Gameplay
                 foreach (var col in Physics.OverlapSphere(_ground, _radius))
                 {
                     var d = col.GetComponentInParent<IDamageable>();
-                    if (d != null && d.IsAlive)
+                    if (d != null && d.IsAlive && (RaidMaps.Here.Flat || Mathf.Abs(col.transform.position.y - _ground.y) < 1.1f)) // flames do not climb a cliff
                         DamageSource.Deal(new DamageSource(null, true, _ground), d, _dps * 0.5f, 2, col.transform.position, Vector3.zero, 0f, _owner);
                 }
             }
@@ -220,6 +220,7 @@ namespace Scrappaw.Gameplay
             _height = Mathf.Max(0f, _height + _rise * dt);
             if (_height <= 0f) _slide = Vector3.zero;
             _ground += _slide * dt;
+            if (!RaidMaps.Here.Flat) _ground.y = RaidMaps.Here.GroundBelow(_ground, 0.4f);
             transform.position = _ground + Vector3.up * (0.2f + _height);
             transform.Rotate(new Vector3(0.6f, 1f, 0.3f), _height > 0f ? _spin * dt : 0f, Space.World);
             if (_popTimer <= 0f)
@@ -250,7 +251,7 @@ namespace Scrappaw.Gameplay
         public static void SpawnCone(Vector3 origin, Vector3 forward, float range, float halfAngleDeg, float duration)
         {
             var go = new GameObject("BossTelegraphCone");
-            go.transform.position = new Vector3(origin.x, 0.09f, origin.z);
+            go.transform.position = new Vector3(origin.x, RaidMaps.Here.GroundBelow(origin) + 0.09f, origin.z);
             go.transform.rotation = Quaternion.LookRotation(forward);
             var fx = go.AddComponent<DangerTelegraphFx>();
             fx._life = duration;
@@ -465,7 +466,7 @@ namespace Scrappaw.Gameplay
             float time = Mathf.Clamp(flat.magnitude / 12f, 0.45f, 1.15f);
             float vx = flat.x / time;
             float vz = flat.z / time;
-            float vy = (0.2f - start.y + 0.5f * 18f * time * time) / time;
+            float vy = (RaidMaps.Here.Top(target.x, target.z) + 0.2f - start.y + 0.5f * 18f * time * time) / time;
             g._velocity = new Vector3(vx, vy, vz);
         }
 
@@ -475,14 +476,15 @@ namespace Scrappaw.Gameplay
             _velocity.y -= 18f * dt;
             Vector3 next = transform.position + _velocity * dt;
 
-            if (next.y < 0.18f)
+            float floor = RaidMaps.Here.GroundBelow(next, 0.25f);
+            if (next.y < floor + 0.18f)
             {
-                next.y = 0.18f;
+                next.y = floor + 0.18f;
                 if (_def.type == ThrowableType.Molotov) { transform.position = next; Detonate(); return; }
                 if (_velocity.y < -2f)
                 {
                     AudioSynth.PlayAt("clink", next, 0.45f, 0.15f);
-                    Fx.Dust(new Vector3(next.x, 0f, next.z), 3, 1.6f, 0.5f, Fx.Faded(Palette.FloorTile, 0.4f));
+                    Fx.Dust(new Vector3(next.x, floor, next.z), 3, 1.6f, 0.5f, Fx.Faded(Palette.FloorTile, 0.4f));
                 }
                 _landed = true;
                 _velocity.y = -_velocity.y * 0.38f;
@@ -534,7 +536,7 @@ namespace Scrappaw.Gameplay
                     _puff = Mathf.Lerp(0.12f, 0.42f, _fuse / 1.2f); // quicker and quicker
                     Color c = _def.type == ThrowableType.Emp ? Palette.ArmorBlue : _def.type == ThrowableType.Flash ? Palette.FlashlightWarm : Palette.DangerCoral;
                     Fx.Glow(transform.position + Vector3.up * 0.2f, c, 0.8f, 0.12f);
-                    Fx.Ring(new Vector3(transform.position.x, 0f, transform.position.z), Fx.Faded(c, 0.4f), _def.radius, 0.4f);
+                    Fx.Ring(new Vector3(transform.position.x, RaidMaps.Here.GroundBelow(transform.position), transform.position.z), Fx.Faded(c, 0.4f), _def.radius, 0.4f);
                     break;
             }
         }
@@ -554,7 +556,7 @@ namespace Scrappaw.Gameplay
                 case ThrowableType.Smoke:
                     AudioSynth.PlayAt("smoke", pos, 0.7f);
                     var cloudGo = new GameObject("SmokeCloud");
-                    cloudGo.transform.position = new Vector3(pos.x, 0f, pos.z);
+                    cloudGo.transform.position = new Vector3(pos.x, RaidMaps.Here.GroundBelow(pos), pos.z);
                     cloudGo.AddComponent<SmokeCloud>().Init(_def.radius, _def.duration, Palette.SmokeGray);
                     LeaveCan(cloudGo.transform);
                     Blast.GasRelease(pos, _def.radius, Palette.SmokeGray);
@@ -596,7 +598,7 @@ namespace Scrappaw.Gameplay
                 case ThrowableType.Catnip:
                     AudioSynth.PlayAt("catnip", pos, 0.75f);
                     var nipGo = new GameObject("CatnipCloud");
-                    nipGo.transform.position = new Vector3(pos.x, 0f, pos.z);
+                    nipGo.transform.position = new Vector3(pos.x, RaidMaps.Here.GroundBelow(pos), pos.z);
                     var nip = nipGo.AddComponent<SmokeCloud>();
                     nip.Init(_def.radius * 0.75f, _def.duration, Palette.CatnipPurple);
                     nip.sparkles = true;
@@ -620,14 +622,14 @@ namespace Scrappaw.Gameplay
             if (can == null) return;
             can.SetParent(cloud, true);
             can.rotation = Quaternion.Euler(0f, can.eulerAngles.y, 86f);
-            can.position = new Vector3(cloud.position.x, 0.16f, cloud.position.z);
+            can.position = cloud.position + Vector3.up * 0.16f;
         }
     }
 
     public static class SlashArcFx
     {
         public static void Spawn(Vector3 origin, Vector3 forward, float reach, float arcAngle, Color color)
-            => SwingTrail.Sweep(new Vector3(origin.x, 0.9f, origin.z), forward, reach, arcAngle, color);
+            => SwingTrail.Sweep(new Vector3(origin.x, RaidMaps.Here.GroundBelow(origin) + 0.9f, origin.z), forward, reach, arcAngle, color);
     }
 
     public static class HitSpark

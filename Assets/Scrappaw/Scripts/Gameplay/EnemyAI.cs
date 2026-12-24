@@ -32,6 +32,16 @@ namespace Scrappaw.Gameplay
         [Tooltip("Optional patrol loop (snapped to NavMesh at runtime). Empty = wander around home.")]
         public Vector3[] patrolRoute;
         public bool IsAlive => hp > 0f;
+        public float FloorY => RaidMaps.Here.LevelOf(transform);
+        /// <summary>How much higher the player stands.</summary>
+        private float Rise => PlayerController.Instance != null ? PlayerController.Instance.FloorY - FloorY : 0f;
+
+        /// <summary>A level direction tilted so that it passes the player's chest.</summary>
+        private Vector3 Tilt(Vector3 flat, float distance)
+        {
+            float rise = Rise;
+            return rise == 0f ? flat : (flat + Vector3.up * (rise / Mathf.Max(1f, distance))).normalized;
+        }
 
         /// <summary>Tag-free check (project has no 'Enemy' tag defined).</summary>
         public static bool IsEnemyObject(GameObject go) => go != null && go.GetComponentInParent<EnemyAI>() != null;
@@ -198,6 +208,7 @@ namespace Scrappaw.Gameplay
 
             _fireCooldown -= Time.deltaTime;
             _stateTimer -= Time.deltaTime;
+            if (!RaidMaps.Here.Flat && FloorY - RaidMaps.Here.GroundBelow(transform.position, 0.3f) > 0.15f) _cc.Move(Vector3.down * (9.8f * Time.deltaTime)); // pushed off a ledge
 
             if (archetype == EnemyArchetype.BossScar)
             {
@@ -347,7 +358,7 @@ namespace Scrappaw.Gameplay
             if (archetype == EnemyArchetype.Rusher || archetype == EnemyArchetype.RoboVacuum)
             {
                 MoveToward(_player.position, moveSpeed);
-                if (dist < 2.25f && _fireCooldown <= 0f)
+                if (dist < 2.25f && _fireCooldown <= 0f && Mathf.Abs(Rise) <= PlayerController.MeleeHeight)
                 {
                     _fireCooldown = IsRobotic ? 1.15f : 1.05f;
                     if (IsRobotic)
@@ -393,7 +404,7 @@ namespace Scrappaw.Gameplay
                 {
                     _sniperLocking = true;
                     _sniperLockTimer = 0.85f;
-                    _lockedAimDir = toP.normalized;
+                    _lockedAimDir = Tilt(toP.normalized, dist);
                     Sound("reload", transform.position, 0.35f, 0.2f);
                 }
                 return;
@@ -427,8 +438,8 @@ namespace Scrappaw.Gameplay
                 {
                     _bossWindingUp = true;
                     _bossWindupTimer = 0.80f;
-                    _lockedAimDir = toP.normalized;
-                    DangerTelegraphFx.SpawnCone(transform.position, _lockedAimDir, 12f, 22f, 0.80f);
+                    _lockedAimDir = Tilt(toP.normalized, dist);
+                    DangerTelegraphFx.SpawnCone(transform.position, toP.normalized, 12f, 22f, 0.80f);
                     Sound("alert", transform.position, 0.45f, 0.15f);
                 }
                 return;
@@ -445,7 +456,7 @@ namespace Scrappaw.Gameplay
                 _firstShotFired = true;
 
                 Vector3 muzzle = transform.position + Vector3.up * 1.05f + transform.forward * 0.8f;
-                Vector3 d = Quaternion.Euler(0f, Random.Range(-spread, spread), 0f) * toP.normalized;
+                Vector3 d = Quaternion.Euler(0f, Random.Range(-spread, spread), 0f) * Tilt(toP.normalized, dist - 0.8f);
                 Projectile.Spawn(muzzle, d, 23f, 22f, 10f, 1, 1f, gameObject, false, Palette.DangerCoral);
                 Sound("pistol", muzzle, 0.45f);
             }
@@ -457,7 +468,7 @@ namespace Scrappaw.Gameplay
             if (!IsAlive || _player == null || PlayerController.Instance == null || state == AiState.Stunned || state == AiState.Catnip) return;
             Vector3 toP = _player.position - transform.position;
             toP.y = 0f;
-            if (toP.magnitude > 2.7f) return;
+            if (toP.magnitude > 2.7f || Mathf.Abs(Rise) > PlayerController.MeleeHeight) return;
             PlayerController.Instance.TakeDamage(14f, 1, _player.position, toP.normalized, 4f, gameObject);
             Fx.Impact(_player.position + Vector3.up - toP.normalized * 0.3f, toP.normalized, Palette.DangerCoral, false);
             Sound("melee_hit", transform.position, 0.5f);
@@ -466,7 +477,7 @@ namespace Scrappaw.Gameplay
         private void MoveToward(Vector3 target, float speed)
         {
             // The bunker is a safe zone: AI never follows the player south of the blast door.
-            if (target.z < HemChoCuLayout.BunkerNorthZ) target.z = HemChoCuLayout.BunkerNorthZ;
+            target.z = Mathf.Max(target.z, RaidMaps.Here.northOfBunker);
 
             Vector3 steer = NextSteerPoint(target);
             Vector3 diff = steer - transform.position;
@@ -542,7 +553,7 @@ namespace Scrappaw.Gameplay
             if (Vector3.Angle(transform.forward, toP) > sightAngle * 0.5f && toP.magnitude > 2.8f) return false;
             if (SmokeCloud.BlocksLine(transform.position, _player.position)) return false;
 
-            if (Physics.Raycast(transform.position + Vector3.up * 1f, toP.normalized, out RaycastHit hit, toP.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(transform.position + Vector3.up * 1f, Tilt(toP.normalized, toP.magnitude), out RaycastHit hit, new Vector2(toP.magnitude, Rise).magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider.GetComponentInParent<PlayerController>() == null)
                     return false;
@@ -645,7 +656,7 @@ namespace Scrappaw.Gameplay
 
             var dropGo = new GameObject("LootDrop_" + displayName);
             dropGo.AddComponent<RaidSpawned>();
-            dropGo.transform.position = new Vector3(transform.position.x, 0.35f, transform.position.z);
+            dropGo.transform.position = new Vector3(transform.position.x, RaidMaps.Here.GroundBelow(transform.position) + 0.35f, transform.position.z);
             var box = dropGo.AddComponent<BoxCollider>();
             box.size = new Vector3(0.9f, 0.7f, 0.9f);
             box.isTrigger = true; // lootable, but never blocks doorways for the player or AI

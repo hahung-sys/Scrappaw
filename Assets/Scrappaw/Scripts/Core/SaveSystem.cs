@@ -33,6 +33,7 @@ namespace Scrappaw.Core
         public bool inBunker; // false = raid ended but its loot was not unloaded into the stash yet
         public int difficulty;
         public int raidMood; // 0 in older saves: dusk
+        public int raidMap;  // 0 in older saves: Hẻm Chợ Cũ
         public int cash;
         public int gymLevel;
         public int backpackLevel;
@@ -173,6 +174,14 @@ namespace Scrappaw.Core
         }
 
         // ---------------------------------------------------------------- game state -> data
+        /// <summary>The same data for a change of scene, with the exact time left of a meal.</summary>
+        public static SaveData Snapshot()
+        {
+            SaveData d = Capture();
+            if (d != null) d.mealSeconds = PlayerController.Instance.mealTimer;
+            return d;
+        }
+
         private static SaveData Capture()
         {
             var gm = GameManager.Instance;
@@ -187,6 +196,7 @@ namespace Scrappaw.Core
                 inBunker = gm.InBunker,
                 difficulty = (int)gm.difficulty,
                 raidMood = (int)gm.raidMood,
+                raidMap = (int)gm.raidMap,
                 cash = inv.cash,
                 gymLevel = inv.gymLevel,
                 backpackLevel = inv.backpackLevel,
@@ -253,6 +263,7 @@ namespace Scrappaw.Core
 
             if (Enum.IsDefined(typeof(GameDifficulty), d.difficulty)) gm.difficulty = (GameDifficulty)d.difficulty;
             if (Enum.IsDefined(typeof(RaidMood), d.raidMood)) gm.raidMood = (RaidMood)d.raidMood;
+            if (Enum.IsDefined(typeof(RaidMapId), d.raidMap)) gm.raidMap = (RaidMapId)d.raidMap;
 
             inv.cash = Mathf.Max(0, d.cash);
             inv.RestoreUpgrades(d.gymLevel, d.backpackLevel, d.workbenchLevel, d.kitchenLevel);

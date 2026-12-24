@@ -109,9 +109,12 @@ namespace Scrappaw.Gameplay
             _inside = inside;
             _mood = mood.id;
             MoodLight m = mood.light;
-            interior.SetActive(inside);
-            earthCutaway.SetActive(inside);
-            roof.SetActive(!inside);
+            if (interior != null) // the bunker is part of one scene only
+            {
+                interior.SetActive(inside);
+                earthCutaway.SetActive(inside);
+                roof.SetActive(!inside);
+            }
             if (streets != null) streets.SetActive(!inside);
 
             sun.color = inside ? Palette.BunkerFill : m != null ? m.sun : _sunColor;
