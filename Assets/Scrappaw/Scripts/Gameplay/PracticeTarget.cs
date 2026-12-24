@@ -26,6 +26,9 @@ namespace Scrappaw.Gameplay
 
         public float BurstDamage { get; private set; }
         public int BurstShots { get; private set; }
+        /// <summary>What got through the plate with the latest shot, all its pellets together.</summary>
+        public float LastShotDamage { get; private set; }
+        public bool LastShotBlocked => _blocked;
         /// <summary>From the first shot to the last one.</summary>
         public float BurstSeconds => _last - _started;
         public bool BurstOnShow => BurstShots > 0 && Time.time - _last < BurstGap;
@@ -41,6 +44,7 @@ namespace Scrappaw.Gameplay
         private void OnEnable()
         {
             All.Add(this);
+            All.Sort((a, b) => a.armorTier - b.armorTier); // the boards above them stack in this order
             _left = toughness;
             _angle = _speed = _lying = _pending = _pendingFor = 0f;
             BurstShots = 0;
@@ -54,6 +58,7 @@ namespace Scrappaw.Gameplay
         {
             if (!IsAlive || amount <= 0f) return;
             int shot = DamageSource.Current.shot;
+            if (shot == 0) shot = -1 - Time.frameCount; // every blow and every blast is one of its own
             if (_pending > 0f && shot != _shot) CountShot(); // the next bullet of a fast gun, or a slow frame
             if (!IsAlive) return;
             _shot = shot;
@@ -83,7 +88,9 @@ namespace Scrappaw.Gameplay
             }
             _last = Time.time;
             BurstDamage += _pending;
-            if (_shot != _countedShot || BurstShots == 0) BurstShots++; // late pellets of a shell already counted
+            bool next = _shot != _countedShot || BurstShots == 0; // late pellets of a shell already counted
+            if (next) BurstShots++;
+            LastShotDamage = next ? _pending : LastShotDamage + _pending;
             _countedShot = _shot;
             FloatingCombatText.Spawn(transform.position, Mathf.Max(1, Mathf.RoundToInt(_pending)).ToString(), _blocked ? Palette.ArmorBlue : _pending >= 55f ? Palette.UiAccent : Palette.HeroCream, 0.65f);
             _left -= _pending;

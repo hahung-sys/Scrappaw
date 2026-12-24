@@ -47,6 +47,35 @@ namespace Scrappaw.Editor
             return K(p).At(p, Quaternion.Euler(0f, yaw, 0f));
         }
 
+        // ------------------------------------------------------------------ signal relays
+
+        /// <summary>Each with a barrier and crates to hide behind on arrival.</summary>
+        private static void BuildRelays()
+        {
+            var look = new SignalRelays.Look { floor = _wall, legs = _steel, braces = _dark, paint = _teal, trim = _tread, strap = _amber };
+            foreach (RelayDef relay in HemChoCuLayout.Map.relays)
+            {
+                SignalRelays.Build(relay, look, _room);
+                Block(relay.pos.x, relay.pos.z, SignalRelays.Size.x, SignalRelays.Size.y, SignalRelays.Size.z, relay.yaw);
+            }
+            void Barrier(float x, float z, float yaw)
+            {
+                JerseyBarrier(Put(x, z, yaw));
+                Block(x, z, 3.4f, 1.05f, 0.74f, yaw);
+            }
+            void Boxes(float x, float z, float yaw)
+            {
+                var p = new Vector3(x, 0f, z);
+                Crate(K(p), p, 0.95f, yaw);
+                Crate(K(p), p + new Vector3(0.12f, 0.95f, 0.05f), 0.62f, yaw + 14f);
+                Block(x, z, 1f, 1.5f, 1f, yaw);
+            }
+            Barrier(-81.4f, 57.6f, 4f);
+            Boxes(-78.9f, 63.6f, 12f);
+            Barrier(50.4f, 66.6f, 84f);
+            Boxes(59.2f, 68.6f, -10f);
+        }
+
         // ------------------------------------------------------------------ ground
 
         private static float GroundY(float x, float z)

@@ -20,6 +20,19 @@ namespace Scrappaw.Editor
             }
         }
 
+        /// <summary>Square muzzle brake of the Barrett, shared by the gun and its barrel part.</summary>
+        private static void BarrettBrake(float x, float y, float s)
+        {
+            B(Black, x, y, 0f, 0.34f * s, 0.28f * s, 0.26f * s, 0.03f * s);
+            for (int i = 0; i < 2; i++) B(Void, x + (i * 0.13f - 0.07f) * s, y, -0.128f * s, 0.055f * s, 0.17f * s, 0.02f * s, 0f);
+        }
+
+        /// <summary>Row of large holes in the handguard, on the side that faces the viewer.</summary>
+        private static void BarrettHoles(int count, float x, float step, float y, float z, float r)
+        {
+            for (int i = 0; i < count; i++) C(Void, x + i * step, y, z + 0.01f, x + i * step, y, z - 0.01f, r);
+        }
+
         private static void AddMoreGuns()
         {
             _makers["gun_m1911"] = k =>
@@ -283,26 +296,37 @@ namespace Scrappaw.Editor
             };
             _makers["gun_m82"] = k =>
             {
-                P(Gunmetal, 0f, 0.24f, -1.3f, 0.2f, -1.3f, -0.02f, -0.5f, -0.12f, 0.72f, -0.12f, 0.84f, 0f, 0.84f, 0.2f);
-                B(Black, -0.2f, 0.22f, 0f, 2f, 0.06f, 0.2f, 0.02f);
-                Rail(-0.7f, 0.5f, 0.28f);
-                for (int i = 0; i < 5; i++) C(Void, 0.46f + i * 0.08f, 0.06f, -0.115f, 0.46f + i * 0.08f, 0.06f, -0.125f, 0.028f);
-                C(Gunmetal, 0.8f, 0.08f, 0f, 1.1f, 0.08f, 0f, 0.105f);
-                Barrel(1.08f, 2.3f, 0.08f, 0.068f);
-                for (int i = 0; i < 6; i++) R(Black, 1.24f + i * 0.13f, 0.08f, 0f, Vector3.right, 0.07f, 0.014f);
-                P(Gunmetal, 0f, 0.2f, 2.24f, -0.02f, 2.4f, -0.08f, 2.44f, 0.02f, 2.62f, -0.06f, 2.66f, 0.08f, 2.62f, 0.22f, 2.44f, 0.14f, 2.4f, 0.24f, 2.24f, 0.18f);
-                B(Void, 2.36f, 0.08f, -0.105f, 0.05f, 0.13f, 0.02f, 0.01f);
-                B(Void, 2.55f, 0.08f, -0.105f, 0.05f, 0.13f, 0.02f, 0.01f);
-                P(Gunmetal, 0f, 0.17f, 0.04f, -0.1f, 0.46f, -0.1f, 0.42f, -0.62f, 0f, -0.58f);
-                for (int i = 0; i < 2; i++) B(Black, 0.17f + i * 0.13f, -0.34f, -0.09f, 0.04f, 0.36f, 0.02f, 0f, -4f);
-                Grip(Polymer, -0.5f, -0.1f, 0.52f, 0.25f);
-                Trigger(-0.24f, -0.12f, 0.3f, 0.19f);
-                P(Black, 0f, 0.22f, -1.26f, 0.2f, -1.72f, 0.18f, -1.74f, -0.34f, -1.6f, -0.34f, -1.44f, -0.06f, -1.26f, -0.02f);
-                B(Rubber, -1.76f, -0.08f, 0f, 0.09f, 0.56f, 0.24f, 0.03f);
-                Scope(-0.12f, 0.56f, 1.24f, 0.19f);
-                k.Tube(Gunmetal, 0.035f, new Vector3(0.64f, 0.24f, 0f), new Vector3(0.62f, 0.44f, 0f), new Vector3(0.86f, 0.44f, 0f), new Vector3(0.84f, 0.2f, 0f));
-                Bipod(0.92f, -0.02f, 0.14f, 0.66f);
-                C(Steel, 0f, 0.12f, -0.12f, 0f, 0.12f, -0.24f, 0.035f);
+                C(Black, 1.02f, 0.1f, 0f, 1.74f, 0.1f, 0f, 0.062f);
+                C(Gunmetal, 1.04f, 0.1f, 0f, 1.16f, 0.1f, 0f, 0.09f);
+                BarrettBrake(1.86f, 0.1f, 1f);
+                // One long angular body that runs back to the shoulder pad
+                P(Tan, 0f, 0.25f, -1.66f, 0.21f, -1.66f, -0.03f, -0.8f, -0.06f, 0.46f, -0.06f, 0.46f, 0.25f, -0.86f, 0.25f);
+                P(Tan, 0f, 0.21f, -0.76f, -0.04f, -0.66f, -0.17f, 0.36f, -0.17f, 0.44f, -0.04f);
+                B(TanDark, -0.18f, -0.055f, -0.122f, 1.2f, 0.025f, 0.02f, 0f);
+                P(Tan, 0f, 0.28f, 0.42f, -0.08f, 1f, -0.08f, 1.08f, -0.01f, 1.08f, 0.25f, 0.42f, 0.25f);
+                BarrettHoles(4, 0.52f, 0.15f, 0.1f, -0.14f, 0.055f);
+                C(Steel, 0.02f, 0.13f, -0.12f, 0.02f, 0.13f, -0.22f, 0.035f);
+                // Rail with small iron sights
+                Rail(-0.8f, 1.06f, 0.27f);
+                B(Black, 0.94f, 0.36f, 0f, 0.18f, 0.1f, 0.14f, 0.02f);
+                P(Black, 0f, 0.07f, 0.9f, 0.38f, 1f, 0.38f, 0.98f, 0.56f, 0.94f, 0.56f);
+                B(Black, -0.56f, 0.36f, 0f, 0.22f, 0.1f, 0.14f, 0.02f);
+                R(Black, -0.58f, 0.47f, 0f, Vector3.forward, 0.065f, 0.032f);
+                // Magazine, grip and the bipod folded forward
+                P(Tan, 0f, 0.17f, -0.06f, -0.14f, 0.34f, -0.14f, 0.42f, -0.58f, 0.03f, -0.62f);
+                for (int i = 0; i < 3; i++) B(Black, 0.07f + i * 0.105f, -0.38f, -0.086f, 0.04f, 0.32f, 0.02f, 0f, 9f);
+                Grip(Black, -0.5f, -0.13f, 0.5f, 0.24f);
+                Trigger(-0.22f, -0.16f, 0.28f, 0.18f);
+                foreach (float z in new[] { -0.09f, 0.09f })
+                {
+                    C(Gunmetal, 0.56f, -0.17f, z, 1.16f, -0.17f, z, 0.034f);
+                    C(Rubber, 1.12f, -0.17f, z, 1.24f, -0.17f, z, 0.05f);
+                }
+                B(Black, 0.58f, -0.13f, 0f, 0.12f, 0.14f, 0.24f, 0.02f);
+                // Open stock: strut and pad leave a gap below the body
+                P(Black, 0f, 0.14f, -0.98f, -0.03f, -0.8f, -0.03f, -0.96f, -0.5f, -1.12f, -0.5f);
+                P(Black, 0f, 0.13f, -1f, -0.4f, -1.66f, -0.42f, -1.66f, -0.55f, -1.09f, -0.52f);
+                P(Rubber, 0f, 0.27f, -1.62f, 0.24f, -1.74f, 0.24f, -1.8f, 0.16f, -1.8f, -0.54f, -1.74f, -0.6f, -1.62f, -0.58f);
                 return LongGun;
             };
             _makers["gun_pkm"] = k =>
@@ -380,29 +404,38 @@ namespace Scrappaw.Editor
 
             _makers["part_m82_barrel"] = k =>
             {
-                C(Gunmetal, -1.2f, 0f, 0f, -0.9f, 0f, 0f, 0.17f);
-                C(Gunmetal, -0.95f, 0f, 0f, 0.8f, 0f, 0f, 0.11f);
-                for (int i = 0; i < 8; i++) R(Black, -0.72f + i * 0.17f, 0f, 0f, Vector3.right, 0.112f, 0.022f);
-                P(Iron, 0f, 0.3f, 0.74f, -0.16f, 0.94f, -0.26f, 0.98f, -0.1f, 1.2f, -0.22f, 1.26f, 0f, 1.2f, 0.22f, 0.98f, 0.1f, 0.94f, 0.26f, 0.74f, 0.16f);
-                B(Void, 0.88f, 0f, -0.155f, 0.06f, 0.2f, 0.02f, 0.01f);
-                B(Void, 1.1f, 0f, -0.155f, 0.06f, 0.2f, 0.02f, 0.01f);
+                C(Gunmetal, -1.24f, 0f, 0f, -0.92f, 0f, 0f, 0.17f);
+                C(Black, -0.96f, 0f, 0f, 0.84f, 0f, 0f, 0.11f);
+                C(Gunmetal, -0.62f, 0f, 0f, -0.5f, 0f, 0f, 0.15f);
+                BarrettBrake(1.02f, 0f, 1.65f);
                 return PartView;
             };
             _makers["part_m82_receiver"] = k =>
             {
-                P(Gunmetal, 0f, 0.36f, -1f, 0.3f, -1f, -0.12f, 0.9f, -0.16f, 1f, 0f, 1f, 0.3f);
-                Rail(-0.8f, 0.8f, 0.34f);
-                for (int i = 0; i < 5; i++) C(Void, 0.36f + i * 0.13f, 0.08f, -0.18f, 0.36f + i * 0.13f, 0.08f, -0.195f, 0.045f);
-                B(Steel, -0.2f, 0.14f, -0.185f, 0.62f, 0.16f, 0.02f, 0.01f);
-                C(Steel, 0f, 0.14f, -0.18f, 0f, 0.14f, -0.36f, 0.05f);
-                Grip(Polymer, -0.6f, -0.1f, 0.62f, 0.3f);
-                Trigger(-0.26f, -0.13f, 0.36f, 0.24f);
-                P(Gunmetal, 0f, 0.26f, 0.06f, -0.14f, 0.54f, -0.14f, 0.5f, -0.44f, 0.08f, -0.42f);
+                P(Tan, 0f, 0.36f, -1f, 0.3f, -1f, -0.1f, 0.4f, -0.1f, 0.4f, 0.3f);
+                P(Tan, 0f, 0.31f, -0.9f, -0.08f, -0.8f, -0.25f, 0.3f, -0.25f, 0.38f, -0.08f);
+                B(TanDark, -0.3f, -0.095f, -0.176f, 1.36f, 0.035f, 0.02f, 0f);
+                P(Tan, 0f, 0.41f, 0.34f, -0.13f, 0.92f, -0.13f, 1.04f, -0.02f, 1.04f, 0.3f, 0.34f, 0.3f);
+                BarrettHoles(3, 0.48f, 0.2f, 0.09f, -0.205f, 0.075f);
+                Rail(-0.86f, 0.98f, 0.33f);
+                C(Steel, -0.1f, 0.13f, -0.17f, -0.1f, 0.13f, -0.32f, 0.05f);
+                P(Tan, 0f, 0.25f, -0.06f, -0.2f, 0.36f, -0.2f, 0.42f, -0.46f, 0f, -0.48f);
+                Grip(Black, -0.62f, -0.2f, 0.62f, 0.3f);
+                Trigger(-0.27f, -0.23f, 0.34f, 0.22f);
                 return PartView;
             };
             _makers["part_m82_scope"] = k =>
             {
-                Scope(0f, 0f, 2f, 0.34f);
+                // Black ends, a sand-coloured tube and a foot cut like the rail of the gun
+                C(Tan, -0.66f, 0f, 0f, 0.54f, 0f, 0f, 0.21f);
+                C(Black, 0.48f, 0f, 0f, 1.08f, 0f, 0f, 0.24f, 0.34f);
+                C(Black, -1.1f, 0f, 0f, -0.6f, 0f, 0f, 0.29f);
+                C(Lens, 1f, 0f, 0f, 1.095f, 0f, 0f, 0.29f);
+                B(Black, -0.02f, 0f, 0f, 0.36f, 0.48f, 0.48f, 0.04f);
+                C(Tan, -0.02f, 0.2f, 0f, -0.02f, 0.42f, 0f, 0.14f);
+                C(Tan, -0.02f, 0f, -0.2f, -0.02f, 0f, -0.36f, 0.12f);
+                foreach (float x in new[] { -0.42f, 0.36f }) B(Black, x, -0.22f, 0f, 0.14f, 0.3f, 0.3f, 0.02f);
+                B(Gunmetal, -0.03f, -0.41f, 0f, 1.2f, 0.1f, 0.34f, 0.02f);
                 return PartView;
             };
             _makers["part_pkm_barrel"] = k =>

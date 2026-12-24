@@ -10,5 +10,7 @@ namespace Scrappaw.Gameplay
     {
         public string stationLabel = "Bàn Chế Tạo & Kho Đồ";
         public int targetTabIndex;
+        /// <summary>Anything but None: [E] opens this station's own window instead of a tab of the bunker menu.</summary>
+        public StationId station;
     }
 }

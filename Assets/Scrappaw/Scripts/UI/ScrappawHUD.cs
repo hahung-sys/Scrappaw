@@ -58,7 +58,8 @@ namespace Scrappaw.UI
 
         private void TickZoneAndPing(PlayerController p, GameManager gm)
         {
-            MapZoneDef z = RaidMaps.Here.GetZoneAt(p.transform.position);
+            // The wings lie outside the bunker on the map, but walking back from one is not an arrival
+            MapZoneDef z = gm.InBunker ? HemChoCuLayout.Bunker : RaidMaps.Here.GetZoneAt(p.transform.position);
             if (z.id != _lastZoneId)
             {
                 bool show = !string.IsNullOrEmpty(_lastZoneId) && z.id != RaidMaps.Here.openZone.id;
@@ -68,6 +69,7 @@ namespace Scrappaw.UI
                     _bannerZone = z;
                     _bannerTimer = BannerTime;
                 }
+                else if (_bannerZone.id == HemChoCuLayout.Bunker.id) _bannerTimer = 0f; // gone from home before it faded
             }
             if (_bannerTimer > 0f) _bannerTimer -= Time.unscaledDeltaTime;
 
@@ -97,7 +99,7 @@ namespace Scrappaw.UI
                 return;
             }
             if (!gm.InventoryOpen) { _unlockCard = null; _settingsOpen = false; } // cards on top of the bag close with it
-            bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.phase == GamePhase.Dead;
+            bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.OpenStationId != StationId.None || gm.phase == GamePhase.Dead;
 
             DrawHurtVignette(p);
             if (!window)
@@ -117,6 +119,7 @@ namespace Scrappaw.UI
                 Ui.Fill(new Rect(0f, 0f, Ui.W, Ui.H), Ui.Fade(Palette.UiInk, 0.55f));
                 if (gm.MapOpen) DrawFullMap(p, gm, inv);
                 if (gm.DeployOpen) DrawDeploy(gm);
+                if (gm.OpenStationId != StationId.None) DrawStation(gm, inv);
                 if (gm.InventoryOpen) DrawMenu(p, gm, inv);
                 if (gm.phase == GamePhase.Dead) DrawDeathScreen(gm, inv);
                 DrawToast(gm, 8f);
@@ -256,6 +259,8 @@ namespace Scrappaw.UI
         }
 
         // ---------------------------------------------------------------- right: running quests
+        private static Rect _questRect; // boards over the targets keep clear of it
+
         private static void DrawQuestTracker(InventorySystem inv, float y)
         {
             var open = new List<QuestState>();
@@ -263,6 +268,7 @@ namespace Scrappaw.UI
             float x = Ui.W - 14f - 232f;
             var r = new Rect(x, y, 232f, open.Count == 0 ? 40f : 14f + open.Count * 46f);
             Ui.Panel(r, 10f);
+            _questRect = r;
             if (open.Count == 0)
             {
                 Ui.Glyph(new Rect(x + 10f, y + 11f, 18f, 18f), Glyph.Star, Palette.UiAccent);

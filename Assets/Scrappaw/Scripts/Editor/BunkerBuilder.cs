@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using Scrappaw.Core;
+using Scrappaw.Data;
 using Scrappaw.Gameplay;
 using static Scrappaw.Editor.PropLibrary;
 
@@ -16,14 +17,18 @@ namespace Scrappaw.Editor
     /// North wall (facing the camera): gun shop, manhole ladder, blast door, workshop. West: stash. East: kitchen.
     /// South: beds, catnip garden, shooting range, gym. The middle is the living room where the game starts.
     /// </summary>
-    public static class BunkerBuilder
+    public static partial class BunkerBuilder
     {
         private const string MeshPath = "Assets/Scrappaw/Models/Bunker_Meshes.asset";
         private const string VolumePath = "Assets/Scrappaw/Settings/Bunker_Volume.asset";
 
         private const float North = -64.7f, South = -87f, West = -19.8f, East = 19.8f;
 
-        public static void Build(Transform mapRoot, Light sun)
+        internal const float WestDoorSouth = -82.9f, WestDoorNorth = -79.1f;
+        internal const float EastDoorSouth = -81.05f, EastDoorNorth = -77.95f;
+        private const float WingEdge = 32f, SewerDivide = -75.8f;
+
+        public static void Build(Transform mapRoot, Light sun, GameObject doorBlockers)
         {
             LoadMaterials();
             Directory.CreateDirectory("Assets/Scrappaw/Models");
@@ -46,6 +51,7 @@ namespace Scrappaw.Editor
             BuildStash();
             BuildKitchen();
             BuildLivingRoom();
+            BuildTrophyCase(new Vector3(3.9f, 0f, -72.3f));
             BuildGym();
             BuildRange();
             BuildBedsAndGarden();
@@ -53,28 +59,46 @@ namespace Scrappaw.Editor
             BuildAir();
             BuildVolume();
 
+            var amb = hub.gameObject.AddComponent<BunkerAmbience>();
+            amb.interior = _room.gameObject;
+            amb.roof = BuildRoof(hub);
+            amb.sun = sun;
+            amb.probe = RoomProbe(_room, new Vector3(0f, 2.2f, -75.8f), new Vector3(41f, 9f, 25f));
+            amb.dripSpot = new Vector3(-6.9f, 0f, -66.6f);
+            amb.wings = new GameObject("Wings");
+            amb.wings.transform.SetParent(hub, false);
+            amb.wingColliders = new GameObject("WingColliders");
+            amb.wingColliders.transform.SetParent(hub, false);
+            amb.doorBlockers = doorBlockers;
+
+            Transform hall = _room, hallSolids = _solid;
+            _room = amb.wings.transform;
+            _solid = amb.wingColliders.transform;
+            amb.wingProbes = new[] { BuildWing(-1), BuildWing(1) };
+            foreach (float x in new[] { -26f, 26f }) SouthCutLight(x);
+            amb.wingColliders.SetActive(false); // street placement and the raid NavMesh use the sealed layout
+            _room = hall;
+            _solid = hallSolids;
+            amb.earthCutaway = BuildEarth(hub);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static ReflectionProbe RoomProbe(Transform parent, Vector3 position, Vector3 size)
+        {
             var probeGo = new GameObject("ReflectionProbe");
-            probeGo.transform.SetParent(_room, false);
-            probeGo.transform.position = new Vector3(0f, 2.2f, -75.8f);
+            probeGo.transform.SetParent(parent, false);
+            probeGo.transform.position = position;
             var probe = probeGo.AddComponent<ReflectionProbe>();
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
             probe.resolution = 128;
-            probe.size = new Vector3(41f, 9f, 25f);
+            probe.size = size;
             probe.boxProjection = true;
             probe.clearFlags = ReflectionProbeClearFlags.SolidColor;
             probe.backgroundColor = Palette.EarthDark;
             probe.farClipPlane = 45f;
             probe.intensity = 0.8f;
-
-            var amb = hub.gameObject.AddComponent<BunkerAmbience>();
-            amb.interior = _room.gameObject;
-            amb.earthCutaway = BuildEarth(hub);
-            amb.roof = BuildRoof(hub);
-            amb.sun = sun;
-            amb.probe = probe;
-            amb.dripSpot = new Vector3(-6.9f, 0f, -66.6f);
-            AssetDatabase.SaveAssets();
+            return probe;
         }
 
         // ------------------------------------------------------------------ rooms
@@ -92,23 +116,21 @@ namespace Scrappaw.Editor
             WallRun(k, new Vector3(West, 0f, North), new Vector3(-9.0f, 0f, North), _brick);
             WallRun(k, new Vector3(-9.0f, 0f, North), new Vector3(-4.6f, 0f, North), _wall);
             WallRun(k, new Vector3(4.6f, 0f, North), new Vector3(East, 0f, North), _wall);
-            WallRun(k, new Vector3(West, 0f, South), new Vector3(West, 0f, North), _wall);
-            WallRun(k, new Vector3(East, 0f, North), new Vector3(East, 0f, South), _wall);
-            // Low kerb towards the camera
-            k.Box(_wall, new Vector3(0f, 0.3f, South - 0.2f), new Vector3(40f, 0.6f, 0.5f), 0.04f);
-            k.Box(_teal, new Vector3(0f, 0.62f, South - 0.2f), new Vector3(40f, 0.06f, 0.6f), 0.02f);
+            SharedWallFace(k, -1, West, false);
+            SharedWallFace(k, 1, East, false);
+            SouthKerb(k, 0f, 40f);
 
             foreach (float x in new[] { -19.4f, -9.0f, 5.0f, -5.0f, 19.4f }) Pillar(k, new Vector3(x, 0f, North - 0.15f));
-            foreach (float z in new[] { -72.9f, -80.6f })
-            {
-                Pillar(k, new Vector3(West + 0.15f, 0f, z));
-                Pillar(k, new Vector3(East - 0.15f, 0f, z));
-            }
+            Pillar(k, new Vector3(West + 0.15f, 0f, -72.9f));
+            Pillar(k, new Vector3(East - 0.15f, 0f, -72.9f));
+            Pillar(k, new Vector3(West + 0.15f, 0f, -86.3f)); // past the lockers
+            Pillar(k, new Vector3(East - 0.15f, 0f, -84.65f)); // past the dumbbell rack
 
             // Water pipes under the ceiling line
             k.Tube(_rust, 0.11f, new Vector3(West + 0.3f, 0.1f, North - 0.35f), new Vector3(West + 0.3f, 3.32f, North - 0.35f), new Vector3(-7.9f, 3.32f, North - 0.35f), new Vector3(-7.9f, 3.9f, North - 0.35f));
-            k.Tube(_teal, 0.08f, new Vector3(5.6f, 3.9f, North - 0.3f), new Vector3(5.6f, 3.34f, North - 0.3f), new Vector3(East - 0.3f, 3.34f, North - 0.3f), new Vector3(East - 0.3f, 3.34f, -80f), new Vector3(East - 0.3f, 0.1f, -80f));
-            k.Tube(_rust, 0.06f, new Vector3(West + 0.25f, 3.1f, North - 0.6f), new Vector3(West + 0.25f, 3.1f, -84f), new Vector3(West + 0.25f, 0.1f, -84f));
+            k.Tube(_teal, 0.08f, new Vector3(5.6f, 3.9f, North - 0.3f), new Vector3(5.6f, 3.34f, North - 0.3f), new Vector3(East - 0.3f, 3.34f, North - 0.3f), new Vector3(East - 0.3f, 3.34f, -77.35f), new Vector3(East - 0.3f, 0.1f, -77.35f));
+            k.Tube(_rust, 0.06f, new Vector3(West + 0.25f, 3.1f, North - 0.6f), new Vector3(West + 0.25f, 3.1f, -78.85f), new Vector3(West - 0.12f, 3.1f, -78.85f));
+            k.Tube(_rust, 0.06f, new Vector3(West - 0.12f, 3.1f, -83.2f), new Vector3(West + 0.25f, 3.1f, -83.2f), new Vector3(West + 0.25f, 3.1f, -85.75f), new Vector3(West + 0.25f, 0.1f, -85.75f));
             for (float x = -17.5f; x < 19f; x += 3.1f)
             {
                 if (Mathf.Abs(x) < 8.2f) continue;
@@ -148,7 +170,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Tiled lower wall, ledge, upper wall and steel cap between two floor points; faces the room.</summary>
-        private static void WallRun(PropKit k, Vector3 a, Vector3 b, Material upper)
+        private static void WallRun(PropKit k, Vector3 a, Vector3 b, Material upper, bool shared = false)
         {
             Vector3 mid = (a + b) * 0.5f;
             float len = Vector3.Distance(a, b);
@@ -156,9 +178,166 @@ namespace Scrappaw.Editor
             k.Box(_tile, new Vector3(0f, 0.65f, 0.02f), new Vector3(len, 1.3f, 0.12f), 0.01f);
             k.Box(_teal, new Vector3(0f, 1.33f, 0f), new Vector3(len, 0.09f, 0.2f), 0.02f);
             k.Box(upper, new Vector3(0f, 2.47f, 0.05f), new Vector3(len, 2.26f, 0.12f), 0.01f);
-            k.Box(_dark, new Vector3(0f, WallTop + 0.03f, 0.55f), new Vector3(len + 0.1f, 0.1f, 1.5f), 0.03f);
+            // Keep the deep cap on outside walls. Shared walls stay flush at the jambs.
+            k.Box(_dark, new Vector3(0f, WallTop + (shared ? 0.08f : 0.03f), shared ? -0.02f : 0.55f),
+                new Vector3(shared ? len : len + 0.1f, 0.1f, shared ? 0.24f : 1.5f), 0.03f);
             k.Box(_dark, new Vector3(0f, 0.09f, -0.06f), new Vector3(len, 0.14f, 0.06f), 0.01f);
             k.At(0f, 0f, 0f);
+        }
+
+        private static void SharedWallFace(PropKit k, int side, float x, bool facesWing)
+        {
+            float doorSouth = side < 0 ? WestDoorSouth : EastDoorSouth;
+            float doorNorth = side < 0 ? WestDoorNorth : EastDoorNorth;
+            Vector3 south = new Vector3(x, 0f, South);
+            Vector3 north = new Vector3(x, 0f, North);
+            Vector3 jambSouth = new Vector3(x, 0f, doorSouth);
+            Vector3 jambNorth = new Vector3(x, 0f, doorNorth);
+            bool facesWest = (side < 0) == facesWing;
+            WallRun(k, facesWest ? jambSouth : south, facesWest ? south : jambSouth, _wall, shared: true);
+            WallRun(k, facesWest ? north : jambNorth, facesWest ? jambNorth : north, _wall, shared: true);
+        }
+
+        private static void SouthKerb(PropKit k, float x, float width)
+        {
+            k.Box(_wall, new Vector3(x, 0.3f, South - 0.2f), new Vector3(width, 0.6f, 0.5f), 0.04f);
+            k.Box(_teal, new Vector3(x, 0.62f, South - 0.2f), new Vector3(width, 0.06f, 0.6f), 0.02f);
+        }
+
+        private static ReflectionProbe BuildWing(int side)
+        {
+            bool west = side < 0;
+            float x = side * 26f, outer = side * WingEdge, inner = side * 21.2f;
+            float hallEdge = side * East;
+            float middleZ = (South + North) * 0.5f;
+            var k = new PropKit();
+
+            SharedWallFace(k, side, inner, true);
+            float doorSouth = west ? WestDoorSouth : EastDoorSouth;
+            float doorNorth = west ? WestDoorNorth : EastDoorNorth;
+            // Line the exposed ends of the structural wall; the posts at the corners stand out a little further.
+            float jambX = (inner + hallEdge) * 0.5f;
+            WallRun(k, new Vector3(jambX + 0.7f, 0f, doorSouth + 0.03f),
+                new Vector3(jambX - 0.7f, 0f, doorSouth + 0.03f), _wall, shared: true);
+            WallRun(k, new Vector3(jambX - 0.7f, 0f, doorNorth - 0.03f),
+                new Vector3(jambX + 0.7f, 0f, doorNorth - 0.03f), _wall, shared: true);
+            // Steel posts where the wall faces meet the jambs, like the frame of the blast door
+            foreach (float z in new[] { doorSouth, doorNorth })
+                foreach (float edge in new[] { hallEdge, inner })
+                    k.Box(_dark, new Vector3(edge, 1.82f, z), new Vector3(0.2f, 3.64f, 0.2f), 0.03f);
+            // The structural wall runs on to z = -88, between the two kerbs
+            k.Box(_wall, new Vector3(jambX, 1.82f, South - 0.52f), new Vector3(1.46f, 3.64f, 1.04f), 0.03f);
+            foreach (var run in new[] { new Vector2(South - 1.08f, doorSouth), new Vector2(doorNorth, North) })
+                k.Box(_dark, new Vector3(jambX, WallTop + 0.12f, (run.x + run.y) * 0.5f),
+                    new Vector3(1.52f, 0.12f, run.y - run.x), 0.03f);
+
+            float left = Mathf.Min(outer, inner), right = Mathf.Max(outer, inner);
+            WallRun(k, new Vector3(left, 0f, North), new Vector3(right, 0f, North), west ? _brick : _wall);
+            Vector3 outerSouth = new Vector3(outer, 0f, South), outerNorth = new Vector3(outer, 0f, North);
+            WallRun(k, west ? outerSouth : outerNorth, west ? outerNorth : outerSouth, _wall);
+            SouthKerb(k, side * 26f, 12f);
+
+            Solid(new Vector3(x, 1.8f, North + 0.15f), new Vector3(12f, 3.6f, 0.3f), "WingNorthWall");
+            Solid(new Vector3(outer + side * 0.15f, 1.8f, middleZ), new Vector3(0.3f, 3.6f, North - South), "WingOuterWall");
+            Solid(new Vector3(side * 26f, 1f, South - 0.4f), new Vector3(12f, 2f, 0.8f), "WingSouthKerb");
+
+            Solid(new Vector3((hallEdge + outer) * 0.5f, -0.2f, middleZ),
+                new Vector3(WingEdge - East, 0.5f, North - South), "WingFloor");
+            float cleanNorth = west ? SewerDivide : North;
+            WingFloor(k, _concrete, hallEdge, outer, South, cleanNorth, Floor);
+            if (west)
+            {
+                // The sealed corner has a recessed slab. The collider below it stays level.
+                const float sewerFloor = Floor - 0.15f;
+                WingFloor(k, _black, hallEdge, outer, SewerDivide, North, sewerFloor);
+                SewerPuddle(k, new Vector3(x - 1.8f, sewerFloor, -72f), 1.15f, -8f);
+                SewerPuddle(k, new Vector3(x + 2.8f, sewerFloor, -68.3f), 0.55f, 32f);
+                var drain = new Vector3(x - 1.15f, sewerFloor + 0.025f, -72.5f);
+                k.Cyl(_dark, drain + Vector3.down * 0.025f, drain, 0.74f, -1f, 24);
+                k.Ring(_rust, drain, Vector3.up, 0.71f, 0.045f, 24);
+                for (int i = -3; i <= 3; i++)
+                {
+                    float dx = i * 0.17f, half = Mathf.Sqrt(0.63f * 0.63f - dx * dx);
+                    k.Box(_steel, drain + Vector3.right * dx, new Vector3(0.05f, 0.024f, half * 2f), 0.005f);
+                }
+                SewerGrille(k, left, right);
+            }
+            else
+            {
+                Decal(k, x + 2.1f, -71.5f, 3.6f, 2.5f, _stain);
+                Decal(k, x - 2.2f, -84.6f, 3.2f, 2.2f, _stain);
+            }
+            Decal(k, x + side * 2.8f, -82.1f, 3.5f, 2.6f, _stain);
+
+            foreach (float z in new[] { North - 0.35f, -74.1f, -83.8f })
+                Pillar(k, new Vector3(outer - side * 0.29f, 0f, z));
+            k.Tube(west ? _rust : _teal, west ? 0.13f : 0.09f,
+                new Vector3(outer - side * 0.4f, 0.14f, -84.7f),
+                new Vector3(outer - side * 0.4f, 3.24f, -84.7f),
+                new Vector3(outer - side * 0.4f, 3.24f, North - 1f),
+                new Vector3(outer - side * 0.4f, west ? 0.13f : 2.6f, North - 1f));
+            foreach (float z in new[] { -81.7f, -77.6f, -71f, -67.8f })
+                k.Box(_dark, new Vector3(outer - side * 0.26f, 3.24f, z), new Vector3(0.5f, 0.34f, 0.09f), 0.01f);
+
+            WingLamp(k, x, outer, -83.5f, Palette.BulbWarm, west ? 15f : 17f);
+            WingLamp(k, x, outer, west ? -78.5f : -76.4f, Palette.BulbWork, west ? 18f : 19f);
+            WingLamp(k, west ? x - 1.65f : x, outer, -69.9f, west ? Palette.BulbWarm : Palette.BulbWork, west ? 6f : 17f);
+            string name = west ? "WestWing" : "EastWing";
+            var geometry = k.Build(name, _room, _meshes);
+            BuildWingStations(west);
+            return RoomProbe(geometry.transform, new Vector3(x, 2.2f, middleZ), new Vector3(12.4f, 9f, North - South));
+        }
+
+        private static void WingFloor(PropKit k, Material material, float a, float b, float rear, float front, float y)
+        {
+            float x = (a + b) * 0.5f, z = (rear + front) * 0.5f;
+            float width = Mathf.Abs(b - a), depth = front - rear;
+            k.Box(material, new Vector3(x, y - 0.05f, z), new Vector3(width, 0.1f, depth), 0f);
+            k.Box(_joint, new Vector3(x, y, z), new Vector3(0.03f, 0.012f, depth), 0f);
+            foreach (float cut in new[] { -69.9f, -79.6f }) // the joints of the hall run on through the doorways
+                if (cut > rear && cut < front) k.Box(_joint, new Vector3(x, y, cut), new Vector3(width, 0.012f, 0.03f), 0f);
+        }
+
+        private static void SewerPuddle(PropKit k, Vector3 p, float scale, float yaw)
+        {
+            // A smooth standing pool surrounded by the same translucent seepage used by the ladder.
+            Quaternion turn = Quaternion.Euler(90f, yaw, 0f);
+            k.Picture(_water, p + Vector3.up * 0.024f, 6.1f * scale, 4.7f * scale, turn);
+            k.At(p + Vector3.up * 0.012f, turn);
+            var edge = new Vector2[32];
+            for (int i = 0; i < edge.Length; i++)
+            {
+                float angle = i * Mathf.PI * 2f / edge.Length;
+                float radius = 1f + Mathf.Sin(angle * 3f) * 0.13f + Mathf.Cos(angle * 5f) * 0.11f;
+                edge[i] = new Vector2(1.65f * Mathf.Cos(angle), Mathf.Sin(angle)) * (radius * scale);
+            }
+            k.Prism(_teal, edge, 0f, 0.008f, 0f);
+            k.At(0f, 0f, 0f);
+        }
+
+        private static void SewerGrille(PropKit k, float left, float right)
+        {
+            const float curb = 0.85f, top = 2.65f;
+            float x = (left + right) * 0.5f, width = right - left;
+            k.Box(_tile, new Vector3(x, curb * 0.5f, SewerDivide), new Vector3(width, curb, 0.35f), 0.02f);
+            k.Box(_teal, new Vector3(x, curb, SewerDivide), new Vector3(width, 0.09f, 0.42f), 0.02f);
+            for (float bar = left + 0.15f; bar < right; bar += 0.26f)
+                k.Box(_steel, new Vector3(bar, (top + curb) * 0.5f, SewerDivide),
+                    new Vector3(0.045f, top - curb, 0.055f), 0.008f);
+            foreach (float y in new[] { curb + 0.09f, 1.7f, top })
+                k.Box(_dark, new Vector3(x, y, SewerDivide), new Vector3(width, 0.09f, 0.12f), 0.02f);
+            for (int i = 0; i <= 4; i++)
+                k.Box(_dark, new Vector3(Mathf.Lerp(left, right, i / 4f), top * 0.5f, SewerDivide),
+                    new Vector3(0.15f, top, 0.24f), 0.02f);
+            Solid(new Vector3(x, top * 0.5f, SewerDivide), new Vector3(width + 0.3f, top, 0.42f), "SewerGrille");
+        }
+
+        private static void WingLamp(PropKit k, float x, float outer, float z, Color color, float strength)
+        {
+            var p = new Vector3(x, 3.45f, z);
+            HangingLamp(k, p, color, strength, false, 0f);
+            Cable(k, new Vector3(outer, 3.9f, z), p + Vector3.up * 0.46f);
+            k.Cyl(_dark, new Vector3(outer, WallTop, z), new Vector3(outer, 3.95f, z), 0.05f, -1f, 8);
         }
 
         private static void Pillar(PropKit k, Vector3 pos)
@@ -445,12 +624,12 @@ namespace Scrappaw.Editor
             // Lockers
             for (int i = 0; i < 3; i++)
             {
-                Vector3 p = new Vector3(West + 0.55f, 0f, -80.9f - 0.0f - (i + 1) * 0.86f + 0.2f);
+                Vector3 p = new Vector3(West + 0.55f, 0f, -83.45f - i * 0.86f);
                 k.Box(_teal, p + new Vector3(0f, 1.02f, 0f), new Vector3(0.85f, 1.95f, 0.82f), 0.03f);
                 for (int s = 0; s < 3; s++) k.Box(_dark, p + new Vector3(0.43f, 1.6f - s * 0.09f, 0f), new Vector3(0.02f, 0.035f, 0.42f), 0f);
                 k.Box(_steel, p + new Vector3(0.45f, 1.05f, 0.26f), new Vector3(0.05f, 0.2f, 0.05f), 0.01f);
             }
-            k.Box(_fabricSage, new Vector3(West + 0.55f, 2.12f, -82.0f), new Vector3(0.7f, 0.26f, 1.1f), 0.1f);
+            k.Box(_fabricSage, new Vector3(West + 0.55f, 2.12f, -84.3f), new Vector3(0.7f, 0.26f, 1.1f), 0.1f);
 
             // Turtle's nest: basket, cushion, bowl with leaves
             Vector3 nest = new Vector3(-15.6f, 0f, -79.6f);
@@ -471,7 +650,7 @@ namespace Scrappaw.Editor
             Station("Stash_KhoDo", "Kho Chứa Đồ & Rùa Mai Két", 0, new Vector3(-15.9f, 0.55f, -75.6f), new Vector3(1.5f, 1.1f, 2.8f));
             Npc("NPC_KeeperAsleep", BunkerRole.SleepingKeeper, new Vector3(-15.9f, 1.1f, -76.1f), 0f);
             Solid(new Vector3(West + 0.7f, 1.4f, -76.05f), new Vector3(1.3f, 2.8f, 6.2f));
-            Solid(new Vector3(West + 0.55f, 1f, -81.9f), new Vector3(1f, 2f, 2.8f));
+            Solid(new Vector3(West + 0.55f, 1f, -84.3f), new Vector3(1f, 2f, 2.8f));
             Solid(new Vector3(-18.2f, 0.8f, -71.85f), new Vector3(2.2f, 1.6f, 1.1f));
             Solid(new Vector3(-15.6f, 0.2f, -79.6f), new Vector3(1.6f, 0.4f, 1.6f));
         }
@@ -752,11 +931,8 @@ namespace Scrappaw.Editor
             HangingLamp(k, new Vector3(3.2f, 3.6f, -82.4f), Palette.BulbWork, 24f, false, 0f);
             Cable(k, new Vector3(13.6f, 4.35f, -82.6f), new Vector3(3.2f, 4.05f, -82.4f));
 
-            // Health and armour of the enemies they stand for: a thug at 5 and 7 m, a guard at 9 m
-            Target(k, 1, new Vector3(3.3f, 0f, -82.75f), 65f, 0);
-            Target(k, 2, new Vector3(5.1f, 0f, -81.75f), 65f, 0);
-            Target(k, 3, new Vector3(6.75f, 0f, -80.75f), 105f, 2);
             k.Build("Range", _room, _meshes);
+            BuildStationSlot(StationId.Range, "Range", "Trường Bắn", new Vector3(-4.75f, 0f, -83.3f), 2f, 1f);
         }
 
         /// <summary>Foot with a spring in the shared mesh, and the cat above it, which can swing. Turned halfway to the camera.</summary>
@@ -1011,7 +1187,9 @@ namespace Scrappaw.Editor
             var k = new PropKit();
             k.Box(_earth, new Vector3(0f, 1.75f, -57.5f), new Vector3(140f, 3.5f, 11.6f), 0f);
             k.Box(_earth, new Vector3(0f, 4f, -45f), new Vector3(140f, 8f, 20f), 0f);
-            for (int s = -1; s <= 1; s += 2) k.Box(_earth, new Vector3(s * 45.6f, 1.75f, -83f), new Vector3(48.8f, 3.5f, 60f), 0f);
+            for (int s = -1; s <= 1; s += 2) k.Box(_earth, new Vector3(s * (WingEdge + 24.6f), 1.75f, -83f), new Vector3(48.8f, 3.5f, 60f), 0f);
+            for (int s = -1; s <= 1; s += 2)
+                k.Box(_earth, new Vector3(s * 26.7f, 1.75f, North + 0.8f), new Vector3(12.4f, 3.5f, 1.4f), 0f);
             BuildSouthCut(k);
             GameObject earth = k.Build("EarthCutaway", hub, _meshes, false);
             earth.SetActive(false);
@@ -1022,10 +1200,10 @@ namespace Scrappaw.Editor
         private static void BuildSouthCut(PropKit k)
         {
             const float face = South - 0.95f;
-            k.Box(_concrete, new Vector3(0f, -0.42f, South - 0.7f), new Vector3(42.4f, 0.95f, 0.7f), 0.05f);
-            k.Box(_hazard, new Vector3(0f, 0.065f, South - 0.72f), new Vector3(42.4f, 0.02f, 0.3f), 0f);
+            k.Box(_concrete, new Vector3(0f, -0.42f, South - 0.7f), new Vector3(64.4f, 0.95f, 0.7f), 0.05f);
+            k.Box(_hazard, new Vector3(0f, 0.065f, South - 0.72f), new Vector3(64.4f, 0.02f, 0.3f), 0f);
             k.Box(_soil, new Vector3(0f, -6.8f, face + 0.4f), new Vector3(140f, 12f, 1f), 0f);
-            for (int i = 0; i < 14; i++)
+            for (int i = -4; i < 18; i++)
                 k.Box(_brick, new Vector3(-19.6f + i * 3.02f, -1.2f, face - 0.12f), new Vector3(1.5f, 0.66f, 0.5f), 0.04f);
 
             // Main water pipe with flanges, and a thin one that dips under it
@@ -1050,11 +1228,13 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 6; i++) k.Box(_cream, fish + Vector3.right * (-0.32f + i * 0.15f), new Vector3(0.05f, 0.46f - i * 0.05f, 0.07f), 0.01f, Quaternion.Euler(0f, 0f, 14f));
             for (int s = -1; s <= 1; s += 2) k.Box(_cream, fish + new Vector3(0.7f, s * 0.12f, 0f), new Vector3(0.36f, 0.07f, 0.07f), 0.01f, Quaternion.Euler(0f, 0f, s * 38f));
 
-            foreach (float x in new[] { -13f, 0f, 13f })
-            {
-                Light l = SpotLight("CutLight", new Vector3(x, 0.6f, face - 4.2f), Palette.BulbWarm, 26f, 11f, 120f, false);
-                l.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -2.6f, 4.2f));
-            }
+            foreach (float x in new[] { -13f, 0f, 13f }) SouthCutLight(x);
+        }
+
+        private static void SouthCutLight(float x)
+        {
+            Light l = SpotLight("CutLight", new Vector3(x, 0.6f, South - 5.15f), Palette.BulbWarm, 26f, 11f, 120f, false);
+            l.transform.rotation = Quaternion.LookRotation(new Vector3(0f, -2.6f, 4.2f));
         }
 
         /// <summary>What the bunker looks like from the street: a flat concrete roof with vents.</summary>

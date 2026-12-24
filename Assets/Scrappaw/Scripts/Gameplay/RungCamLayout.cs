@@ -133,6 +133,11 @@ namespace Scrappaw.Gameplay
                 new EnemySpawnDef(EnemyArchetype.Guard, At(12f, 78f), At(12f, 78f), At(-12f, 77f), At(-4f, 72f)).With("gun_ak74m"),
                 new EnemySpawnDef(EnemyArchetype.BossHunter, At(3f, 74f), At(3f, 74f), At(-9f, 75f), At(1f, 69f)).With("gun_pkm")
             },
+            relays = new[]
+            {
+                new RelayDef { id = "rungcam_hill", name = "Đồi Trung Tâm", where = "Chân đồi phía đông, giữa các tảng đá", pos = At(27.4f, 23.6f, 0f), yaw = -30f, spawn = At(28.6f, 21.2f, 1f) },
+                new RelayDef { id = "rungcam_camp", name = "Trại Phỉ Đường Đèo", where = "Bìa rừng phía tây trại", pos = At(-83.6f, 53.4f, 0f), yaw = -50f, spawn = At(-81.4f, 52.2f, 1f) }
+            },
             airdropSpots = new[] { At(-30f, 2f, 0f), At(34f, 14f, 0f), At(-26f, -58f, 0f), At(56f, -70f, 0f), At(-34f, 70f, 0f), At(37f, 56f, 0f) }
         };
 

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Scrappaw.Core;
 using Scrappaw.Data;
+using Scrappaw.Inventory;
 
 namespace Scrappaw.UI
 {
@@ -25,6 +26,7 @@ namespace Scrappaw.UI
         public readonly List<Line> lines = new List<Line>();
 
         private static readonly Dictionary<string, ItemInfo> Cache = new Dictionary<string, ItemInfo>();
+        private static float _healBonus; // the cached texts were written with this
         private static readonly Color[] TierColors =
             { Palette.RarityCommon, Palette.RarityCommon, Palette.RarityUncommon, Palette.RarityRare, Palette.RarityLegend };
 
@@ -32,6 +34,8 @@ namespace Scrappaw.UI
         public static ItemInfo Of(string id)
         {
             if (string.IsNullOrEmpty(id)) id = "?";
+            InventorySystem inv = InventorySystem.Instance;
+            if (inv != null && inv.HealBonus != _healBonus) { _healBonus = inv.HealBonus; Cache.Clear(); }
             if (Cache.TryGetValue(id, out ItemInfo info)) return info;
             info = Describe(id) ?? new ItemInfo { name = id, kind = "" };
             info.icon = Resources.Load<Texture2D>("ItemIcons/" + PictureId(id));
@@ -43,6 +47,7 @@ namespace Scrappaw.UI
         public static string PictureId(string id)
         {
             ItemDef def = ItemCatalog.Get(id);
+            if (CharmCatalog.TryParse(id, out Charm charm)) return charm.def.item; // the three tiers share a picture
             if (def == null) return id;
             if (!string.IsNullOrEmpty(def.unlocksGunId)) return def.unlocksGunId;
             return string.IsNullOrEmpty(def.unlocksAttachmentId) ? id : def.unlocksAttachmentId;
@@ -54,6 +59,14 @@ namespace Scrappaw.UI
         {
             ItemDef item = ItemCatalog.Get(id);
             if (item != null) return FromItem(item);
+            if (CharmCatalog.TryParse(id, out Charm charm))
+            {
+                var info = new ItemInfo { name = "Bùa " + charm.def.name, kind = $"Bùa hộ mệnh  •  {charm.TierName}", color = charm.Color };
+                info.Add(Glyph.Sparkle, charm.def.EffectText(charm.tier));
+                if (charm.def.more != null) info.Add(Glyph.Ghost, string.Format(charm.def.more, CharmCatalog.WolfSight[charm.tier - 1]));
+                info.Add(Glyph.Hammer, $"Tháo ở bàn của Tí: {CharmCatalog.FeathersBack[charm.tier - 1]} Lông Vũ");
+                return info;
+            }
             GunDef gun = ArsenalCatalog.Guns.Find(g => g.id == id);
             if (gun != null) return FromGun(gun);
             AttachmentDef part = ArsenalCatalog.Attachments.Find(a => a.id == id);
@@ -114,11 +127,12 @@ namespace Scrappaw.UI
                 _ => "Huyền thoại"
             };
             info.kind = $"{category}  •  {rarity}";
-            if (item.healAmount > 0f) info.Add(Glyph.Heart, $"Hồi {item.healAmount:0} máu");
+            if (item.healAmount > 0f) info.Add(Glyph.Heart, $"Hồi {(InventorySystem.Instance != null ? InventorySystem.Instance.HealAmount(item) : item.healAmount):0} máu");
             if (item.staminaRestore > 0f) info.Add(Glyph.Lightning, $"Hồi {item.staminaRestore:0} thể lực");
             if (item.spookRestore > 0f) info.Add(Glyph.Ghost, $"Giảm {item.spookRestore:0} hoảng loạn");
             if (item.IsAmmo) info.Add(Glyph.Crosshair, "Dùng cho " + GunsUsing(item.id));
             if (item.scarce) info.Add(Glyph.Warning, "Hiếm: hòm quân dụng, két, thùng tiếp tế");
+            if (item.id == CharmCatalog.FeatherId) info.Add(Glyph.Ghost, $"Dâng {CharmCatalog.OfferCost} lông ở Bàn Thờ để nhận 1 bùa");
             if (item.isKey) info.Add(Glyph.Key, "Mang về Căn cứ để lưu vĩnh viễn");
             if (!string.IsNullOrEmpty(item.gunPartOf))
             {

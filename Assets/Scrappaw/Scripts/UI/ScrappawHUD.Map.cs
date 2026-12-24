@@ -40,13 +40,67 @@ namespace Scrappaw.UI
             return new Vector2(map.x + Mathf.Clamp01(n.x) * map.width, map.y + (1f - Mathf.Clamp01(n.y)) * map.height);
         }
 
-        private static void MapDot(Rect map, Vector3 world, float size, Color c)
+        /// <summary>The bunker is wider than its box on the map, so at home the markers stop at the edge of the box.</summary>
+        private static Vector3 AtHome(Vector3 world, GameManager gm)
         {
-            Vector2 at = MapPoint(map, world);
+            if (!gm.InBunker) return world;
+            MapZoneDef b = HemChoCuLayout.Bunker;
+            Vector2 half = b.size * 0.5f - Vector2.one * 2f;
+            return new Vector3(Mathf.Clamp(world.x, b.center.x - half.x, b.center.x + half.x), world.y, Mathf.Clamp(world.z, b.center.y - half.y, b.center.y + half.y));
+        }
+
+        /// <summary>
+        /// Place of a marker of so many pixels to each side. At home on the big map it stays inside the bunker's box and
+        /// below its name: the depth of the room is spread over the free part.
+        /// </summary>
+        private static Vector2 MarkerPoint(Rect map, Vector3 world, float half, bool big, GameManager gm)
+        {
+            Vector2 at = MapPoint(map, AtHome(world, gm));
+            if (!big || !gm.InBunker) return at;
+            Rect free = HomeRoom(map, half);
+            Vector2 far = MapPoint(map, AtHome(new Vector3(0f, 0f, 1000f), gm)), near = MapPoint(map, AtHome(new Vector3(0f, 0f, -1000f), gm));
+            return new Vector2(Mathf.Clamp(at.x, free.x, free.xMax), Mathf.Lerp(free.y, free.yMax, Mathf.InverseLerp(far.y, near.y, at.y)));
+        }
+
+        /// <summary>Where the middle of such a marker may be in the bunker's box.</summary>
+        private static Rect HomeRoom(Rect map, float half)
+        {
+            MapZoneDef b = HemChoCuLayout.Bunker;
+            Vector2 a = MapPoint(map, new Vector3(b.center.x - b.size.x * 0.5f, 0f, b.center.y + b.size.y * 0.5f));
+            Vector2 c = MapPoint(map, new Vector3(b.center.x + b.size.x * 0.5f, 0f, b.center.y - b.size.y * 0.5f));
+            return Rect.MinMaxRect(a.x + half, a.y + ZoneNameBottom + half, c.x - half, c.y - half);
+        }
+
+        private const float ZoneNameBottom = 20f, TurtleHalf = 5f;
+
+        /// <summary>
+        /// The turtle walks so close to the cat that the arrow would cover its dot, so the dot steps aside: in its real
+        /// direction, at home as far as the free part of the bunker's box allows and else to the other side.
+        /// </summary>
+        private static Vector2 BesideArrow(Rect map, Vector2 cat, Vector2 turtle, float side, GameManager gm)
+        {
+            float apart = side * 0.62f + 6f;
+            Vector2 way = turtle - cat;
+            if (way.sqrMagnitude >= apart * apart) return turtle;
+            way = way.sqrMagnitude > 0.01f ? way.normalized * apart : new Vector2(-apart, 0f);
+            if (!gm.InBunker) return cat + way;
+            Rect free = HomeRoom(map, TurtleHalf);
+            float y = Mathf.Clamp(cat.y + way.y, free.y, free.yMax);
+            float aside = Mathf.Sqrt(Mathf.Max(0f, apart * apart - (y - cat.y) * (y - cat.y))) * (way.x < 0f ? -1f : 1f);
+            float x = cat.x + aside;
+            return new Vector2(x < free.x || x > free.xMax ? cat.x - aside : x, y);
+        }
+
+        private static void MapDot(Rect map, Vector3 world, float size, Color c) => Dot(MapPoint(map, world), size, c);
+
+        private static void Dot(Vector2 at, float size, Color c)
+        {
             var r = new Rect(at.x - size * 0.5f, at.y - size * 0.5f, size, size);
             Ui.Fill(Ui.Inset(r, -1f), Palette.UiInk, size);
             Ui.Fill(r, c, size * 0.5f);
         }
+
+        private static float LabelHalf(string label) => Ui.TextWidth(label, 10.5f, UiFont.Bold) * 0.5f + 5f;
 
         /// <summary>Symbol in a dark disc, with a readable label below on the big map.</summary>
         private static void MapSymbol(Rect map, Vector3 world, float size, Glyph glyph, Color c, string label = null)
@@ -56,7 +110,7 @@ namespace Scrappaw.UI
             Ui.Fill(r, Palette.UiInk, size * 0.5f);
             Ui.Border(r, c, 1.5f, size * 0.5f);
             Ui.Glyph(Ui.Inset(r, size * 0.2f), glyph, c);
-            if (label != null) Ui.Outlined(new Rect(at.x - 70f, r.yMax - 1f, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
+            if (label != null) Ui.Outlined(new Rect(Mathf.Clamp(at.x, map.x + LabelHalf(label), map.xMax - LabelHalf(label)) - 70f, r.yMax - 1f, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
         }
 
         private void DrawMapCanvas(Rect map, PlayerController p, GameManager gm, bool big)
@@ -99,6 +153,8 @@ namespace Scrappaw.UI
 
             foreach (var gen in _cachedGenerators)
                 if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? (gen is SignalTower ? "Tháp sóng" : "Máy phát") : null);
+            foreach (RelayDef relay in here.relays)
+                if (InventorySystem.Instance.RelayActive(relay.id)) MapSymbol(map, relay.pos, big ? 24f : 13f, Glyph.Target, Palette.ArmorBlue, big ? "Cột Tín Hiệu" : null);
             foreach (var door in _cachedDoors)
                 if (door != null && !door.IsOpen) MapSymbol(map, door.transform.position, big ? 24f : 13f, Glyph.Vault, Palette.BossGold, big ? "Cửa két" : null);
 
@@ -127,9 +183,13 @@ namespace Scrappaw.UI
                 Ui.Glyph(new Rect(at.x - s * 0.5f, at.y - s, s, s), Glyph.Pin, Palette.CatnipPurple);
             }
 
-            if (_cachedTurtle != null) MapDot(map, _cachedTurtle.transform.position, big ? 8f : 5f, Palette.UiGood);
-            Vector2 cat = MapPoint(map, me);
             float side = big ? 26f : 16f;
+            Vector2 cat = MarkerPoint(map, me, side * 0.5f, big, gm);
+            if (_cachedTurtle != null)
+            {
+                Vector2 turtle = MarkerPoint(map, _cachedTurtle.transform.position, TurtleHalf, big, gm);
+                Dot(big ? BesideArrow(map, cat, turtle, side, gm) : turtle, big ? 8f : 5f, Palette.UiGood);
+            }
             Matrix4x4 before = GUI.matrix;
             // The drawn arrow points to the upper left
             GUIUtility.RotateAroundPivot(p.transform.eulerAngles.y + 45f, cat * Ui.Scale);

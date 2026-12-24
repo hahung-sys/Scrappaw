@@ -679,7 +679,10 @@ namespace Scrappaw.Gameplay
         {
             GameManager.Instance?.OnEnemyKilled(this);
             if (killer != null && killer.GetComponent<PlayerController>() != null)
+            {
                 InventorySystem.Instance?.gunUnlocks.OnPlayerKill(this, DamageSource.Current, Unnoticed);
+                killer.GetComponent<PlayerController>().OnKill();
+            }
             Sound("melee_hit", transform.position, 0.7f, 0.15f);
             HitSpark.Spawn(transform.position + Vector3.up, IsRobotic ? Palette.ArmorBlue : Palette.LanternAmber, IsBoss ? 20 : 8);
 
@@ -695,6 +698,7 @@ namespace Scrappaw.Gameplay
             crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic ? "robo_core" : null);
             crate.lootCount = IsBoss ? 4 : archetype == EnemyArchetype.Feral ? 1 : 2;
             crate.ammoChance = IsBoss ? 1f : IsRobotic ? 0.2f : archetype == EnemyArchetype.Feral ? 0f : 0.65f;
+            crate.feathers = IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
             if (_gun != null) crate.ammoId = archetype == EnemyArchetype.BossHunter ? EnemyGun.Get("gun_pkm").Model.AmmoId : _gun.Model.AmmoId;
             if (archetype == EnemyArchetype.BossHunter)
             {

@@ -216,6 +216,7 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "drop_scope", displayName = "[Phụ kiện] Ống Ngắm ACOG 4x", category = ItemCategory.Equipment, rarity = ItemRarity.Rare, value = 220, weight = 0.35f, unlocksAttachmentId = "opt_scope" });
 
             Add(new ItemDef { id = "boss_badge", displayName = "Huy Hiệu Chỉ Huy Chợ Đêm", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, value = 900, weight = 0.2f, maxStack = 1, questTag = "boss" });
+            Add(new ItemDef { id = CharmCatalog.FeatherId, displayName = "Lông Vũ Mờ Ảo", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, weight = 0.02f, maxStack = 99 });
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
             Add(new ItemDef { id = "key_sawmill", displayName = "Chìa Khóa Két Quân Nhu Xưởng Cưa", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 460, weight = 0.12f, maxStack = 1, isKey = true, keyDoorId = "sawmill_vault" });
@@ -288,7 +289,7 @@ namespace Scrappaw.Data
             return poolType switch
             {
                 "food" => r < 0.28f ? Get("fish_can") : r < 0.52f ? Get("warm_milk") : r < 0.75f ? Get("energy_drink") : r < 0.90f ? Get("mre_pack") : Get("gold_salmon"),
-                "meds" => r < 0.34f ? Get("bandage") : r < 0.58f ? Get("painkiller") : r < 0.80f ? Get("medkit") : r < 0.92f ? Get("surv12") : Get("adrenaline"),
+                "meds" => r < 0.32f ? Get("bandage") : r < 0.54f ? Get("painkiller") : r < 0.74f ? Get("medkit") : r < 0.86f ? Get("surv12") : r < 0.94f ? Get("adrenaline") : Get("catnip"),
                 "tech" => r < 0.22f ? Get("aa_battery") : r < 0.42f ? Get("wire") : r < 0.58f ? Get("fuse") : r < 0.74f ? Get("pcb") : r < 0.88f ? Get("ssd_drive") : r < 0.96f ? Get("mil_radio") : Get("gpu_card"),
                 "garage" => r < 0.20f ? Get("spark_plug") : r < 0.40f ? Get("wrench") : r < 0.58f ? Get("metal_pipe") : r < 0.75f ? Get("tape") : r < 0.90f ? Get("fuel_can") : Get("car_battery"),
                 "weapon" => r < 0.25f ? Get("gunpowder") : r < 0.45f ? Get("drop_m870") : r < 0.65f ? Get("drop_supp") : r < 0.82f ? Get("drop_ak74m") : r < 0.93f ? Get("drop_scope") : Get("drop_svd"),

@@ -192,12 +192,14 @@ namespace Scrappaw.Editor
                 if (n % 6 == 0)
                 {
                     float w = Next(1.4f, 2.8f), h = Next(0.8f, 1.5f), d = Next(1.4f, 2.4f);
-                    PlaceRock(trees, "Rock", p.x, p.y, w, h, d, Next(0f, 180f), n);
+                    float turn = Next(0f, 180f);
+                    if (!NearRelay(p)) PlaceRock(trees, "Rock", p.x, p.y, w, h, d, turn, n);
                     continue;
                 }
                 int kind = n % TreeKinds;
-                float s = Next(0.98f, 1.22f);
-                GameObject tree = Place(Shared("Trunk" + kind, k => Trunk(k, kind)), "Tree", trees, On(p.x, p.y, 0f), Next(0f, 360f), Vector3.one * s);
+                float s = Next(0.98f, 1.22f), yaw = Next(0f, 360f);
+                if (NearRelay(p)) continue; // after the dice, so that the rest of the wood stays as it was
+                GameObject tree = Place(Shared("Trunk" + kind, k => Trunk(k, kind)), "Tree", trees, On(p.x, p.y, 0f), yaw, Vector3.one * s);
                 var col = tree.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, 1.5f, 0f);
                 col.size = new Vector3(0.55f, 3f, 0.55f);
@@ -211,9 +213,36 @@ namespace Scrappaw.Editor
                 if (n % 2 == 0) GroundDecal(_leaves, p.x + 0.4f, p.y - 1.1f, 2.8f, 2.8f, n * 47f, 0.014f + n % 3 * 0.002f);
             }
             if (placed.Count < Plants) Debug.LogWarning("[SCRAPPAW] Only room for " + placed.Count + " trees");
+            BuildRelays(trees);
             PlantRim();
             PlantUndergrowth(placed);
             PlantGrass();
+        }
+
+        private static bool NearRelay(Vector2 p)
+        {
+            foreach (RelayDef r in Map.relays)
+                if ((new Vector2(r.pos.x, r.pos.z) - p).sqrMagnitude < 12f || (new Vector2(r.spawn.x, r.spawn.z) - p).sqrMagnitude < 7f) return true;
+            return false;
+        }
+
+        /// <summary>Logs, rope and rust: the relay as the forest would build it, with boulders to hide behind on arrival.</summary>
+        private static void BuildRelays(Transform rocks)
+        {
+            var look = new SignalRelays.Look { floor = _rock, legs = _woodDark, braces = _woodLight, paint = _olive, trim = _woodDark, strap = _sack };
+            foreach (RelayDef r in Map.relays)
+            {
+                SignalRelays.Build(r, look, _room);
+                Block("SignalRelay", r.pos.x, r.pos.y, r.pos.z, r.yaw, SignalRelays.Size);
+                Taken.Add(new Vector3(r.pos.x, r.pos.z, 1.3f));
+                Taken.Add(new Vector3(r.spawn.x, r.spawn.z, 0.8f));
+                Shades.Add(new Vector3(r.pos.x, r.pos.z, 2.4f));
+            }
+            PlaceRock(rocks, "Rock", 31.4f, 23.4f, 2.2f, 1.35f, 1.7f, 70f, 6);
+            PlaceRock(rocks, "Rock", 26.5f, 20.9f, 2.3f, 2f, 1.5f, 85f, 0); // hides the arrival from the lookout
+            PlaceRock(rocks, "Rock", 26.4f, 18.9f, 1.9f, 1.2f, 1.5f, 20f, 12);
+            PlaceRock(rocks, "Rock", -78.8f, 54.2f, 2.1f, 1.4f, 1.6f, 80f, 0);
+            PlaceRock(rocks, "Rock", -82f, 49f, 2f, 1.25f, 1.6f, 10f, 6);
         }
 
         private static void PlaceRock(Transform parent, string name, float x, float z, float w, float h, float d, float yaw, int seed)

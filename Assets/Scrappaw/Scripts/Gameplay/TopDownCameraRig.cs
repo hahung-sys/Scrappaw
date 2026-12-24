@@ -40,8 +40,11 @@ namespace Scrappaw.Gameplay
         private float _fov;
         private Vector2 _sway;
 
+        private const float LimitGlide = 0.9f;
         private Camera _cam;
         private Bounds? _limits;
+        private Vector3 _fromMin, _fromMax;
+        private float _limitBlend = 1f;
 
         private void Awake()
         {
@@ -69,10 +72,14 @@ namespace Scrappaw.Gameplay
         }
 
         /// <summary>Keeps the point the camera follows inside an area; null follows the player everywhere.</summary>
-        public void LimitView(Bounds? area)
+        public void LimitView(Bounds? area, bool snap = true)
         {
+            // A glide starts from where the limits are now, also halfway through another one
+            bool glide = CurrentLimits(out Vector3 min, out Vector3 max) && area.HasValue && !snap;
+            if (glide) { _fromMin = min; _fromMax = max; }
+            _limitBlend = glide ? 0f : 1f;
             _limits = area;
-            if (target != null) SnapTo(target.position);
+            if (snap && target != null) SnapTo(target.position);
         }
 
         public void ShowTitle(bool glide)
@@ -102,15 +109,41 @@ namespace Scrappaw.Gameplay
             _cam.fieldOfView = Mathf.Lerp(_fov, TitleFov, k);
         }
 
-        private Vector3 Focus(Vector3 p) => _limits.HasValue ? _limits.Value.ClosestPoint(p) : p;
+        private bool CurrentLimits(out Vector3 min, out Vector3 max)
+        {
+            if (!_limits.HasValue)
+            {
+                min = max = Vector3.zero;
+                return false;
+            }
+            Bounds b = _limits.Value;
+            if (_limitBlend >= 1f)
+            {
+                min = b.min;
+                max = b.max;
+                return true;
+            }
+            float k = Mathf.SmoothStep(0f, 1f, _limitBlend);
+            min = Vector3.Lerp(_fromMin, b.min, k);
+            max = Vector3.Lerp(_fromMax, b.max, k);
+            return true;
+        }
+
+        private Vector3 Focus(Vector3 p)
+        {
+            if (!CurrentLimits(out Vector3 min, out Vector3 max)) return p;
+            return new Vector3(Mathf.Clamp(p.x, min.x, max.x), Mathf.Clamp(p.y, min.y, max.y), Mathf.Clamp(p.z, min.z, max.z));
+        }
 
         public void SnapTo(Vector3 targetPosition)
         {
+            _limitBlend = 1f;
             _pull = PullAt(targetPosition);
-            transform.position = _steady = Focus(targetPosition) + Offset;
+            _steady = Focus(targetPosition) + Offset;
             Jolt = Vector3.zero;
             _vel = Vector3.zero;
             _recoilKickOffset = Vector3.zero;
+            if (TitleView <= 0f) transform.position = _steady;
         }
 
         private void LateUpdate()
@@ -129,6 +162,8 @@ namespace Scrappaw.Gameplay
                 lookAhead = new Vector3(norm.x * lookAheadStrength * mult, 0f, norm.y * lookAheadStrength * mult);
             }
 
+            if (_limitBlend < 1f)
+                _limitBlend = Mathf.MoveTowards(_limitBlend, 1f, Time.deltaTime / LimitGlide);
             _pull = Mathf.MoveTowards(_pull, PullAt(target.position), 0.16f * Time.deltaTime);
             Vector3 desired = Focus(target.position) + Offset + lookAhead;
             // Kick and shake are added on top, never fed back: otherwise a burst drags the camera away, further the higher the frame rate

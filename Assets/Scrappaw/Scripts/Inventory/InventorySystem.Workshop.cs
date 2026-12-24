@@ -40,11 +40,11 @@ namespace Scrappaw.Inventory
 
         private static string[] Pictures(Need[] parts) => System.Array.ConvertAll(parts, n => n.id);
 
-        private bool Pay(StationUpgrade step)
+        private bool Pay(StationUpgrade step, string what = "nâng cấp")
         {
             if (step == null) { GameManager.Instance?.PushToast("Trạm này đã đạt cấp tối đa!"); return false; }
-            if (!HasAll(step.parts)) { GameManager.Instance?.PushToast("Chưa đủ vật liệu để nâng cấp:", Pictures(step.parts)); return false; }
-            if (cash < step.cash) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {step.cash} Xu để nâng cấp", "ui_cash"); return false; }
+            if (!HasAll(step.parts)) { GameManager.Instance?.PushToast($"Chưa đủ vật liệu để {what}:", Pictures(step.parts)); return false; }
+            if (cash < step.cash) { GameManager.Instance?.PushToast($"Thiếu Xu! Cần {step.cash} Xu để {what}", "ui_cash"); return false; }
             cash -= step.cash;
             Consume(step.parts);
             AudioSynth.Play("rare", 0.75f);
@@ -94,7 +94,7 @@ namespace Scrappaw.Inventory
             ItemDef item = ItemCatalog.Get(recipe.id);
             if (item != null)
             {
-                GiveRounds(item, recipe.amount);
+                Give(item, recipe.amount);
                 AudioSynth.Play("reload", 0.65f);
                 GameManager.Instance?.PushToast($"Chế tạo thành công +{recipe.amount}", recipe.id);
                 return;

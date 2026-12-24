@@ -59,6 +59,8 @@ namespace Scrappaw.Gameplay
             center = Vector2.zero, size = new Vector2(180f, 180f), color = Palette.FloorAsphalt, danger = 1
         };
 
+        public static MapZoneDef Bunker => Zones[0];
+
         public static readonly MapZoneDef[] Zones =
         {
             new MapZoneDef { id = "bunker",    name = "Hầm Trú Ẩn Bunker",        shortLabel = "BUNKER",    subtitle = "Vùng an toàn • NPC, Kho đồ, Độ súng",
@@ -130,6 +132,11 @@ namespace Scrappaw.Gameplay
             half = WorldHalf, hasBunker = true, northOfBunker = BunkerNorthZ,
             zones = Zones, openZone = StreetZone, enemySpawns = EnemySpawns, airdropSpots = AirdropSpots, covered = Covered,
             roadsX = new[] { -31f, 31f }, roadsZ = new[] { 19f, -30f }, rolledExtracts = new[] { "E1", "E3" },
+            relays = new[]
+            {
+                new RelayDef { id = "hemchocu_garage", name = "Bãi Xe & Xưởng Cơ Khí", where = "Sau tường tây của xưởng", pos = new Vector3(-84.4f, 0f, 62.4f), yaw = -60f, spawn = new Vector3(-81.8f, 1f, 61.2f) },
+                new RelayDef { id = "hemchocu_tech", name = "Phố Điện Tử", where = "Lề đường phía bắc dãy nhà điện tử", pos = new Vector3(56.4f, 0f, 67.4f), yaw = 40f, spawn = new Vector3(53.6f, 1f, 66.8f) }
+            },
             powerHint = "Nắp cống điện chưa có nguồn — khởi động Máy Phát ở Trạm Biến Áp (Phố Điện Tử)!"
         };
     }

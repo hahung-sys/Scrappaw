@@ -37,6 +37,8 @@ namespace Scrappaw.Gameplay
         public virtual string[] GetPromptIcons(PlayerController p) => null;
         public abstract bool CanInteract(PlayerController p);
         public virtual float GetHoldDuration(PlayerController p) => 0f;
+        /// <summary>False when a skill must not shorten the time [E] is held.</summary>
+        public virtual bool SkillSpeedsUp => true;
         public virtual void OnHoldStart(PlayerController p) { }
         public abstract void Interact(PlayerController p);
         public virtual void ResetForRaid() { }

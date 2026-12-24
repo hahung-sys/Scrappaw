@@ -25,6 +25,17 @@ namespace Scrappaw.Gameplay
 
     public enum RaidMapId { HemChoCu, RungCam }
 
+    /// <summary>A signal relay: switched on once, it is a place to begin a raid at.</summary>
+    public class RelayDef
+    {
+        public string id;     // in the save: never change it
+        public string name;
+        public string where;  // told in the bunker as long as it is off
+        public Vector3 pos;
+        public float yaw;     // the side the console looks at
+        public Vector3 spawn; // where the cat arrives
+    }
+
     /// <summary>
     /// Everything the game has to know about a raid map. The scene is built from the same numbers, so bullets,
     /// grenades, the turtle and the rain can ask for the height of the ground without touching the physics.
@@ -46,6 +57,7 @@ namespace Scrappaw.Gameplay
         public Rect lake;            // deep water, drawn on the map
         public float[] roadsX = System.Array.Empty<float>(), roadsZ = System.Array.Empty<float>(); // drawn on the map
         public string[] rolledExtracts; // two that take turns, at least one of them open
+        public RelayDef[] relays = System.Array.Empty<RelayDef>();
         public string powerHint;     // where the extract without power gets it from
 
         // ---- ground
@@ -155,6 +167,8 @@ namespace Scrappaw.Gameplay
                 if (r.Contains(new Vector2(p.x, p.z))) return true;
             return false;
         }
+
+        public RelayDef Relay(string relayId) => System.Array.Find(relays, r => r.id == relayId);
 
         public MapZoneDef GetZoneAt(Vector3 p)
         {

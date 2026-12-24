@@ -30,14 +30,15 @@ namespace Scrappaw.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             Light sun = SetupLightingAndVolume();
-            GameObject mapRoot = BuildExpandedDistrictGeometry();
-            BunkerBuilder.Build(mapRoot.transform, sun);
+            GameObject mapRoot = BuildExpandedDistrictGeometry(out GameObject doorBlockers);
+            BunkerBuilder.Build(mapRoot.transform, sun, doorBlockers);
             BuildManagersAndCamera();
             BuildPlayerAndTurtle();
             BuildLootPickupsInteractablesAndExtracts();
             BuildEnemies();
             BuildLanterns(mapRoot.transform); // after the rest: poles look for free ground between everything else
-            Object.FindFirstObjectByType<BunkerAmbience>().streets = DistrictBuilder.Build(mapRoot.transform);
+            var ambience = Object.FindFirstObjectByType<BunkerAmbience>();
+            ambience.streets = DistrictBuilder.Build(mapRoot.transform);
 
             System.IO.Directory.CreateDirectory("Assets/Scrappaw/Scenes");
             string path = "Assets/Scrappaw/Scenes/HemChoCu.unity";
@@ -48,6 +49,9 @@ namespace Scrappaw.Editor
             navSurface.collectObjects = CollectObjects.Children;
             navSurface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             navSurface.BuildNavMesh();
+            // Bake the sealed raid layout. The saved scene opens in the bunker.
+            doorBlockers.SetActive(false);
+            ambience.wingColliders.SetActive(true);
 
             // Keep the baked data in its own asset: embedding it forces the whole scene file to binary.
             const string navPath = "Assets/Scrappaw/Scenes/HemChoCu_NavMesh.asset";
@@ -171,7 +175,7 @@ namespace Scrappaw.Editor
             return cube;
         }
 
-        private static GameObject BuildExpandedDistrictGeometry()
+        private static GameObject BuildExpandedDistrictGeometry(out GameObject doorBlockers)
         {
             var mapGo = new GameObject("Map_HemChoCu_180x180");
             var map = mapGo.transform;
@@ -240,8 +244,12 @@ namespace Scrappaw.Editor
             // 2. South Bunker Walls & Sealed Blast Door Frame (Z = -64)
             MakeBox("Bunker_WallL", map, new Vector3(-12.5f, 1.8f, -64f), new Vector3(17f, 3.6f, 1.4f), matTrim);
             MakeBox("Bunker_WallR", map, new Vector3(12.5f, 1.8f, -64f), new Vector3(17f, 3.6f, 1.4f), matTrim);
-            MakeBox("Bunker_SideW", map, new Vector3(-20.5f, 1.8f, -76f), new Vector3(1.4f, 3.6f, 24f), matTrim);
-            MakeBox("Bunker_SideE", map, new Vector3(20.5f, 1.8f, -76f), new Vector3(1.4f, 3.6f, 24f), matTrim);
+            doorBlockers = new GameObject("Bunker_DoorBlockers");
+            doorBlockers.transform.SetParent(map, false);
+            BuildBunkerSide(map, doorBlockers.transform, "Bunker_SideW", -20.5f,
+                BunkerBuilder.WestDoorSouth, BunkerBuilder.WestDoorNorth, matTrim);
+            BuildBunkerSide(map, doorBlockers.transform, "Bunker_SideE", 20.5f,
+                BunkerBuilder.EastDoorSouth, BunkerBuilder.EastDoorNorth, matTrim);
             // Blast door bulkhead (solid so raid & bunker stay cleanly separated)
             MakeBox("Bunker_BlastBulkhead", map, new Vector3(0f, 1.8f, -64f), new Vector3(8.2f, 3.6f, 1.1f), matMetal);
             MakeBox("Bunker_BlastHeader", map, new Vector3(0f, 3.75f, -64f), new Vector3(9.4f, 0.5f, 1.8f), matStripe);
@@ -391,6 +399,20 @@ namespace Scrappaw.Editor
             }
 
             return mapGo;
+        }
+
+        private static void BuildBunkerSide(Transform map, Transform blockers, string name, float x,
+            float doorSouth, float doorNorth, Material trim)
+        {
+            Segment(map, "_South", -88f, doorSouth);
+            Segment(map, "_North", doorNorth, -64f);
+            Segment(blockers, "_DoorBlocker", doorSouth, doorNorth);
+
+            void Segment(Transform parent, string suffix, float south, float north)
+            {
+                MakeBox(name + suffix, parent, new Vector3(x, 1.8f, (south + north) * 0.5f),
+                    new Vector3(1.4f, 3.6f, north - south), trim);
+            }
         }
 
         /// <summary>
@@ -815,6 +837,7 @@ namespace Scrappaw.Editor
             MakeStyledCrate(root, "Hòm Vũ Khí Quân Dụng Kho Sau #1", new Vector3(-16f, 0f, 34f), "weapon", 3, false, Palette.GearOlive, true);
             MakeStyledCrate(root, "Hòm Vũ Khí Quân Dụng Kho Sau #2", new Vector3(16f, 0f, 44f), "weapon", 3, false, Palette.GearOlive, true);
             MakeStyledCrate(root, "Két Sắt Chỉ Huy VIP (Khóa)", new Vector3(0f, 0f, 61f), "vip", 4, true, Palette.BossGold, false, "backroom_vip");
+            GameObject.Find("Két Sắt Chỉ Huy VIP (Khóa)").GetComponent<LootCrate>().vaultChest = true;
             MakeStyledCrate(root, "Hòm Vũ Khí Đặc Nhiệm Phòng VIP", new Vector3(12f, 0f, 61f), "weapon", 3, false, Palette.GearOlive, true);
             MakeStyledCrate(root, "Hòm Quân Y Phòng VIP", new Vector3(-9f, 0f, 61f), "meds", 3, false, Palette.HeroCream, false);
 

@@ -13,9 +13,12 @@ namespace Scrappaw.Gameplay
         [System.NonSerialized] public string ammoId;      // rounds of whoever dropped it
         [System.NonSerialized] public string partOfGun;   // one missing part of this gun is inside
         [System.NonSerialized] public float ammoChance = -1f; // below zero: by loot pool
+        [System.NonSerialized] public int feathers = -1;      // for the altar; below zero: one with some luck
         public string guaranteedItemId;
         public int lootCount = 2;
         public bool isLocked;
+        [Tooltip("The chest of a strong room: with some luck the collector's figure is in it as well")]
+        public bool vaultChest;
         public string requiredKeyId;
         public string questIdOnOpen;
         public bool IsEmpty { get; private set; }
@@ -106,7 +109,10 @@ namespace Scrappaw.Gameplay
                 ItemDef item = ItemCatalog.RollRandomLoot(lootPool, luck);
                 if (item != null) _contents.Add(item);
             }
+            if (vaultChest && Random.value < TrophyCatalog.FigureChance) _contents.Add(ItemCatalog.Get(TrophyCatalog.FigureId));
             if (Random.value < (ammoChance >= 0f ? ammoChance : ItemCatalog.AmmoChance(lootPool))) _contents.Add(RollAmmo());
+            int extra = feathers >= 0 ? feathers : Random.value < CharmCatalog.CrateChance ? 1 : 0;
+            for (int i = 0; i < extra; i++) _contents.Add(ItemCatalog.Get(CharmCatalog.FeatherId));
         }
 
         /// <summary>Mostly rounds for a gun the player carries, so that a find is usually of use.</summary>

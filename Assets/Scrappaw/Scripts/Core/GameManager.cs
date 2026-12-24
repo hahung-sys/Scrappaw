@@ -18,19 +18,25 @@ namespace Scrappaw.Core
 
         public GameDifficulty difficulty = GameDifficulty.Chill;
         public GamePhase phase = GamePhase.Playing;
-        public float raidTimeRemaining = 960f; // 16 minutes for expanded 180x180m district
+        public const float RaidSeconds = 960f;  // 16 minutes for expanded 180x180m district
+        public const float ValidRaidSeconds = 180f; // shorter raids earn nothing in the bunker
+        public float raidTimeRemaining = RaidSeconds;
+        private bool _raidSettled;
         public bool InBunker { get; private set; }
         public bool InventoryOpen { get; private set; }
         public bool MapOpen { get; private set; }
         public bool DeployOpen { get; private set; } // choice of the raid's light and weather
+        public StationId OpenStationId { get; private set; } // station of the bunker wings whose window is open
         public RaidMood raidMood = RaidMood.Dusk;
         public RaidMapId raidMap = RaidMapId.HemChoCu; // chosen for the next raid
+        /// <summary>Signal relay the next raid begins at, null: the usual way in. Lasts as long as the window is open.</summary>
+        public string raidStart;
         /// <summary>What holds right now: the bunker knows neither night nor rain.</summary>
         public RaidMoodDef Mood => RaidMoodCatalog.Get(InBunker ? RaidMood.Dusk : raidMood);
         public const int ShopTab = 2, WorkshopTab = 4; // bunker only
         public int ActiveMenuTab { get; set; }
         public bool IsRaidActive => phase == GamePhase.Playing && !InBunker;
-        public bool IsUiBlocking => InventoryOpen || MapOpen || DeployOpen || _climbing || phase != GamePhase.Playing;
+        public bool IsUiBlocking => InventoryOpen || MapOpen || DeployOpen || OpenStationId != StationId.None || _climbing || phase != GamePhase.Playing;
 
         public bool HasMapPing { get; private set; }
         public Vector3 MapPingWorld { get; private set; }
@@ -100,7 +106,7 @@ namespace Scrappaw.Core
         private void ShowTitle(bool glide)
         {
             phase = GamePhase.Title;
-            InventoryOpen = MapOpen = DeployOpen = false;
+            CloseWindows();
             ToastMessage = "";
             var p = PlayerController.Instance;
             var rig = TopDownCameraRig.Instance;
@@ -166,7 +172,7 @@ namespace Scrappaw.Core
             SaveSystem.Apply(RaidTravel.Unpack());
             if (RaidTravel.ToRaid)
             {
-                RedeployToRaid();
+                RedeployToRaid(RaidTravel.StartAt);
                 return;
             }
             EnterBunkerHub(fromRaid: true);
@@ -182,21 +188,21 @@ namespace Scrappaw.Core
             _climbing = false;
         }
 
-        private static void Leave(RaidMapDef map, bool toRaid, bool byLadder = false, string message = null)
+        private static void Leave(RaidMapDef map, bool toRaid, bool byLadder = false, string message = null, string startAt = null)
         {
             Time.timeScale = 1f; // a blow may have slowed it down
-            RaidTravel.Pack(SaveSystem.Snapshot(), toRaid, byLadder, message);
+            RaidTravel.Pack(SaveSystem.Snapshot(), toRaid, byLadder, message, startAt);
             SceneManager.LoadScene(map.sceneName);
         }
 
-        private IEnumerator LeaveForRaid(RaidMapDef map)
+        private IEnumerator LeaveForRaid(RaidMapDef map, string startAt)
         {
             _climbing = true;
-            DeployOpen = false;
+            CloseWindows();
             for (; ScreenFade < 1f; ScreenFade += Time.unscaledDeltaTime / 0.35f) yield return null;
             ScreenFade = 1f;
             yield return null;
-            Leave(map, toRaid: true);
+            Leave(map, toRaid: true, startAt: startAt);
         }
 
         /// <summary>A save always resumes in the bunker. A raid that was cut off counts as a death.</summary>
@@ -260,16 +266,10 @@ namespace Scrappaw.Core
                 }
                 else if (kb.mKey.wasPressedThisFrame)
                 {
-                    if (InventoryOpen) InventoryOpen = false;
-                    DeployOpen = false;
-                    MapOpen = !MapOpen;
+                    ToggleMap(!MapOpen);
                     AudioSynth.Play("reload", 0.35f, 0.12f);
                 }
-                else if (kb.escapeKey.wasPressedThisFrame && (InventoryOpen || MapOpen))
-                {
-                    InventoryOpen = false;
-                    MapOpen = false;
-                }
+                else if (kb.escapeKey.wasPressedThisFrame && (InventoryOpen || MapOpen || OpenStationId != StationId.None)) CloseWindows();
             }
 
             if (!_climbing && ScreenFade > 0f)
@@ -321,17 +321,63 @@ namespace Scrappaw.Core
             };
         }
 
-        /// <summary>Both ways out of the bunker, the gate and the button in the bag, lead here.</summary>
-        public void OpenDeploy()
+        private void CloseWindows()
         {
-            if (!InBunker || phase != GamePhase.Playing) return;
-            InventoryOpen = false;
-            MapOpen = false;
+            InventoryOpen = MapOpen = DeployOpen = false;
+            OpenStationId = StationId.None;
+        }
+
+        /// <summary>The window of a station in the bunker wings, built or not.</summary>
+        public void OpenStation(StationId id)
+        {
+            if (!InBunker || phase != GamePhase.Playing || _climbing) return;
+            CloseWindows();
+            OpenStationId = id;
+            AudioSynth.Play("reload", 0.35f, 0.12f);
+        }
+
+        public void CloseStation() => OpenStationId = StationId.None;
+
+        /// <summary>Every way out of the bunker leads here: the hatch, the button in the bag and the portal.</summary>
+        /// <param name="relayId">Relay picked at the portal; the raid's map is then the one it stands on.</param>
+        public void OpenDeploy(string relayId = null)
+        {
+            if (!InBunker || phase != GamePhase.Playing || _climbing) return;
+            CloseWindows();
             DeployOpen = true;
             _deployFrame = Time.frameCount;
+            raidStart = null;
+            RaidMapDef map = RaidMaps.MapOf(relayId);
+            if (map == null || !CanStartAt(relayId, map.id)) return;
+            raidMap = map.id;
+            raidStart = relayId;
         }
 
         public void CloseDeploy() => DeployOpen = false;
+
+        /// <summary>The portal is built, the relay is on, and it belongs to that map.</summary>
+        public static bool CanStartAt(string relayId, RaidMapId map)
+        {
+            var inv = InventorySystem.Instance;
+            return inv != null && inv.StationLevel(StationId.Gate) > 0 && inv.RelayActive(relayId) && RaidMaps.Get(map).Relay(relayId) != null;
+        }
+
+        /// <summary>Another map has other relays, so the raid begins at the usual place again.</summary>
+        public void ChooseMap(RaidMapId map)
+        {
+            if (raidMap == map) return;
+            raidMap = map;
+            raidStart = null;
+        }
+
+        /// <summary>From the usual way in to each relay that is on, and around again.</summary>
+        private void NextStart()
+        {
+            RelayDef[] relays = RaidMaps.Get(raidMap).relays;
+            for (int i = System.Array.FindIndex(relays, r => r.id == raidStart) + 1; i < relays.Length; i++)
+                if (CanStartAt(relays[i].id, raidMap)) { raidStart = relays[i].id; return; }
+            raidStart = null;
+        }
 
         public void Deploy()
         {
@@ -342,9 +388,20 @@ namespace Scrappaw.Core
                 PushToast($"Chưa có bản đồ {map.name} trong bản game này!");
                 return;
             }
+            if (raidStart != null && !CanStartAt(raidStart, raidMap))
+            {
+                raidStart = null;
+                PushToast("Cột Tín Hiệu này chưa hoạt động! Đã chuyển về lối vào thường.");
+                return;
+            }
+            if (raidStart != null && InventorySystem.Instance.cash < StationCatalog.GateFare)
+            {
+                PushToast($"Thiếu Xu! Dịch chuyển tốn {StationCatalog.GateFare} Xu mỗi lần.", "ui_cash");
+                return;
+            }
             AudioSynth.Play("door", 0.85f);
-            if (map == RaidMaps.Here) RedeployToRaid();
-            else StartCoroutine(LeaveForRaid(map));
+            if (map == RaidMaps.Here) RedeployToRaid(raidStart);
+            else StartCoroutine(LeaveForRaid(map, raidStart));
         }
 
         private void DeployKeys(Keyboard kb)
@@ -352,18 +409,18 @@ namespace Scrappaw.Core
             if (kb.digit1Key.wasPressedThisFrame) raidMood = RaidMood.Dusk;
             else if (kb.digit2Key.wasPressedThisFrame) raidMood = RaidMood.Night;
             else if (kb.digit3Key.wasPressedThisFrame) raidMood = RaidMood.Rain;
-            else if (kb.qKey.wasPressedThisFrame) raidMap = (RaidMapId)(((int)raidMap + 1) % RaidMaps.All.Length);
+            else if (kb.qKey.wasPressedThisFrame) ChooseMap((RaidMapId)(((int)raidMap + 1) % RaidMaps.All.Length));
+            else if (kb.rKey.wasPressedThisFrame) NextStart();
             else if (kb.escapeKey.wasPressedThisFrame) DeployOpen = false;
             else if (kb.eKey.wasPressedThisFrame && Time.frameCount > _deployFrame + 1) Deploy(); // not the press that opened it
         }
 
         public void ToggleInventory(bool open)
         {
+            if (open) CloseWindows();
             InventoryOpen = open;
             if (open)
             {
-                DeployOpen = false;
-                MapOpen = false;
                 if (!InBunker && (ActiveMenuTab == ShopTab || ActiveMenuTab == WorkshopTab)) ActiveMenuTab = 0;
                 InventorySystem.Instance?.EvaluateCollectionQuests();
             }
@@ -371,8 +428,8 @@ namespace Scrappaw.Core
 
         public void ToggleMap(bool open)
         {
+            if (open) CloseWindows();
             MapOpen = open;
-            if (open) InventoryOpen = DeployOpen = false;
         }
 
         public void SetMapPing(Vector3 worldPos)
@@ -438,8 +495,20 @@ namespace Scrappaw.Core
             InventorySystem.Instance?.AddQuestProgress("q5_smoke", 1);
         }
 
+        /// <summary>
+        /// What a raid brings in the bunker, however it ended. Runs once per raid and before the save, not when the cat is
+        /// home: a raid on another map passes through two scenes on the way.
+        /// </summary>
+        private void SettleRaid()
+        {
+            if (_raidSettled) return;
+            _raidSettled = true;
+            if (RaidSeconds - raidTimeRemaining >= ValidRaidSeconds) InventorySystem.Instance?.OnValidRaidEnded();
+        }
+
         public void OnPlayerExtracted(ExtractZone zone)
         {
+            if (!IsRaidActive) return;
             phase = GamePhase.Extracted;
             ClearExtractStatus();
             InventorySystem.Instance?.RegisterAllKeysInInventory();
@@ -447,6 +516,7 @@ namespace Scrappaw.Core
             InventorySystem.Instance?.gunUnlocks.OnExtracted();
             InventorySystem.Instance?.UnloadScarceRounds();
             if (zone != null && zone.extractId == "E2") InventorySystem.Instance?.AddQuestProgress("q6_crowbar", 1);
+            SettleRaid();
             SaveSystem.Save(); // the raid already counts as survived, even if the game closes during the climb
             StartCoroutine(ClimbDownToBunker(zone));
         }
@@ -459,8 +529,7 @@ namespace Scrappaw.Core
             if (zone == null || p == null) { EnterBunkerHub(); yield break; }
 
             _climbing = true;
-            InventoryOpen = false;
-            MapOpen = false;
+            CloseWindows();
             p.currentInteractPrompt = "";
             zone.HoldLidOpen(true);
             p.GetComponent<CharacterController>().enabled = false; // EnterBunkerHub turns it back on
@@ -554,6 +623,7 @@ namespace Scrappaw.Core
             InventorySystem.Instance?.OnPlayerDeathApplyLoss(difficulty == GameDifficulty.Chill);
             if (difficulty == GameDifficulty.Chill) InventorySystem.Instance?.UnloadScarceRounds();
             InventorySystem.Instance?.gunUnlocks.BeginRaid(); // one-raid challenges start over
+            SettleRaid();
             SaveSystem.Save();
         }
 
@@ -567,9 +637,7 @@ namespace Scrappaw.Core
         {
             phase = GamePhase.Playing;
             InBunker = true;
-            InventoryOpen = false;
-            MapOpen = false;
-            DeployOpen = false;
+            CloseWindows();
             HasMapPing = false;
             ClearExtractStatus();
             var p = PlayerController.Instance;
@@ -602,15 +670,21 @@ namespace Scrappaw.Core
             if (turtle != null) turtle.transform.position = new Vector3(position.x - 1.35f, RaidMaps.Here.GroundBelow(position), position.z - 1.4f);
         }
 
-        public void RedeployToRaid()
+        /// <param name="startAt">Signal relay to begin at. The fare is taken here and nowhere else: only a raid that begins costs it.</param>
+        public void RedeployToRaid(string startAt = null)
         {
+            RelayDef relay = null;
+            if (startAt != null && CanStartAt(startAt, RaidMaps.Here.id) && InventorySystem.Instance.cash >= StationCatalog.GateFare)
+            {
+                relay = RaidMaps.Relay(startAt);
+                InventorySystem.Instance.cash -= StationCatalog.GateFare;
+            }
             phase = GamePhase.Playing;
             InBunker = false;
-            InventoryOpen = false;
-            MapOpen = false;
-            DeployOpen = false;
+            CloseWindows();
             HasMapPing = false;
-            raidTimeRemaining = 960f;
+            raidTimeRemaining = RaidSeconds;
+            _raidSettled = false;
             ClearExtractStatus();
             InventorySystem.Instance?.ClearRaidFinds();
             InventorySystem.Instance?.gunUnlocks.BeginRaid();
@@ -622,7 +696,7 @@ namespace Scrappaw.Core
             var p = PlayerController.Instance;
             if (p != null)
             {
-                TeleportPlayer(p, raidSpawn);
+                TeleportPlayer(p, relay != null ? relay.spawn : raidSpawn);
                 p.hp = p.maxHp;
                 if (p.equippedArmor != null) p.armorPoints = p.equippedArmor.maxArmorPoints;
                 p.stamina = p.maxStamina;
@@ -638,7 +712,8 @@ namespace Scrappaw.Core
                 PushToast("Chỉ có đạn trong băng! Không mang đạn dự trữ loại:", noA && noB ? new[] { a, b } : new[] { noA ? a : b });
                 return;
             }
-            PushToast($"{Mood.name} ở {RaidMaps.Here.place}! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
+            string from = relay != null ? $"{relay.name} (-{StationCatalog.GateFare} Xu)" : RaidMaps.Here.place;
+            PushToast($"{Mood.name} ở {from}! Điểm rút lui mở: {OpenExtractSummary()} • [B] Ba lô • [M] Bản đồ");
         }
 
         /// <summary>

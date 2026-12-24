@@ -50,6 +50,26 @@ namespace Scrappaw.Editor
             Debug.Log("[SCRAPPAW] Baked gun models into " + Dir);
         }
 
+        internal const string StationPropsDir = "Assets/Scrappaw/Models/StationProps/";
+        internal const string GpuPrefabPath = StationPropsDir + "gpu_card.prefab";
+        private const string StationPropsStore = StationPropsDir + "StationProps_Meshes.asset";
+
+        [MenuItem("SCRAPPAW/Bake Bunker Station Models")]
+        public static void BakeStationModels()
+        {
+            Directory.CreateDirectory(StationPropsDir);
+            AssetDatabase.Refresh();
+            AssetDatabase.DeleteAsset(StationPropsStore);
+            var store = new Mesh { name = "Store" };
+            AssetDatabase.CreateAsset(store, StationPropsStore);
+            var mats = new Dictionary<Material, Material>();
+            Save("gpu_card", 0.31f, false, store, mats, StationPropsDir);
+            foreach (TrophyCatalog.Trophy t in TrophyCatalog.All) Save(t.id, BunkerBuilder.TrophyHeight(t.id), false, store, mats, StationPropsDir);
+            IconModels.ReleaseMaterials();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SCRAPPAW] Baked station models into " + StationPropsDir);
+        }
+
         /// <summary>
         /// Guns lie along X in their pictures; in the hand they point along +Z with the bore at a fixed height.
         /// Empty children mark where a suppressor, a sight and a drum magazine sit on this gun.
@@ -109,7 +129,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void Save(string id, float size, bool weapon, Object store, Dictionary<Material, Material> mats)
+        private static void Save(string id, float size, bool weapon, Object store, Dictionary<Material, Material> mats, string folder = Dir)
         {
             var kit = new PropKit();
             IconModels.Build(id, kit);
@@ -136,7 +156,7 @@ namespace Scrappaw.Editor
                 model.localScale = Vector3.one * k;
                 model.localPosition = new Vector3(0f, -(top + bottom) * 0.5f * k, 0f);
             }
-            PrefabUtility.SaveAsPrefabAsset(root, Dir + id + ".prefab");
+            PrefabUtility.SaveAsPrefabAsset(root, folder + id + ".prefab");
             Object.DestroyImmediate(root);
         }
     }

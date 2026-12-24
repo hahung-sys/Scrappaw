@@ -47,12 +47,14 @@ namespace Scrappaw.Gameplay
 
         private static readonly string[] Food = { "fish_can", "warm_milk", "energy_drink", "mre_pack" };
 
+        public static bool IsFood(string itemId) => System.Array.IndexOf(Food, itemId) >= 0;
+
         /// <summary>Which template prop stands for an item. Loose loot in the streets uses the same set.</summary>
         public static int KindOf(ItemDef def)
         {
             switch (def.category)
             {
-                case ItemCategory.Survival:  return System.Array.IndexOf(Food, def.id) < 0 ? 1 : 2;
+                case ItemCategory.Survival:  return IsFood(def.id) ? 2 : 1;
                 case ItemCategory.Equipment: return 3;
                 case ItemCategory.Ammo:      return 3;
                 case ItemCategory.Valuable:  return 4;

@@ -68,6 +68,7 @@ namespace Scrappaw.Editor
             BuildHouses();
             BuildPowerLines();
             BuildStreetAir();
+            BuildRelays();
             foreach (var pair in Cells) pair.Value.Build($"Cell_{pair.Key.x}_{pair.Key.y}", _room, _meshes);
 
             DressGameplayObjects();

@@ -64,6 +64,17 @@ namespace Scrappaw.Core
         public List<string> secondaryMods = new List<string>();
         public List<string> throwSlots = new List<string>();
         public List<int> throwCounts = new List<int>();
+
+        // The bunker wings; older saves have none of this
+        public List<SavedStack> stations = new List<SavedStack>();    // id and level, only what is built
+        public int minerCards;
+        public int minerCoins;
+        public List<SavedStack> marketStock = new List<SavedStack>(); // how many are left; what is sold out stays at 0
+        public List<SavedStack> skills = new List<SavedStack>();      // id and level
+        public List<SavedStack> charms = new List<SavedStack>();      // kind with tier, and how many; the worn ones included
+        public List<string> charmsWorn = new List<string>();
+        public List<string> beacons = new List<string>();             // signal relays that are on
+        public List<string> trophies = new List<string>();            // items that have been found
     }
 
     /// <summary>
@@ -91,6 +102,7 @@ namespace Scrappaw.Core
         private static string BackupPath => SavePath + ".bak";
         private static string TempPath => SavePath + ".tmp";
         private static string UnreadablePath => SavePath + ".unreadable";
+        private static string BeforeWingsPath => SavePath + ".pre1b";
 
         /// <summary>Writes the current progress. Does nothing when it is identical to the last write.</summary>
         public static bool Save()
@@ -159,7 +171,11 @@ namespace Scrappaw.Core
                 try { data = JsonUtility.FromJson<SaveData>(json); }
                 catch (ArgumentException) { data = null; }
 
-                if (data != null && data.version >= 1 && data.version <= CurrentVersion) return true;
+                if (data != null && data.version >= 1 && data.version <= CurrentVersion)
+                {
+                    if (!json.Contains("\"stations\"")) KeepOldSave(path);
+                    return true;
+                }
 
                 // Damaged, or written by a newer build: set it aside instead of overwriting it.
                 data = null;
@@ -174,6 +190,17 @@ namespace Scrappaw.Core
                 Debug.LogWarning($"[SCRAPPAW] Could not read save, saving is off for this session: {e.Message}");
             }
             return false;
+        }
+
+        /// <summary>One copy of the last save from before the bunker wings; the usual backup is gone within seconds.</summary>
+        private static void KeepOldSave(string path)
+        {
+            if (File.Exists(BeforeWingsPath)) return;
+            try { File.Copy(path, BeforeWingsPath); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"[SCRAPPAW] Could not set the old save aside: {e.Message}");
+            }
         }
 
         // ---------------------------------------------------------------- game state -> data
@@ -230,6 +257,7 @@ namespace Scrappaw.Core
                 d.quests.Add(new SavedQuest { id = q.id, progress = q.progress, completed = q.completed });
             foreach (var t in p.throwSlots)
                 d.throwSlots.Add(t != null ? t.id : "");
+            inv.SaveStations(d);
             return d;
         }
 
@@ -288,6 +316,7 @@ namespace Scrappaw.Core
 
             inv.gunUnlocks.Restore(d.gunGoals, d.gunParts);
             inv.RestoreScarceBought(d.scarceBought);
+            inv.RestoreStations(d);
 
             p.primaryGun = ArsenalCatalog.Guns.Find(g => g.id == d.primaryGun) ?? p.primaryGun;
             p.secondaryGun = ArsenalCatalog.Guns.Find(g => g.id == d.secondaryGun) ?? p.secondaryGun;

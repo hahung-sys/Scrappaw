@@ -14,6 +14,7 @@ namespace Scrappaw.Core
         public static bool ToRaid { get; private set; }
         public static bool ByLadder { get; private set; } // climbs down into the bunker
         public static string Message { get; private set; }
+        public static string StartAt { get; private set; } // signal relay the raid begins at, null: the usual way in
         /// <summary>Set while the scene is loaded again for a game started over.</summary>
         public static GameDifficulty? NewGame;
 
@@ -29,14 +30,15 @@ namespace Scrappaw.Core
         public static void Forget()
         {
             _data = null;
-            Message = null;
+            Message = StartAt = null;
             NewGame = null;
             News.Clear();
         }
 
-        public static void Pack(SaveData data, bool toRaid, bool byLadder = false, string message = null)
+        public static void Pack(SaveData data, bool toRaid, bool byLadder = false, string message = null, string startAt = null)
         {
             _data = data;
+            StartAt = startAt;
             ToRaid = toRaid;
             ByLadder = byLadder;
             Message = message;

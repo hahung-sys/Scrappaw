@@ -206,6 +206,7 @@ namespace Scrappaw.Editor
             Crate("Hòm Vũ Khí Xưởng Cưa #1", -22f, 82f, "weapon", 3, Palette.GearOlive, true);
             Crate("Hòm Vũ Khí Xưởng Cưa #2", 14f, 82f, "weapon", 3, Palette.GearOlive, true);
             Crate("Hòm Hàng Quý Xưởng Cưa", -18.8f, 80.4f, "vip", 3, Palette.BossGold);
+            GameObject.Find("Hòm Hàng Quý Xưởng Cưa").GetComponent<LootCrate>().vaultChest = true;
             Crate("Thùng Đồ Lòng Suối", 14f, -33f, "general", 2, Palette.PropCrateWood);
 
             void Loose(string id, float x, float z, string pool, float chance = 0.78f)

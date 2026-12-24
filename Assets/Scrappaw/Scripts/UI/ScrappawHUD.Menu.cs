@@ -34,7 +34,8 @@ namespace Scrappaw.UI
         {
             var r = new Rect(win.xMax - 92f, win.y + 15f, 78f, 34f);
             bool hit = Ui.Button(r, "Đóng", Glyph.None, UiButton.Quiet, true, 13f);
-            Ui.Keycap(new Rect(r.x - 28f, r.y + 6f, 22f, 22f), key);
+            float keyW = key.Length > 1 ? 36f : 22f;
+            Ui.Keycap(new Rect(r.x - 6f - keyW, r.y + 6f, keyW, 22f), key);
             return hit;
         }
 
@@ -63,10 +64,7 @@ namespace Scrappaw.UI
             var gear = new Rect(win.xMax - 304f, win.y + 15f, 36f, 34f);
             if (Ui.Button(gear, null, Glyph.Gear, UiButton.Quiet, true, 15f)) _settingsOpen = true;
             if (Ui.Hover(gear)) Ui.TipText("Điều khiển và âm lượng");
-            var cash = new Rect(win.xMax - 262f, win.y + 15f, 116f, 34f);
-            Ui.Fill(cash, Palette.UiInk, 9f);
-            Ui.Icon(new Rect(cash.x + 6f, cash.y + 3f, 28f, 28f), "ui_cash");
-            Ui.Text(new Rect(cash.x + 40f, cash.y, 74f, 34f), inv.cash.ToString(), 18f, Palette.UiAccent, UiFont.Title);
+            CashPill(new Rect(win.xMax - 262f, win.y + 15f, 116f, 34f), inv);
             if (CloseButton(win, "B")) gm.ToggleInventory(false);
 
             var body = new Rect(win.x + 14f, win.y + 68f, WinW - 28f, WinH - 82f);
@@ -122,7 +120,8 @@ namespace Scrappaw.UI
                 if (c == UiClick.Double || c == UiClick.Right) { inv.MoveTurtleToBackpack(i); break; }
             }
 
-            if (gm.InBunker) DrawStash(Ui.Inset(store, 10f), inv);
+            if (_charmsShown) DrawCharms(Ui.Inset(store, 10f), gm, inv);
+            else if (gm.InBunker) DrawStash(Ui.Inset(store, 10f), inv);
             else DrawRaidFinds(Ui.Inset(store, 10f), inv);
             DrawSelected(new Rect(bags.x, bags.yMax + 10f, store.xMax - bags.x, 102f), gm, inv);
         }
@@ -226,6 +225,7 @@ namespace Scrappaw.UI
 
             const float bw = 158f, bh = 38f;
             float bx = r.xMax - 11f - bw, by = r.y + 11f;
+            if (gm.InBunker && turtle < 0 && _selected.def.category == ItemCategory.Valuable && SellButtons(new Rect(bag < 0 && _selected.count == 1 ? bx : bx - bw - 8f, by + bh + 5f, bw, bh), _selected, inv)) return;
             if (bag >= 0)
             {
                 bool room = inv.FitsInTurtle(_selected);
@@ -239,6 +239,25 @@ namespace Scrappaw.UI
             }
             else if (Ui.Button(new Rect(bx, by, bw, bh), "Lấy hết", Glyph.Backpack, UiButton.Primary)) inv.WithdrawFromStash(stash, _selected.count);
             else if (_selected.count > 1 && Ui.Button(new Rect(bx, by + bh + 5f, bw, bh), "Lấy 1", Glyph.Hand)) inv.WithdrawFromStash(stash, 1);
+        }
+
+        /// <summary>Sells the chosen valuables, one or all of them. True when something was sold.</summary>
+        private static bool SellButtons(Rect r, ItemStack stack, InventorySystem inv)
+        {
+            bool sold = false;
+            if (stack.count == 1) sold = Ui.Button(r, $"Bán: {stack.def.value}", Glyph.Scales, UiButton.Normal, !stack.locked, 13f, "ui_cash") && inv.SellStack(stack, 1);
+            else
+            {
+                float half = (r.width - 6f) * 0.5f;
+                if (Ui.Button(new Rect(r.x, r.y, half, r.height), "Bán 1", Glyph.Scales, UiButton.Normal, !stack.locked, 12.5f)) sold = inv.SellStack(stack, 1);
+                else if (Ui.Button(new Rect(r.x + half + 6f, r.y, half, r.height), "Bán hết", Glyph.None, UiButton.Normal, !stack.locked, 12.5f)) sold = inv.SellStack(stack, stack.count);
+            }
+            if (Ui.Hover(r))
+            {
+                if (stack.locked) Ui.TipText("Ô đang khóa! Mở khóa trước khi bán.");
+                else if (inv.ReservedCount(stack.def.id) > 0) Ui.TipText("Món này còn cần cho công trình, vẫn có thể bán lẻ.");
+            }
+            return sold;
         }
 
         /// <summary>What the cat wears and holds, saved keys, and the way out.</summary>
@@ -272,7 +291,9 @@ namespace Scrappaw.UI
                 GearKey(c, (i + 4).ToString(), p.throwCounts[i].ToString());
             }
 
-            y = SectionTitle(r.x, y + 75f, r.width, Glyph.Key, "Chìa đã lưu");
+            SectionTitle(r.xMax - 97f, y + 75f, 97f, Glyph.Ghost, "Bùa");
+            y = SectionTitle(r.x, y + 75f, r.width - 100f, Glyph.Key, "Chìa đã lưu");
+            WornCharms(new Rect(r.xMax - 97f, y, 97f, 46f), inv);
             float kx = r.x;
             foreach (var def in ItemCatalog.All.Values)
             {
@@ -280,7 +301,7 @@ namespace Scrappaw.UI
                 Ui.Badge(new Rect(kx, y, 36f, 36f), def.id);
                 kx += 41f;
             }
-            if (kx == r.x) Ui.Text(new Rect(r.x, y, r.width, 30f), "Chưa có chìa nào", 12.5f, Palette.UiTextMuted);
+            if (kx == r.x) Ui.Text(new Rect(r.x, y, 120f, 30f), "Chưa có chìa nào", 12.5f, Palette.UiTextMuted);
 
             if (gm.InBunker) DrawSaveAndDeploy(r, gm);
             else
@@ -421,13 +442,13 @@ namespace Scrappaw.UI
         {
             var next = new GunModState { muzzle = now.muzzle, optic = now.optic, underbarrel = now.underbarrel, magazine = now.magazine, ammo = now.ammo };
             next.SetSlot(preview);
-            float step = r.height / 8f, y = r.y;
+            float step = r.height / 8f, y = r.y, quick = 1f - InventorySystem.Skill(SkillId.Reload);
             Stat(r, ref y, step, Glyph.Target, "Sát thương", gun.damage * now.DamageMult * gun.pellets, gun.damage * next.DamageMult * gun.pellets, 190f, "0", true);
             Stat(r, ref y, step, Glyph.Shield, "Xuyên giáp", Mathf.Clamp(gun.armorPen + now.ArmorPenBonus, 0, 5), Mathf.Clamp(gun.armorPen + next.ArmorPenBonus, 0, 5), 5f, "0", true);
             Stat(r, ref y, step, Glyph.Gauge, "Tốc độ bắn", gun.rpm, gun.rpm, 1000f, "0", true);
             Stat(r, ref y, step, Glyph.Repeat, "Độ giật", gun.recoilKick * now.RecoilMult, gun.recoilKick * next.RecoilMult, 3.2f, "0.00", false);
             Stat(r, ref y, step, Glyph.Package, "Băng đạn", p.EffectiveMagSize(gun, now), p.EffectiveMagSize(gun, next), 100f, "0", true);
-            Stat(r, ref y, step, Glyph.Timer, "Thay đạn (giây)", gun.FullReloadWith(now), gun.FullReloadWith(next), 5f, "0.0", false);
+            Stat(r, ref y, step, Glyph.Timer, "Thay đạn (giây)", gun.FullReloadWith(now) * quick, gun.FullReloadWith(next) * quick, 5f, "0.0", false);
             Stat(r, ref y, step, Glyph.Ruler, "Tầm bắn (m)", gun.range * now.RangeMult, gun.range * next.RangeMult, 80f, "0", true);
             Stat(r, ref y, step, Glyph.Speaker, "Tiếng ồn (m)", gun.NoiseWith(now), gun.NoiseWith(next), 62f, "0", false);
         }

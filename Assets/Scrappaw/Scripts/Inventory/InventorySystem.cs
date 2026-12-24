@@ -125,7 +125,7 @@ namespace Scrappaw.Inventory
             {
                 float bonus = (PlayerController.Instance != null && PlayerController.Instance.activeMeal != null)
                     ? PlayerController.Instance.activeMeal.bonusCarryWeight : 0f;
-                return maxCarryWeight + bonus;
+                return maxCarryWeight + bonus + CharmPower(CharmId.Turtle);
             }
         }
 
@@ -182,13 +182,14 @@ namespace Scrappaw.Inventory
             foreach (var gun in new[] { p.primaryGun, p.secondaryGun })
             {
                 ItemDef rounds = ItemCatalog.Get(gun.AmmoId);
-                if (CountTotal(rounds.id) == 0) GiveRounds(rounds, Mathf.Min(rounds.maxStack, rounds.bundle * 3));
+                if (CountTotal(rounds.id) == 0) Give(rounds, Mathf.Min(rounds.maxStack, rounds.bundle * 3));
             }
         }
 
-        private void GiveRounds(ItemDef rounds, int count)
+        /// <summary>Into the bags, or into the stash when they are full.</summary>
+        private void Give(ItemDef item, int count)
         {
-            if (!TryAddItem(rounds, count)) AddToStashMerged(new ItemStack(rounds, count));
+            if (!TryAddItem(item, count)) AddToStashMerged(new ItemStack(item, count));
         }
 
         public void BuyAmmo(ItemDef rounds)
@@ -202,7 +203,7 @@ namespace Scrappaw.Inventory
                 _scarceBought[rounds.id] = bought + 1;
             }
             cash -= rounds.BundlePrice;
-            GiveRounds(rounds, rounds.bundle);
+            Give(rounds, rounds.bundle);
             AudioSynth.Play("reload", 0.6f);
         }
 
@@ -249,12 +250,13 @@ namespace Scrappaw.Inventory
 
         private void Unload(GunDef gun, int count)
         {
-            if (IsScarce(gun) && count > 0) GiveRounds(ItemCatalog.Get(gun.AmmoId), count);
+            if (IsScarce(gun) && count > 0) Give(ItemCatalog.Get(gun.AmmoId), count);
         }
 
         public bool TryAddItem(ItemDef def, int count = 1)
         {
             if (!AddToBags(def, count)) return false;
+            NoteTrophy(def);
             if (GameManager.Instance != null && GameManager.Instance.IsRaidActive)
             {
                 var found = raidFinds.Find(s => s.def.id == def.id);
@@ -470,38 +472,6 @@ namespace Scrappaw.Inventory
             AudioSynth.Play("loot", 0.5f);
         }
 
-        public void SellValuables()
-        {
-            if (!RequireBunker()) return;
-            int gained = 0;
-            for (int i = bunkerStash.Count - 1; i >= 0; i--)
-            {
-                if (bunkerStash[i].def.category == ItemCategory.Valuable)
-                {
-                    gained += bunkerStash[i].TotalValue;
-                    bunkerStash.RemoveAt(i);
-                }
-            }
-            for (int i = backpack.Count - 1; i >= 0; i--)
-            {
-                if (!backpack[i].locked && backpack[i].def.category == ItemCategory.Valuable)
-                {
-                    gained += backpack[i].TotalValue;
-                    backpack.RemoveAt(i);
-                }
-            }
-            if (gained > 0)
-            {
-                cash += gained;
-                AudioSynth.Play("rare", 0.65f);
-                GameManager.Instance?.PushToast($"Đã bán đồ giá trị nhận +{gained} Xu!");
-            }
-            else
-            {
-                GameManager.Instance?.PushToast("Chưa có đồ giá trị nào để bán.");
-            }
-        }
-
         public bool ConsumeItemFromAnyStorage(string itemId, int amount)
         {
             if (CountTotal(itemId) < amount) return false;
@@ -525,13 +495,13 @@ namespace Scrappaw.Inventory
         public void CraftMedkitFromScrap()
         {
             if (!RequireBunker()) return;
+            if (StationLevel(StationId.Medic) > 0) { GameManager.Instance?.PushToast("Đã chuyển sang Trạm Y Tế:", "medkit"); return; }
             if (!ConsumeItemFromAnyStorage("cloth", 1) && !ConsumeItemFromAnyStorage("tape", 1))
             {
                 GameManager.Instance?.PushToast("Trong Kho/Ba lô phải có 1 trong 2 món:", "cloth", "tape");
                 return;
             }
-            if (!TryAddItem(ItemCatalog.Get("medkit"), 1))
-                AddToStashMerged(new ItemStack(ItemCatalog.Get("medkit"), 1));
+            Give(ItemCatalog.Get("medkit"), 1);
             AudioSynth.Play("heal", 0.7f);
             GameManager.Instance?.PushToast("Chế tạo thành công +1", "medkit");
         }
@@ -617,7 +587,7 @@ namespace Scrappaw.Inventory
                 unlockedWeapons.Add(gun.id);
                 AudioSynth.Play("rare", 0.75f);
                 int gift = GunUnlockCatalog.For(gun.id)?.freeRounds ?? 0;
-                if (gift > 0) GiveRounds(ItemCatalog.Get(gun.AmmoId), gift);
+                if (gift > 0) Give(ItemCatalog.Get(gun.AmmoId), gift);
             }
             // Out in the streets a gun comes up as it was put away, empty the first time: changing guns must not beat reloading
             int mag = p.EffectiveMagSize(gun, asPrimary ? p.primaryMods : p.secondaryMods);
@@ -751,9 +721,9 @@ namespace Scrappaw.Inventory
             for (int i = backpack.Count - 1; i >= 0; i--)
             {
                 ItemDef def = backpack[i].def;
-                float heal = Mathf.Min(def.healAmount, hurt), rest = Mathf.Min(def.staminaRestore, tired), calm = Mathf.Min(def.spookRestore, p.spooked);
+                float full = HealAmount(def), heal = Mathf.Min(full, hurt), rest = Mathf.Min(def.staminaRestore, tired), calm = Mathf.Min(def.spookRestore, p.spooked);
                 if (heal < 1f && rest < 1f && calm < 5f) continue;
-                float score = heal + (rest + calm) * 0.35f - (def.healAmount - heal) * 0.5f;
+                float score = heal + (rest + calm) * 0.35f - (full - heal) * 0.5f;
                 if (score > bestScore) { bestScore = score; best = i; }
             }
             return best;
@@ -764,7 +734,7 @@ namespace Scrappaw.Inventory
             int i = BestHealingSlot(p);
             if (i < 0) return false;
             ItemDef def = backpack[i].def;
-            p.hp = Mathf.Min(p.maxHp, p.hp + def.healAmount);
+            p.hp = Mathf.Min(p.maxHp, p.hp + HealAmount(def));
             p.stamina = Mathf.Min(p.maxStamina, p.stamina + def.staminaRestore);
             p.spooked = Mathf.Max(0f, p.spooked - def.spookRestore);
             if (--backpack[i].count <= 0) backpack.RemoveAt(i);

@@ -28,12 +28,13 @@ namespace Scrappaw.Data
         }
     }
 
-    /// <summary>Something Tí makes out of scrap: a bundle of rounds, or an attachment to keep.</summary>
+    /// <summary>Something made out of scrap: a bundle of rounds, medicine, or an attachment to keep.</summary>
     public class CraftRecipe
     {
         public string id;
         public int amount = 1;
         public int level = 1;
+        public Need[] anyOf; // one of these on top of the parts, the first one that is there; null = none
         public Need[] parts;
     }
 

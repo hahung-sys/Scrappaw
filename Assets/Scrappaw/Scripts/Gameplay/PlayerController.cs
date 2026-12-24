@@ -71,6 +71,9 @@ namespace Scrappaw.Gameplay
         private float _meleeCooldown;
         private float _dodgeTimer;
         private float _heldTimer; // caught in a trap
+        private float _unhurt;    // seconds since the last blow
+        private Light _nightEyes;
+        private const float TorchRange = 20f, NightEyesHeight = 3.4f;
         public bool IsDodging => _dodgeTimer > 0f;
         /// <summary>Pins the cat to the spot. It can still turn and shoot.</summary>
         public void Hold(float seconds) => _heldTimer = Mathf.Max(_heldTimer, seconds);
@@ -147,12 +150,18 @@ namespace Scrappaw.Gameplay
             lightGo.transform.localPosition = new Vector3(0.46f, 0.82f, 1.22f);
             var l = lightGo.AddComponent<Light>();
             l.type = LightType.Spot;
-            l.range = 20f;
+            l.range = TorchRange;
             l.spotAngle = 58f;
             l.intensity = 10f;
             l.color = Palette.FlashlightWarm;
             l.enabled = flashlightOn;
             _rig.flashlight = l;
+
+            _nightEyes = new GameObject("NightEyes").AddComponent<Light>();
+            _nightEyes.transform.SetParent(transform, false);
+            _nightEyes.type = LightType.Point;
+            _nightEyes.color = Color.Lerp(Palette.BulbWork, Palette.ArmorBlue, 0.45f);
+            _nightEyes.enabled = false;
 
             var laserGo = new GameObject("Laser");
             laserGo.transform.SetParent(_rig.weaponMount, false);
@@ -166,6 +175,24 @@ namespace Scrappaw.Gameplay
             lr.startColor = lc;
             lr.endColor = lc;
             _rig.laserLine = lr;
+        }
+
+        /// <summary>The wolf charm: a longer beam, and at night a faint light around the cat. Enemies see no more than before.</summary>
+        private void ApplyWolfCharm()
+        {
+            if (Torch != null) Torch.range = TorchRange * (1f + InventorySystem.CharmPower(CharmId.Wolf));
+            if (_nightEyes == null) return;
+            var gm = GameManager.Instance;
+            int tier = InventorySystem.CharmTier(CharmId.Wolf);
+            _nightEyes.enabled = tier > 0 && gm != null && gm.phase == GamePhase.Playing && !gm.InBunker && gm.raidMood == RaidMood.Night;
+            if (!_nightEyes.enabled) return;
+            float sight = CharmCatalog.WolfSight[tier - 1];
+            // Moved away from the camera, so that its reflection on wet ground falls under the cat
+            Vector3 away = _cam != null ? transform.position - _cam.transform.position : Vector3.down;
+            away *= NightEyesHeight / Mathf.Max(1f, -away.y);
+            _nightEyes.transform.position = transform.position + new Vector3(away.x, NightEyesHeight, away.z);
+            _nightEyes.range = Mathf.Sqrt(sight * sight + NightEyesHeight * NightEyesHeight) * 1.25f;
+            _nightEyes.intensity = 4.5f + sight;
         }
 
         private void SetupThrowArc()
@@ -194,6 +221,7 @@ namespace Scrappaw.Gameplay
             FloatingCombatText.Tick(Time.deltaTime);
             bool title = GameManager.Instance != null && GameManager.Instance.phase == GamePhase.Title;
             if (Torch != null) Torch.enabled = flashlightOn && !title; // would shine right into the title's camera
+            ApplyWolfCharm();
             if (title && _rig.laserLine != null) _rig.laserLine.enabled = false;
             if (!IsAlive || GameManager.Instance == null || GameManager.Instance.IsUiBlocking)
             {
@@ -223,10 +251,13 @@ namespace Scrappaw.Gameplay
                     hp = Mathf.Min(maxHp, hp + activeMeal.flatHealPerSec * Time.deltaTime);
                 if (mealTimer <= 0f) activeMeal = null;
             }
+            _unhurt += Time.deltaTime;
+            if (_unhurt >= CharmCatalog.CatnipCalmSeconds)
+                hp = Mathf.Min(maxHp, hp + InventorySystem.CharmPower(CharmId.Catnip) * Time.deltaTime);
 
             float stamRegen = (isCrouching ? 26f : 18f) * stamMult;
             if (_dodgeTimer <= 0f) stamina = Mathf.Min(maxStamina, stamina + stamRegen * Time.deltaTime);
-            spooked = Mathf.Max(0f, spooked - 5.0f * Time.deltaTime);
+            spooked = Mathf.Max(0f, spooked - 5.0f * (1f + InventorySystem.Skill(SkillId.Calm)) * Time.deltaTime);
 
             if (GameManager.Instance.InBunker)
             {
@@ -378,6 +409,7 @@ namespace Scrappaw.Gameplay
                 bool aiming = Mouse.current.rightButton.isPressed && activeSlot != ActiveSlotType.Melee;
                 float heavyGun = activeSlot != ActiveSlotType.Melee && ActiveGun != null ? ActiveGun.moveMult : 1f;
                 float spd = (isCrouching ? crouchSpeed : baseMoveSpeed) * weightMult * heavyGun * (aiming ? 0.74f : 1f) * (wading ? 0.86f : 1f);
+                if (!isCrouching) spd *= 1f + InventorySystem.CharmPower(CharmId.Wind);
                 velocity = new Vector3(move.x, 0f, move.y) * spd;
 
                 if (move.sqrMagnitude > 0.1f && !isCrouching)
@@ -389,7 +421,7 @@ namespace Scrappaw.Gameplay
                         bool twigs = TwigPatch.Under(feet);
                         if (twigs) AudioSynth.PlayAt("twig", transform.position, 0.6f, 0.15f);
                         else if (wading) AudioSynth.PlayAt("splash", transform.position, 0.35f, 0.15f);
-                        NoiseSystem.Emit(transform.position, twigs ? TwigPatch.NoiseRadius : 5.5f, gameObject, twigs, soft: true);
+                        NoiseSystem.Emit(transform.position, (twigs ? TwigPatch.NoiseRadius : 5.5f) * (1f - InventorySystem.Skill(SkillId.Steps)), gameObject, twigs, soft: true);
                     }
                 }
             }
@@ -538,7 +570,7 @@ namespace Scrappaw.Gameplay
 
                     float spookPenalty = 1f + (spooked / 280f);
                     float modReload = mods != null ? mods.ReloadMult : 1f;
-                    reloadProgress += Time.deltaTime / (gun.reloadTime * modReload * spookPenalty);
+                    reloadProgress += Time.deltaTime / (gun.reloadTime * modReload * spookPenalty * (1f - InventorySystem.Skill(SkillId.Reload)));
                     if (reloadProgress >= 1f)
                     {
                         FinishReload(maxMag);
@@ -631,7 +663,8 @@ namespace Scrappaw.Gameplay
 
             float recoilMult = (mods != null ? mods.RecoilMult : 1f)
                 * (isCrouching ? 0.80f : 1f)
-                * (Mouse.current != null && Mouse.current.rightButton.isPressed ? 0.78f : 1f);
+                * (Mouse.current != null && Mouse.current.rightButton.isPressed ? 0.78f : 1f)
+                * (1f - InventorySystem.CharmPower(CharmId.Steady));
 
             float kick = gun.recoilKick * recoilMult;
             currentSpread = Mathf.Min(gun.spreadMax, currentSpread + gun.bloomPerShot * recoilMult);
@@ -726,7 +759,7 @@ namespace Scrappaw.Gameplay
                 to.y = 0f;
                 Vector3 dir = to.sqrMagnitude > 0.01f ? to.normalized : transform.forward;
                 bool stealthBackstab = isCrouching && enemy.IsUnaware;
-                float dmg = (heavy ? weapon.heavyDamage : weapon.lightDamage) * (stealthBackstab ? weapon.stealthMultiplier : 1f);
+                float dmg = (heavy ? weapon.heavyDamage : weapon.lightDamage) * (stealthBackstab ? weapon.stealthMultiplier : 1f) * (1f + InventorySystem.CharmPower(CharmId.Claw));
                 if (weapon.isElectricStun && enemy.IsRobotic) dmg *= 2.2f;
 
                 if (stealthBackstab)
@@ -752,7 +785,7 @@ namespace Scrappaw.Gameplay
                 if (!target.IsAlive || to.magnitude > weapon.reach + 0.8f || Vector3.Angle(transform.forward, to) > weapon.arcAngle * 0.6f) continue;
                 Vector3 spot = target.transform.position + Vector3.up * 0.75f - to.normalized * 0.3f;
                 Fx.Impact(spot, to.normalized, heavy ? Palette.UiAccent : Palette.FlashlightWarm, heavy);
-                target.TakeDamage(heavy ? weapon.heavyDamage : weapon.lightDamage, heavy ? 3 : 2, spot, to.normalized, 0f, gameObject);
+                target.TakeDamage((heavy ? weapon.heavyDamage : weapon.lightDamage) * (1f + InventorySystem.CharmPower(CharmId.Claw)), heavy ? 3 : 2, spot, to.normalized, 0f, gameObject);
                 dummies++;
             }
 
@@ -878,6 +911,7 @@ namespace Scrappaw.Gameplay
             float bestCrate = 3.0f;
             float bestPickup = 2.6f;
             float bestMapInt = 3.4f;
+            float bestStation = 3.0f;
             foreach (var col in Physics.OverlapSphere(transform.position, 3.3f))
             {
                 var pickup = col.GetComponentInParent<GroundPickup>();
@@ -902,8 +936,11 @@ namespace Scrappaw.Gameplay
                 }
 
                 var st = col.GetComponentInParent<BunkerStation>();
-                if (st != null && Vector3.Distance(transform.position, st.transform.position) < 3.0f)
-                    _nearbyStation = st;
+                if (st != null)
+                {
+                    float d = Vector3.Distance(transform.position, st.transform.position);
+                    if (d < bestStation) { bestStation = d; _nearbyStation = st; }
+                }
             }
 
             if (_nearbyMapInteractable != _holdingTarget)
@@ -927,6 +964,7 @@ namespace Scrappaw.Gameplay
                 if (_nearbyMapInteractable.CanInteract(this))
                 {
                     float holdDur = _nearbyMapInteractable.GetHoldDuration(this);
+                    if (_nearbyMapInteractable.SkillSpeedsUp) holdDur *= 1f - InventorySystem.Skill(SkillId.Hands);
                     if (holdDur <= 0.05f)
                     {
                         if (kb.eKey.wasPressedThisFrame)
@@ -975,9 +1013,13 @@ namespace Scrappaw.Gameplay
             }
             else if (_nearbyStation != null)
             {
-                currentInteractPrompt = $"[E] {_nearbyStation.stationLabel}";
+                StationDef built = StationCatalog.Get(_nearbyStation.station); // null for what does not have to be built
+                currentInteractPrompt = $"[E] {(built == null ? _nearbyStation.stationLabel : InventorySystem.Instance.StationLevel(built.id) > 0 ? built.label : built.buildLabel)}";
                 if (kb.eKey.wasPressedThisFrame)
-                    GameManager.Instance.OpenBunkerTab(_nearbyStation.targetTabIndex);
+                {
+                    if (_nearbyStation.station != StationId.None) GameManager.Instance.OpenStation(_nearbyStation.station);
+                    else GameManager.Instance.OpenBunkerTab(_nearbyStation.targetTabIndex);
+                }
             }
         }
 
@@ -1025,9 +1067,13 @@ namespace Scrappaw.Gameplay
             return _cam.WorldToScreenPoint(pushed + CameraJolt);
         }
 
+        /// <summary>An enemy went down by this cat's paw or gun.</summary>
+        public void OnKill() => stamina = Mathf.Min(maxStamina, stamina + InventorySystem.CharmPower(CharmId.Hunter));
+
         public void TakeDamage(float amount, int armorPen, Vector3 hitPoint, Vector3 pushDir, float knockback, GameObject attacker)
         {
             if (!IsAlive || _invulnTimer > 0f) return;
+            _unhurt = 0f;
 
             if (equippedMelee != null && equippedMelee.blocksBackShots && pushDir.sqrMagnitude > 0.01f)
             {
@@ -1053,7 +1099,7 @@ namespace Scrappaw.Gameplay
 
             hp -= scaled;
             float calmMult = activeMeal != null ? activeMeal.calmMult : 1f;
-            spooked = Mathf.Min(100f, spooked + scaled * 0.65f * calmMult);
+            spooked = Mathf.Min(100f, spooked + scaled * 0.65f * calmMult * (1f - InventorySystem.Skill(SkillId.Calm)));
             TopDownCameraRig.Shake(0.18f, 0.12f);
             if (_rig != null && pushDir.sqrMagnitude > 0.01f) _rig.Flinch(pushDir.normalized, 9f);
 

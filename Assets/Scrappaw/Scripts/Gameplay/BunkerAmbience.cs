@@ -18,15 +18,34 @@ namespace Scrappaw.Gameplay
         public GameObject roof;
         [Tooltip("Everything drawn outside: switched off in the bunker")]
         public GameObject streets;
+        public GameObject wings;             // all visuals, lamps and probes of both wings: active only in the bunker
+        public GameObject wingColliders;     // walls and solids of the wings: active only in the bunker
+        public GameObject doorBlockers;      // colliders that plug both doorways: active only during a raid
         public Light sun;
         public ReflectionProbe probe;
+        public ReflectionProbe[] wingProbes; // [0] west, [1] east
         public Vector3 dripSpot;
 
+        private enum BunkerZone { Hall, WestWing, EastWing }
+
         private const float BunkerViewDistance = 60f;
-        /// <summary>The camera looks no further than this, or half the screen would show bare earth.</summary>
-        private static readonly Bounds BunkerView = new Bounds(new Vector3(0f, 0f, -74.7f), new Vector3(12f, 100f, 9f));
+        private const float WingBoundaryX = 20.5f;
+        private const float ZoneHysteresis = 0.8f;
+        private const float TeleportStep = 4f;
+
+        /// <summary>
+        /// The camera looks no further than each zone's bounds, or half the screen would show bare earth.
+        /// Hall is unchanged. Each wing is 12 m wide (x = +-20..+-32, z = -87..-64.7); with offset (0, 17, -12.5),
+        /// pitch 52 deg and 52 deg FOV, X = +-19.5 keeps the outer wall and south corner inside the frame on both
+        /// 16:9 and 16:10 with minimal bare earth while keeping the doorway side of the hall in view.
+        /// </summary>
+        private static readonly Bounds HallView     = new Bounds(new Vector3(0f,     0f, -74.7f), new Vector3(12f, 100f, 9f));
+        private static readonly Bounds WestWingView = new Bounds(new Vector3(-19.5f, 0f, -74.7f), new Vector3(0f,  100f, 9f));
+        private static readonly Bounds EastWingView = new Bounds(new Vector3(19.5f,  0f, -74.7f), new Vector3(0f,  100f, 9f));
 
         private bool? _inside;
+        private BunkerZone _zone;
+        private float _lastX;
         private RaidMood _mood;
         private Volume _volume;
         private Bloom _bloom;
@@ -44,6 +63,7 @@ namespace Scrappaw.Gameplay
         private LightShadows _sunShadows;
         private bool _fog;
         private int _probeFrames = -1;
+        private int _probeIndex;
         private float _nextDrip;
         private Camera _cam;
 
@@ -90,8 +110,8 @@ namespace Scrappaw.Gameplay
             if (_inside != gm.InBunker || (!gm.InBunker && _mood != gm.raidMood)) Apply(gm.InBunker, gm.Mood);
             if (!gm.InBunker) return;
 
-            // One reflection capture per visit, once the lamps and cats are in place
-            if (_probeFrames > 0 && --_probeFrames == 0) probe.RenderProbe();
+            UpdateZone();
+            TickProbes();
 
             if (Time.time >= _nextDrip)
             {
@@ -103,19 +123,68 @@ namespace Scrappaw.Gameplay
             }
         }
 
+        private static Bounds BoundsFor(BunkerZone zone) => zone switch
+        {
+            BunkerZone.WestWing => WestWingView,
+            BunkerZone.EastWing => EastWingView,
+            _ => HallView
+        };
+
+        /// <summary>Zone for this spot. The one the cat is in reaches a little further, so a doorway never flips back and forth.</summary>
+        private static BunkerZone PickZone(float x, BunkerZone current)
+        {
+            float west = -WingBoundaryX + (current == BunkerZone.WestWing ? ZoneHysteresis : -ZoneHysteresis);
+            float east = WingBoundaryX + (current == BunkerZone.EastWing ? -ZoneHysteresis : ZoneHysteresis);
+            return x < west ? BunkerZone.WestWing : x > east ? BunkerZone.EastWing : BunkerZone.Hall;
+        }
+
+        private void UpdateZone()
+        {
+            var p = PlayerController.Instance;
+            var rig = TopDownCameraRig.Instance;
+            if (p == null || rig == null) return;
+            float x = p.transform.position.x;
+            bool jumped = Mathf.Abs(x - _lastX) > TeleportStep; // back to the title from a wing: no glide
+            _lastX = x;
+            BunkerZone next = PickZone(x, _zone);
+            if (next == _zone) return;
+            _zone = next;
+            rig.LimitView(BoundsFor(_zone), snap: jumped);
+        }
+
+        // One reflection capture per visit, spread one probe per frame once the lamps and cats are in place
+        private void TickProbes()
+        {
+            if (_probeFrames < 0) return;
+            if (_probeFrames > 0 && --_probeFrames > 0) return;
+
+            int total = 1 + (wingProbes != null ? wingProbes.Length : 0);
+            while (_probeIndex < total)
+            {
+                ReflectionProbe p = _probeIndex == 0 ? probe : wingProbes[_probeIndex - 1];
+                _probeIndex++;
+                if (p != null && p.isActiveAndEnabled)
+                {
+                    p.RenderProbe();
+                    break;
+                }
+            }
+            _probeFrames = _probeIndex < total ? 1 : -1;
+        }
+
         /// <summary>The only place that changes the light: bunker, streets as built, or streets in another mood.</summary>
         private void Apply(bool inside, RaidMoodDef mood)
         {
             _inside = inside;
             _mood = mood.id;
             MoodLight m = mood.light;
-            if (interior != null) // the bunker is part of one scene only
-            {
-                interior.SetActive(inside);
-                earthCutaway.SetActive(inside);
-                roof.SetActive(!inside);
-            }
+            if (interior != null) interior.SetActive(inside);
+            if (earthCutaway != null) earthCutaway.SetActive(inside);
+            if (roof != null) roof.SetActive(!inside);
             if (streets != null) streets.SetActive(!inside);
+            if (wings != null) wings.SetActive(inside);
+            if (wingColliders != null) wingColliders.SetActive(inside);
+            if (doorBlockers != null) doorBlockers.SetActive(!inside);
 
             sun.color = inside ? Palette.BunkerFill : m != null ? m.sun : _sunColor;
             sun.intensity = inside ? 0.55f : m != null ? m.sunIntensity : _sunIntensity;
@@ -151,8 +220,11 @@ namespace Scrappaw.Gameplay
             if (_rain != null) _rain.gameObject.SetActive(mood.rain);
             if (_leaves != null) _leaves.SetActive(!mood.rain);
             if (_cam != null) _cam.farClipPlane = inside ? BunkerViewDistance : _farClip;
-            if (inside) _probeFrames = 3;
-            if (TopDownCameraRig.Instance != null) TopDownCameraRig.Instance.LimitView(inside ? BunkerView : (Bounds?)null);
+            _probeFrames = inside ? 3 : -1;
+            _probeIndex = 0;
+            _lastX = PlayerController.Instance != null ? PlayerController.Instance.transform.position.x : 0f;
+            _zone = PickZone(_lastX, BunkerZone.Hall);
+            if (TopDownCameraRig.Instance != null) TopDownCameraRig.Instance.LimitView(inside ? BoundsFor(_zone) : (Bounds?)null);
         }
 
         private Cubemap Sky(RaidMoodDef mood)
