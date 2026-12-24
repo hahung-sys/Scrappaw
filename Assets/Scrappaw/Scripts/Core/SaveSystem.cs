@@ -30,7 +30,7 @@ namespace Scrappaw.Core
     {
         public int version;
         public bool inRaid; // still true on load = the last raid was cut off (crash / killed process)
-        public bool inBunker; // false = raid ended but its loot was not unloaded into the stash yet
+        public bool inBunker; // false = raid ended but the cat is not home yet: keys and quest items still have to be noted down
         public int difficulty;
         public int raidMood; // 0 in older saves: dusk
         public int raidMap;  // 0 in older saves: Hẻm Chợ Cũ

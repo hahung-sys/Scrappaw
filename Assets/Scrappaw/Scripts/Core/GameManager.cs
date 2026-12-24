@@ -84,7 +84,7 @@ namespace Scrappaw.Core
                 return;
             }
             // A new game starts in the bunker too, so the player can gear up before the first raid.
-            EnterBunkerHub(unloadLoot: false);
+            EnterBunkerHub(fromRaid: false);
             PushToast("Chào mừng tới Căn cứ! [Tab] chuẩn bị đồ, rồi ra Cửa Hầm phía Bắc bấm [E] để xuất kích.");
         }
 
@@ -98,7 +98,7 @@ namespace Scrappaw.Core
                 RedeployToRaid();
                 return;
             }
-            EnterBunkerHub(unloadLoot: true);
+            EnterBunkerHub(fromRaid: true);
             if (!string.IsNullOrEmpty(RaidTravel.Message)) PushToast(RaidTravel.Message);
             if (RaidTravel.ByLadder) StartCoroutine(ComeDownTheLadder());
         }
@@ -134,7 +134,7 @@ namespace Scrappaw.Core
             SaveSystem.Apply(save);
             if (save.inRaid)
                 InventorySystem.Instance?.OnPlayerDeathApplyLoss(difficulty == GameDifficulty.Chill);
-            EnterBunkerHub(unloadLoot: !save.inBunker);
+            EnterBunkerHub(fromRaid: !save.inBunker);
             PushToast(save.inRaid
                 ? "Trận trước bị ngắt giữa chừng → tính như gục ngã. Đồ trong Rùa Mai Két vẫn còn!"
                 : "Đã tải tiến trình. Chào mừng trở lại Căn cứ!");
@@ -479,11 +479,11 @@ namespace Scrappaw.Core
 
         public void EnterBunkerHub()
         {
-            if (RaidMaps.Here.hasBunker) EnterBunkerHub(unloadLoot: true);
+            if (RaidMaps.Here.hasBunker) EnterBunkerHub(fromRaid: true);
             else Leave(RaidMaps.Home, toRaid: false);
         }
 
-        private void EnterBunkerHub(bool unloadLoot)
+        private void EnterBunkerHub(bool fromRaid)
         {
             phase = GamePhase.Playing;
             InBunker = true;
@@ -502,7 +502,7 @@ namespace Scrappaw.Core
                 p.spooked = 0f;
             }
             InventorySystem.Instance?.gunUnlocks.StoreParts();
-            if (unloadLoot) InventorySystem.Instance?.DepositAllUnlockedToStash();
+            if (fromRaid) InventorySystem.Instance?.SortRaidLoot();
             AirdropDirector.Instance?.CancelDrop();
             SaveSystem.Save();
             PushToast("Căn cứ An Toàn: Gặp NPC [E] hoặc bấm Tab • Đi ra Cửa Hầm phía Bắc để Xuất kích!");

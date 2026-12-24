@@ -252,12 +252,6 @@ namespace Scrappaw.Inventory
             if (IsScarce(gun) && count > 0) GiveRounds(ItemCatalog.Get(gun.AmmoId), count);
         }
 
-        private static bool FitsHeldGun(ItemDef def)
-        {
-            var p = PlayerController.Instance;
-            return def.IsAmmo && p != null && ((p.primaryGun != null && p.primaryGun.AmmoId == def.id) || (p.secondaryGun != null && p.secondaryGun.AmmoId == def.id));
-        }
-
         public bool TryAddItem(ItemDef def, int count = 1)
         {
             if (!AddToBags(def, count)) return false;
@@ -391,15 +385,27 @@ namespace Scrappaw.Inventory
             return false;
         }
 
-        /// <summary>Automatic unload after a raid: locked slots and rounds for the guns in hand stay for the next one.</summary>
-        public void DepositAllUnlockedToStash() => DepositBackpack(includeLocked: false);
+        /// <summary>Home from a raid: everything stays in the backpack for the next one, only keys are noted down for good.</summary>
+        public void SortRaidLoot()
+        {
+            RegisterAllKeysInInventory();
+            EvaluateCollectionQuests();
+        }
 
         /// <summary>The "store everything" button: empties the whole backpack, locked slots included.</summary>
         public void DepositEverythingToStash()
         {
             if (!RequireBunker()) return;
             int stacks = backpack.Count;
-            DepositBackpack(includeLocked: true);
+            for (int i = stacks - 1; i >= 0; i--)
+            {
+                ItemStack stack = backpack[i];
+                backpack.RemoveAt(i);
+                stack.locked = false; // locks only mean something inside the backpack
+                AddToStashMerged(stack);
+            }
+            SortRaidLoot();
+            AudioSynth.Play("loot", 0.6f);
             GameManager.Instance?.PushToast(stacks > 0 ? $"Đã cất toàn bộ Ba lô ({stacks} ô) vào Kho." : "Ba lô đang trống.");
         }
 
@@ -414,21 +420,6 @@ namespace Scrappaw.Inventory
             RegisterAllKeysInInventory();
             EvaluateCollectionQuests();
             AudioSynth.Play("loot", 0.5f);
-        }
-
-        private void DepositBackpack(bool includeLocked)
-        {
-            for (int i = backpack.Count - 1; i >= 0; i--)
-            {
-                ItemStack stack = backpack[i];
-                if (!includeLocked && (stack.locked || FitsHeldGun(stack.def))) continue;
-                backpack.RemoveAt(i);
-                stack.locked = false; // locks only mean something inside the backpack
-                AddToStashMerged(stack);
-            }
-            RegisterAllKeysInInventory();
-            EvaluateCollectionQuests();
-            AudioSynth.Play("loot", 0.6f);
         }
 
         private void AddToStashMerged(ItemStack stack)
