@@ -14,6 +14,8 @@ namespace Scrappaw.Core
         public static bool ToRaid { get; private set; }
         public static bool ByLadder { get; private set; } // climbs down into the bunker
         public static string Message { get; private set; }
+        /// <summary>Set while the scene is loaded again for a game started over.</summary>
+        public static GameDifficulty? NewGame;
 
         /// <summary>News still waiting to be shown when the scene changes.</summary>
         public static readonly Queue<(string text, string[] icons)> News = new Queue<(string, string[])>();
@@ -28,6 +30,7 @@ namespace Scrappaw.Core
         {
             _data = null;
             Message = null;
+            NewGame = null;
             News.Clear();
         }
 

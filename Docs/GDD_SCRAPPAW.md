@@ -4,6 +4,8 @@
 - **Thể loại:** Top-down 3D PvE Extraction Shooter / Survival RPG (lấy cảm hứng từ *Escape from Duckov*).
 - **Engine:** Unity `6000.3.11f1` (URP, New Input System, `Unity.AI.Navigation` NavMesh).
 
+- **Màn hình vào game:** chạy ngay trong Căn cứ, camera thấp nhìn mèo và Rùa Mai Két. *Tiếp tục* / *Chơi mới* (3 độ khó) / *Điều khiển* / *Âm lượng* / *Thoát*; vào chơi thì camera lướt lên góc top-down trong 0,8 giây.
+
 ## 2. Hệ thống Vũ khí Thực Tế (Real-World Arsenal)
 - **13 Súng ngoài đời thật:**
   - *Pistol:* `Glock 19`, `Desert Eagle .50 AE`

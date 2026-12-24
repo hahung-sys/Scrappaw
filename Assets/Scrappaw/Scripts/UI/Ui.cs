@@ -23,7 +23,7 @@ namespace Scrappaw.UI
         /// <summary>Off while the mouse is a crosshair.</summary>
         public static bool TipsEnabled = true;
 
-        private static Texture2D _white, _glyphs, _stripes, _stitch, _fade, _glow, _vignette;
+        private static Texture2D _white, _glyphs, _stripes, _stitch, _fade, _glow, _vignette, _shade;
         private static readonly Font[] Fonts = new Font[3];
         private static readonly Dictionary<int, GUIStyle> Styles = new Dictionary<int, GUIStyle>();
         private static readonly GUIContent Content = new GUIContent();
@@ -63,6 +63,7 @@ namespace Scrappaw.UI
                 Fonts[2] = Resources.Load<Font>("UI/Baloo2-Bold");
                 Styles.Clear();
             }
+            if (_shade == null) _shade = MakeShade();
             if (Repainting) { _tipId = null; _tipText = null; _tipHints = null; }
         }
 
@@ -103,6 +104,18 @@ namespace Scrappaw.UI
         }
 
         public static void Glow(Rect r, Color c) => Shape(r, _glow, c, 0f, 0f);
+
+        /// <summary>Colour that is strongest at the left edge and fades out to the right.</summary>
+        public static void Shade(Rect r, Color c) => Shape(r, _shade, c, 0f, 0f);
+
+        private static Texture2D MakeShade()
+        {
+            const int n = 128;
+            var tex = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            for (int i = 0; i < n; i++) tex.SetPixel(i, 0, new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 1f, i / (n - 1f)))));
+            tex.Apply();
+            return tex;
+        }
 
         public static void Vignette(Color c) => Shape(new Rect(0f, 0f, W, H), _vignette, c, 0f, 0f);
 
@@ -325,6 +338,23 @@ namespace Scrappaw.UI
                 Fill(fill, c, Mathf.Min(radius, w * 0.5f));
                 Gradient(fill, Fade(Palette.UiTextLight, 0.30f), Mathf.Min(radius, w * 0.5f));
             }
+        }
+
+        /// <summary>Bar with a knob that is dragged with the mouse, in steps of five percent.</summary>
+        public static float Slider(Rect r, float value)
+        {
+            int id = GUIUtility.GetControlID(FocusType.Passive);
+            Event e = Event.current;
+            if (e.type == EventType.MouseDown && e.button == 0 && Hover(r)) { GUIUtility.hotControl = id; e.Use(); }
+            bool held = GUIUtility.hotControl == id;
+            if (held && e.GetTypeForControl(id) == EventType.MouseUp) { GUIUtility.hotControl = 0; e.Use(); }
+            const float knob = 18f;
+            if (held) value = Mathf.Clamp01(Mathf.Round((Mouse.x - r.x - knob * 0.5f) / (r.width - knob) * 20f) / 20f);
+            Bar(new Rect(r.x, r.center.y - 5f, r.width, 10f), (value * (r.width - knob) + knob * 0.5f) / r.width, Palette.UiAccent);
+            var k = new Rect(r.x + value * (r.width - knob), r.center.y - knob * 0.5f, knob, knob);
+            Fill(k, held || Hover(r) ? Palette.UiTextLight : Palette.UiAccent, knob * 0.5f);
+            Border(k, Palette.UiInk, 1.5f, knob * 0.5f);
+            return value;
         }
 
         /// <summary>Scroll area with a slim bar of its own. Returns the new offset; call <see cref="EndScroll"/> after the content.</summary>

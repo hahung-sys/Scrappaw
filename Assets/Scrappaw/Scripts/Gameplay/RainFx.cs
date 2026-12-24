@@ -16,6 +16,7 @@ namespace Scrappaw.Gameplay
 
         private ParticleSystem _drops, _rings;
         private AudioSource _sound;
+        private float _level; // before the player's own setting
         private Camera _cam;
         private float _dropsDue, _ringsDue;
 
@@ -46,7 +47,7 @@ namespace Scrappaw.Gameplay
 
         private void OnEnable()
         {
-            _sound.volume = 0f;
+            _sound.volume = _level = 0f;
             _sound.Play();
         }
 
@@ -60,7 +61,8 @@ namespace Scrappaw.Gameplay
         {
             var p = PlayerController.Instance;
             bool covered = p != null && RaidMaps.Here.IsCovered(p.transform.position);
-            _sound.volume = Mathf.MoveTowards(_sound.volume, covered ? CoveredVolume : OpenVolume, Time.unscaledDeltaTime * 0.12f);
+            _level = Mathf.MoveTowards(_level, covered ? CoveredVolume : OpenVolume, Time.unscaledDeltaTime * 0.12f);
+            _sound.volume = _level * SoundSettings.Ambient;
 
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             _dropsDue += DropsPerSecond * dt;

@@ -10,7 +10,7 @@ using Scrappaw.Inventory;
 namespace Scrappaw.Core
 {
     public enum GameDifficulty { Chill, Standard, Spicy }
-    public enum GamePhase { Playing, Extracted, Dead }
+    public enum GamePhase { Playing, Extracted, Dead, Title }
 
     public class GameManager : MonoBehaviour
     {
@@ -48,6 +48,12 @@ namespace Scrappaw.Core
         private bool _climbing;
         private int _deployFrame;
 
+        /// <summary>Set before the scene loads by automated tests, which start right in the bunker.</summary>
+        public static bool SkipTitle;
+        public bool CanContinue { get; private set; }  // there is a game to go back to
+        public bool RaidWasCut { get; private set; }   // the last raid ended with the game being closed
+        private const string Welcome = "Chào mừng tới Căn cứ! [Tab] chuẩn bị đồ, rồi ra Cửa Hầm phía Bắc bấm [E] để xuất kích.";
+
         private const float AutosaveInterval = 2f;
         private float _autosaveTimer;
 
@@ -58,7 +64,7 @@ namespace Scrappaw.Core
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
-            if (RaidTravel.Pending) ScreenFade = 1f;
+            if (RaidTravel.Pending || RaidTravel.NewGame.HasValue || !SkipTitle) ScreenFade = 1f;
         }
 
         private void Start()
@@ -76,16 +82,81 @@ namespace Scrappaw.Core
                 SceneManager.LoadScene(RaidMaps.Home.sceneName);
                 return;
             }
-            bool hasSave = SaveSystem.TryLoad(out SaveData save);
+            bool saved = SaveSystem.TryLoad(out SaveData save);
+            GameDifficulty? begun = RaidTravel.NewGame;
+            RaidTravel.NewGame = null;
+            SaveSystem.Paused = !saved && !begun.HasValue && !SkipTitle;
             BeginRaidState(firstRaid: true);
-            if (hasSave)
-            {
-                ResumeFromSave(save);
-                return;
-            }
-            // A new game starts in the bunker too, so the player can gear up before the first raid.
-            EnterBunkerHub(fromRaid: false);
-            PushToast("Chào mừng tới Căn cứ! [Tab] chuẩn bị đồ, rồi ra Cửa Hầm phía Bắc bấm [E] để xuất kích.");
+            if (begun.HasValue) difficulty = begun.Value;
+            if (saved) ResumeFromSave(save);
+            else EnterBunkerHub(fromRaid: false); // a new game starts in the bunker too, so the player can gear up before the first raid
+            CanContinue = saved || begun.HasValue;
+            if (begun.HasValue || SkipTitle) PushToast(RaidWasCut ? "Trận trước bị ngắt giữa chừng → tính như gục ngã. Đồ trong Rùa Mai Két vẫn còn!" : saved ? "Đã tải tiến trình. Chào mừng trở lại Căn cứ!" : Welcome);
+            else ShowTitle(glide: false);
+        }
+
+        // ---------------------------------------------------------------- title
+        /// <summary>The bunker itself is the background; the cat already carries what the save says.</summary>
+        private void ShowTitle(bool glide)
+        {
+            phase = GamePhase.Title;
+            InventoryOpen = MapOpen = DeployOpen = false;
+            ToastMessage = "";
+            var p = PlayerController.Instance;
+            var rig = TopDownCameraRig.Instance;
+            if (p == null || rig == null) { phase = GamePhase.Playing; return; }
+            TeleportPlayer(p, new Vector3(bunkerSpawn.x, 0.05f, bunkerSpawn.z)); // on its feet: nothing falls while the title is up
+            if (glide && p.activeSlot != ActiveSlotType.PrimaryGun) p.SwitchSlot(ActiveSlotType.PrimaryGun);
+            p.transform.rotation = Quaternion.Euler(0f, 212f, 0f); // half turned, so that the gun shows
+            var turtle = FindFirstObjectByType<TurtleCompanion>();
+            if (turtle != null) turtle.transform.SetPositionAndRotation(new Vector3(bunkerSpawn.x + 1.25f, 0f, bunkerSpawn.z + 0.3f), Quaternion.Euler(0f, 174f, 0f));
+            rig.ShowTitle(glide);
+        }
+
+        public void BackToTitle()
+        {
+            if (!InBunker || phase != GamePhase.Playing || _climbing) return;
+            SaveSystem.Save();
+            RaidWasCut = false;
+            CanContinue = true;
+            ShowTitle(glide: true);
+        }
+
+        public void ContinueFromTitle()
+        {
+            if (phase == GamePhase.Title && CanContinue) StartCoroutine(LeaveTitle("Chào mừng trở lại Căn cứ!"));
+        }
+
+        /// <summary>Starts over; an existing save is erased. The menu has asked before.</summary>
+        public void NewGameFromTitle(GameDifficulty chosen)
+        {
+            if (phase != GamePhase.Title || _climbing) return;
+            if (CanContinue) { StartNewGame(chosen); return; }
+            difficulty = chosen;
+            CanContinue = true;
+            SaveSystem.Paused = false;
+            SaveSystem.Save();
+            StartCoroutine(LeaveTitle(Welcome));
+        }
+
+        private IEnumerator LeaveTitle(string message)
+        {
+            _climbing = true; // nobody walks before the camera is back above
+            phase = GamePhase.Playing;
+            var rig = TopDownCameraRig.Instance;
+            rig.LeaveTitle();
+            while (rig.TitleView > 0f) yield return null;
+            _climbing = false;
+            PushToast(message);
+        }
+
+        public static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         /// <summary>Another scene has been loaded on the way to a raid or back home.</summary>
@@ -134,10 +205,8 @@ namespace Scrappaw.Core
             SaveSystem.Apply(save);
             if (save.inRaid)
                 InventorySystem.Instance?.OnPlayerDeathApplyLoss(difficulty == GameDifficulty.Chill);
+            RaidWasCut = save.inRaid;
             EnterBunkerHub(fromRaid: !save.inBunker);
-            PushToast(save.inRaid
-                ? "Trận trước bị ngắt giữa chừng → tính như gục ngã. Đồ trong Rùa Mai Két vẫn còn!"
-                : "Đã tải tiến trình. Chào mừng trở lại Căn cứ!");
         }
 
         /// <summary>Quitting mid-raid is a death, otherwise closing the game would dodge the loot loss.</summary>
@@ -149,7 +218,7 @@ namespace Scrappaw.Core
         }
 
         /// <summary>Erases the save and starts over in the bunker.</summary>
-        public void StartNewGame()
+        public void StartNewGame(GameDifficulty chosen)
         {
             if (!SaveSystem.DeleteAll())
             {
@@ -157,6 +226,17 @@ namespace Scrappaw.Core
                 return;
             }
             RaidTravel.Forget();
+            RaidTravel.NewGame = chosen;
+            StartCoroutine(StartOver());
+        }
+
+        private IEnumerator StartOver()
+        {
+            _climbing = true;
+            SaveSystem.Paused = true; // the old game must not be written again on the way
+            for (; ScreenFade < 1f; ScreenFade += Time.unscaledDeltaTime / 0.35f) yield return null;
+            ScreenFade = 1f;
+            yield return null;
             SceneManager.LoadScene(RaidMaps.Home.sceneName);
         }
 

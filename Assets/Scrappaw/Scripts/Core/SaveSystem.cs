@@ -79,6 +79,9 @@ namespace Scrappaw.Core
         /// <summary>Set before the scene loads to keep automated tests away from the real save.</summary>
         public static string DirectoryOverride;
 
+        /// <summary>True until the very first game has been begun: looking at the title must not create a save.</summary>
+        public static bool Paused;
+
         public static DateTime? LastSavedAt { get; private set; }
 
         private static string _lastJson;
@@ -92,7 +95,7 @@ namespace Scrappaw.Core
         /// <summary>Writes the current progress. Does nothing when it is identical to the last write.</summary>
         public static bool Save()
         {
-            if (_writeBlocked) return false;
+            if (_writeBlocked || Paused) return false;
             SaveData data = Capture();
             if (data == null) return false;
 

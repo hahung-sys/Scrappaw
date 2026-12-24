@@ -99,7 +99,7 @@ namespace Scrappaw.Gameplay
                 var p = PlayerController.Instance;
                 if (p == null) return;
                 float near = Mathf.Clamp01(1f - Vector3.Distance(p.transform.position, dripSpot) / 16f);
-                if (near > 0f) AudioSynth.Play("drip", 0.35f * near, 0.18f);
+                if (near > 0f) AudioSynth.Play("drip", 0.35f * near * SoundSettings.Ambient, 0.18f);
             }
         }
 

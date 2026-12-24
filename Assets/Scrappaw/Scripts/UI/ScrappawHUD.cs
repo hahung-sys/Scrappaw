@@ -38,6 +38,7 @@ namespace Scrappaw.UI
             if (p == null || gm == null) return;
             Cursor.visible = gm.IsUiBlocking; // while playing the crosshair takes its place
             RefreshMapCache();
+            TickTitle(gm);
             TickZoneAndPing(p, gm);
         }
 
@@ -87,6 +88,15 @@ namespace Scrappaw.UI
 
             Ui.Begin();
             Ui.TipsEnabled = gm.IsUiBlocking;
+            float title = TopDownCameraRig.Instance != null ? TopDownCameraRig.Instance.TitleView : 0f;
+            if (gm.phase == GamePhase.Title || title > 0f)
+            {
+                DrawTitle(p, gm, inv, title);
+                Ui.DrawTip();
+                if (gm.ScreenFade > 0f) Ui.Fill(new Rect(0f, 0f, Ui.W, Ui.H), new Color(0f, 0f, 0f, gm.ScreenFade));
+                return;
+            }
+            if (!gm.InventoryOpen) { _unlockCard = null; _settingsOpen = false; } // cards on top of the bag close with it
             bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.phase == GamePhase.Dead;
 
             DrawHurtVignette(p);
@@ -108,7 +118,6 @@ namespace Scrappaw.UI
                 if (gm.MapOpen) DrawFullMap(p, gm, inv);
                 if (gm.DeployOpen) DrawDeploy(gm);
                 if (gm.InventoryOpen) DrawMenu(p, gm, inv);
-                else _unlockCard = null;
                 if (gm.phase == GamePhase.Dead) DrawDeathScreen(gm, inv);
                 DrawToast(gm, 8f);
             }

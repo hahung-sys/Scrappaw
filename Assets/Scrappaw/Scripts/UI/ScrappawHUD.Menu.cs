@@ -14,7 +14,7 @@ namespace Scrappaw.UI
 
         private ItemStack _selected;       // stack picked in any of the grids
         private bool _editingSecondaryGun;
-        private bool _confirmNewGame;
+        private bool _settingsOpen;        // keys and volumes, on top of the window
         private float _scrollStash, _scrollQuests, _scrollOwnedGuns, _scrollShop;
         private int _shopFilter;
 
@@ -50,7 +50,7 @@ namespace Scrappaw.UI
         private void DrawMenu(PlayerController p, GameManager gm, InventorySystem inv)
         {
             Rect win = WindowRect(WinW);
-            GUI.enabled = _unlockCard == null;
+            GUI.enabled = _unlockCard == null && !_settingsOpen;
             WindowFrame(win, gm.InBunker ? Glyph.House : Glyph.Backpack, gm.InBunker ? "CĂN CỨ" : "TRONG TRẬN");
 
             float x = win.x + 206f;
@@ -60,6 +60,9 @@ namespace Scrappaw.UI
             if (gm.InBunker) x = TabButton(gm, GameManager.WorkshopTab, x, win.y + 14f, 126f, Glyph.Wrench, "Nâng cấp");
             TabButton(gm, 3, x, win.y + 14f, gm.InBunker ? 174f : 134f, gm.InBunker ? Glyph.Pot : Glyph.Scroll, gm.InBunker ? "Bếp & nhiệm vụ" : "Nhiệm vụ");
 
+            var gear = new Rect(win.xMax - 304f, win.y + 15f, 36f, 34f);
+            if (Ui.Button(gear, null, Glyph.Gear, UiButton.Quiet, true, 15f)) _settingsOpen = true;
+            if (Ui.Hover(gear)) Ui.TipText("Điều khiển và âm lượng");
             var cash = new Rect(win.xMax - 262f, win.y + 15f, 116f, 34f);
             Ui.Fill(cash, Palette.UiInk, 9f);
             Ui.Icon(new Rect(cash.x + 6f, cash.y + 3f, 28f, 28f), "ui_cash");
@@ -77,6 +80,7 @@ namespace Scrappaw.UI
             }
             GUI.enabled = true;
             if (_unlockCard != null) DrawUnlockCard(win, gm, p, inv);
+            if (_settingsOpen) _settingsOpen = DrawSettingsCard(win);
         }
 
         private static float TabButton(GameManager gm, int tab, float x, float y, float w, Glyph glyph, string text)
@@ -298,18 +302,10 @@ namespace Scrappaw.UI
         {
             if (Ui.Button(new Rect(r.x, r.yMax - 48f, r.width, 48f), "XUẤT KÍCH", Glyph.Play, UiButton.Primary, true, 18f)) gm.OpenDeploy();
             float y = r.yMax - 82f;
-            if (_confirmNewGame)
-            {
-                Ui.Text(new Rect(r.x, y - 20f, r.width, 18f), "Xóa TOÀN BỘ tiến trình?", 13f, Palette.UiBad, UiFont.Bold);
-                float half = (r.width - 6f) * 0.5f;
-                if (Ui.Button(new Rect(r.x, y, half, 28f), "Xóa hết", Glyph.Trash, UiButton.Danger, true, 12f)) { _confirmNewGame = false; gm.StartNewGame(); }
-                if (Ui.Button(new Rect(r.x + half + 6f, y, half, 28f), "Không", Glyph.None, UiButton.Normal, true, 12f)) _confirmNewGame = false;
-                return;
-            }
             bool saved = SaveSystem.LastSavedAt.HasValue;
             Ui.Glyph(new Rect(r.x, y + 6f, 16f, 16f), saved ? Glyph.Save : Glyph.Warning, saved ? Palette.UiGood : Palette.UiBad);
             Ui.Text(new Rect(r.x + 22f, y, 110f, 28f), saved ? $"Đã lưu {SaveSystem.LastSavedAt.Value:HH:mm}" : "Chưa lưu được!", 12f, Palette.UiTextMuted);
-            if (Ui.Button(new Rect(r.xMax - 104f, y, 104f, 28f), "Chơi lại…", Glyph.Repeat, UiButton.Quiet, true, 11.5f)) _confirmNewGame = true;
+            if (Ui.Button(new Rect(r.xMax - 124f, y, 124f, 28f), "Màn hình chính", Glyph.Exit, UiButton.Quiet, true, 11.5f)) gm.BackToTitle();
         }
 
         // ---------------------------------------------------------------- gunsmith

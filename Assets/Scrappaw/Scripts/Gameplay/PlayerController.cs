@@ -192,6 +192,9 @@ namespace Scrappaw.Gameplay
         private void Update()
         {
             FloatingCombatText.Tick(Time.deltaTime);
+            bool title = GameManager.Instance != null && GameManager.Instance.phase == GamePhase.Title;
+            if (Torch != null) Torch.enabled = flashlightOn && !title; // would shine right into the title's camera
+            if (title && _rig.laserLine != null) _rig.laserLine.enabled = false;
             if (!IsAlive || GameManager.Instance == null || GameManager.Instance.IsUiBlocking)
             {
                 // The key or button may be let go while a window is open, so nothing half-done is kept
@@ -243,7 +246,7 @@ namespace Scrappaw.Gameplay
             if (kb.lKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame)
             {
                 flashlightOn = !flashlightOn;
-                if (_rig.flashlight != null) _rig.flashlight.enabled = flashlightOn;
+                if (Torch != null) Torch.enabled = flashlightOn;
                 AudioSynth.Play("reload", 0.35f, 0.2f);
             }
 

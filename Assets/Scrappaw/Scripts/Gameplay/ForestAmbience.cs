@@ -9,6 +9,7 @@ namespace Scrappaw.Gameplay
     {
         private const float Loudness = 0.32f;
         private AudioSource _sound;
+        private float _level;
 
         private void Start()
         {
@@ -24,7 +25,9 @@ namespace Scrappaw.Gameplay
 
         private void Update()
         {
-            if (_sound != null) _sound.volume = Mathf.MoveTowards(_sound.volume, Loudness, Time.unscaledDeltaTime * 0.2f);
+            if (_sound == null) return;
+            _level = Mathf.MoveTowards(_level, Loudness, Time.unscaledDeltaTime * 0.2f);
+            _sound.volume = _level * SoundSettings.Ambient;
         }
     }
 }

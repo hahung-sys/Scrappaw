@@ -10,6 +10,7 @@ namespace Scrappaw.Gameplay
         private static bool _on = true; // stays as the player left it until the game closes
 
         private AudioSource _source;
+        private float _level;
 
         private void Start()
         {
@@ -28,7 +29,8 @@ namespace Scrappaw.Gameplay
             float target = 0f;
             if (_on && gm != null && gm.InBunker && p != null)
                 target = MaxVolume * Mathf.Clamp01(1.15f - Vector3.Distance(p.transform.position, transform.position) / 20f);
-            _source.volume = Mathf.MoveTowards(_source.volume, target, Time.unscaledDeltaTime * 0.25f);
+            _level = Mathf.MoveTowards(_level, target, Time.unscaledDeltaTime * 0.25f);
+            _source.volume = _level * SoundSettings.Ambient;
         }
 
         public override string GetPrompt(PlayerController p) => _on ? "[E] Tắt radio" : "[E] Bật radio";

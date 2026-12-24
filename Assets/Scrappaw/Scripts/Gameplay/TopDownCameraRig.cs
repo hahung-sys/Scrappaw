@@ -31,6 +31,15 @@ namespace Scrappaw.Gameplay
 
         /// <summary>How far kick and shake have moved the camera this frame. Aiming leaves it out.</summary>
         public Vector3 Jolt { get; private set; }
+
+        /// <summary>1 = the low view of the bunker behind the title, 0 = the view from above, between = gliding.</summary>
+        public float TitleView { get; private set; }
+        private const float TitleGlide = 0.8f, TitleFov = 40f;
+        private static readonly Vector3 TitleEye = new Vector3(1f, 4.5f, -83f), TitleLookAt = new Vector3(-2f, 1f, -73f); // higher than the walls: no sky
+        private bool _title;
+        private float _fov;
+        private Vector2 _sway;
+
         private Camera _cam;
         private Bounds? _limits;
 
@@ -38,6 +47,7 @@ namespace Scrappaw.Gameplay
         {
             Instance = this;
             _cam = GetComponent<Camera>();
+            _fov = _cam.fieldOfView;
             _steady = transform.position;
         }
 
@@ -63,6 +73,33 @@ namespace Scrappaw.Gameplay
         {
             _limits = area;
             if (target != null) SnapTo(target.position);
+        }
+
+        public void ShowTitle(bool glide)
+        {
+            _title = true;
+            if (!glide) TitleView = 1f;
+        }
+
+        public void LeaveTitle() => _title = false;
+
+        /// <summary>Lays the title view over the usual one. It drifts slowly and leans a little towards the mouse.</summary>
+        private void BlendTitle()
+        {
+            if (!_title && TitleView <= 0f) return;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f), t = Time.unscaledTime;
+            TitleView = Mathf.MoveTowards(TitleView, _title ? 1f : 0f, dt / TitleGlide);
+            Vector2 lean = Vector2.zero;
+            if (Mouse.current != null)
+            {
+                Vector2 m = Mouse.current.position.ReadValue();
+                lean = new Vector2(Mathf.Clamp01(m.x / Screen.width) - 0.5f, Mathf.Clamp01(m.y / Screen.height) - 0.5f);
+            }
+            _sway = Vector2.Lerp(_sway, lean, 1f - Mathf.Exp(-3f * dt));
+            Vector3 eye = TitleEye + new Vector3(Mathf.Sin(t * 0.21f) * 0.22f + _sway.x * 0.7f, Mathf.Sin(t * 0.16f) * 0.1f + _sway.y * 0.35f, 0f);
+            float k = Mathf.SmoothStep(0f, 1f, TitleView);
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, eye, k), Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(TitleLookAt - eye), k));
+            _cam.fieldOfView = Mathf.Lerp(_fov, TitleFov, k);
         }
 
         private Vector3 Focus(Vector3 p) => _limits.HasValue ? _limits.Value.ClosestPoint(p) : p;
@@ -108,6 +145,7 @@ namespace Scrappaw.Gameplay
             Jolt = jolt;
             transform.position = _steady + jolt;
             transform.rotation = Quaternion.Euler(52f, 0f, 0f);
+            BlendTitle();
         }
     }
 }
