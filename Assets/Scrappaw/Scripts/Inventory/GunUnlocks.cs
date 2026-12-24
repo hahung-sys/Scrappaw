@@ -129,20 +129,24 @@ namespace Scrappaw.Inventory
             return !parts.Contains(partId) && !_inv.unlockedWeapons.Contains(def.gunPartOf) && _inv.CountTotal(partId) == 0;
         }
 
+        private string AnyMissing(string gunId)
+        {
+            var open = new List<string>();
+            foreach (string part in GunUnlockCatalog.For(gunId).partIds) if (Missing(part)) open.Add(part);
+            return open.Count > 0 ? open[Random.Range(0, open.Count)] : null;
+        }
+
         /// <summary>The part hidden in this crate, or null. Nothing turns up twice.</summary>
         public ItemDef PartIn(LootCrate crate)
         {
             string id = null;
-            if (crate.guaranteedItemId == "boss_badge") id = "part_m82_scope";
+            if (!string.IsNullOrEmpty(crate.partOfGun)) id = AnyMissing(crate.partOfGun);
+            else if (crate.guaranteedItemId == "boss_badge") id = "part_m82_scope";
             else if (crate.lootPool == "airdrop") id = "part_m82_receiver";
             else if (crate.requiredKeyId == "backroom_vip") id = "part_m82_barrel";
             else if (crate.requiredKeyId == "tech_room") id = "blueprint_m32";
             else if (crate.GetComponent<RaidSpawned>() == null && RaidMaps.Here.GetZoneAt(crate.transform.position).id == "container" && Random.value < ContainerPartChance)
-            {
-                var open = new List<string>();
-                foreach (string part in GunUnlockCatalog.For("gun_pkm").partIds) if (Missing(part)) open.Add(part);
-                if (open.Count > 0) id = open[Random.Range(0, open.Count)];
-            }
+                id = AnyMissing("gun_pkm");
             return id != null && Missing(id) ? ItemCatalog.Get(id) : null;
         }
 

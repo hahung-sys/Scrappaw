@@ -26,6 +26,9 @@ namespace Scrappaw.Gameplay
 
         public static readonly Vector2[] Bridges = { new Vector2(-27f, -27f), new Vector2(0f, -34f), new Vector2(31f, -29f) };
 
+        /// <summary>The old jetty by the lake house, from the bank out to the deep water.</summary>
+        public static readonly Vector2 Pier = new Vector2(-79f, -11.4f);
+
         private static readonly TerrainPiece[] Pieces =
         {
             // Out of the stream bed
@@ -33,6 +36,7 @@ namespace Scrappaw.Gameplay
             BankRamp(-5.4f, false), BankRamp(5.4f, true), BankRamp(37.4f, true), BankRamp(37.4f, false),
             BankRamp(66f, true), BankRamp(66f, false), BankRamp(93f, true),
             Bridge(0), Bridge(1), Bridge(2),
+            new TerrainPiece { name = "Pier", center = Pier, size = new Vector2(2f, 9f), low = 0.05f, high = 0.05f, deck = true },
             // Central hill with the ranger's lookout
             Block("Hill", 2f, 14f, 40f, 28f, HillTop),
             Slope("Hill_RampS", 2f, -2.5f, 6f, 5f, 0f, 0f, HillTop), Slope("Hill_RampW", -20.5f, 18f, 5f, 5f, 90f, 0f, HillTop),
@@ -49,6 +53,38 @@ namespace Scrappaw.Gameplay
             Slope("Camp_RampS", -60f, 36.5f, 6f, 3f, 0f, 0f, CampFloor), Slope("Camp_RampE", -43.5f, 50f, 6f, 3f, -90f, 0f, CampFloor)
         };
 
+        // From the outlet over the three bridges to every place, and the old road to the checkpoint in the south-east
+        private static readonly Vector2[][] Trails =
+        {
+            Path(0f, -92f, 0f, -76f, -2f, -62f, 1f, -48f, 0f, -39f, 0f, -29f, -2f, -16f, 2f, -5f),
+            Path(-2f, -62f, -14f, -52f, -25f, -40f, -27f, -32f, -27f, -22f, -36f, -8f, -52f, 2f, -70f, 5f, -82f, 5f, -88f, 0f),
+            Path(-36f, -8f, -46f, 14f, -58f, 26f, -60f, 35f),
+            Path(1f, -48f, 16f, -46f, 28f, -40f, 31f, -34f, 31f, -24f, 32f, -8f, 38f, 10f, 52f, 22f, 58f, 33f),
+            Path(-23f, 18f, -34f, 22f, -38f, 36f, -41f, 50f),
+            Path(-34f, 22f, -28f, 40f, -14f, 50f, -4f, 56f),
+            Path(38f, 10f, 32f, 30f, 40f, 44f, 42f, 50f),
+            Path(40f, 44f, 34f, 62f, 26f, 74f),
+            Path(34f, 62f, 50f, 76f, 70f, 83f),
+            Path(16f, -46f, 34f, -60f, 52f, -66f, 72f, -70f, 97f, -73f),
+            Path(52f, 22f, 60f, 14f, 65f, 9f)
+        };
+
+        /// <summary>Things of the forest floor: x, z, yaw.</summary>
+        public static readonly Vector3[] Thickets =
+        {
+            new Vector3(-7.5f, -44f, 20f), new Vector3(9f, -23f, 70f), new Vector3(-33f, -15f, 10f), new Vector3(-51f, 9f, 40f), new Vector3(-48.5f, 28f, 80f),
+            new Vector3(-31f, 45f, 15f), new Vector3(-17f, 54f, 50f), new Vector3(10f, 53f, 0f), new Vector3(43f, 24f, 60f), new Vector3(47f, 33f, 30f), new Vector3(27f, -47f, 45f), new Vector3(29f, 66f, 85f)
+        },
+        Twigs =
+        {
+            new Vector3(-55f, 31.5f, 10f), new Vector3(-30f, 37f, 80f), new Vector3(-9f, 52.5f, 35f), new Vector3(17f, 57f, 120f), new Vector3(53f, 28.5f, 60f),
+            new Vector3(63.5f, 31f, 15f), new Vector3(-19f, -47f, 100f), new Vector3(27f, -13f, 70f), new Vector3(-31f, 13f, 20f), new Vector3(31f, 79f, 45f)
+        },
+        Traps = // two in the stream beside the bridges, the others where one would like to cut a corner
+        {
+            new Vector3(-22f, -27.5f, 0f), new Vector3(35.6f, -29f, 30f), new Vector3(-30f, 29f, 60f), new Vector3(25f, 34f, 10f), new Vector3(-13f, 41f, 45f), new Vector3(46f, 66f, 80f)
+        };
+
         // Has to come before Map, which asks it for heights
         private static readonly RaidMapDef Ground = new RaidMapDef { stream = Stream, streamBed = StreamBed, pieces = Pieces };
 
@@ -57,8 +93,9 @@ namespace Scrappaw.Gameplay
             id = RaidMapId.RungCam, sceneName = "RungCamNgoaiO", number = "Khu 2", name = "Rừng Cấm Ngoại Ô", place = "Rừng Cấm",
             features = "Đồi cao, suối trũng, xưởng cưa • 200 × 200 m",
             half = 100f, rolledExtracts = new[] { "F1", "F2" },
-            powerHint = "Tời cáp chưa có điện, hãy khởi động Máy Phát ở Tháp Viễn Thông!",
-            stream = Stream, streamBed = StreamBed, pieces = Pieces,
+            powerHint = "Tời cáp chưa có điện, hãy bật Tháp Viễn Thông!",
+            stream = Stream, streamBed = StreamBed, pieces = Pieces, trails = Trails, lake = DeepWater,
+            covered = new[] { new Rect(-20f, -77.1f, 8f, 2.6f), new Rect(-88.5f, 13f, 9f, 3f), new Rect(-27.6f, 80f, 47.6f, 6.4f) }, // ranger's hut, lake house, sawmill
             openZone = Zone("woods", "Rừng Già & Khe Suối", "RỪNG", "Đường mòn giữa các phân khu", 0f, 0f, 200f, 200f, Palette.PropAwningSage, 1),
             zones = new[]
             {
@@ -66,31 +103,50 @@ namespace Scrappaw.Gameplay
                 Zone("lake", "Hồ Nước Lặng & Nhà Sàn", "HỒ", "Đồ ăn • Thuốc men", -80f, -34f, 38f, 62f, Palette.ArmorBlue, 1),
                 Zone("hill", "Đồi Trung Tâm & Chòi Canh", "ĐỒI", "Nhìn xa • Lính bắn tỉa", 2f, 14f, 44f, 34f, Palette.GearOlive, 2),
                 Zone("camp", "Trại Phỉ Đường Đèo", "TRẠI PHỈ", "Đạn dược • Can xăng • Ắc quy", -60f, 50f, 36f, 32f, Palette.PropAwningWarm, 2),
-                Zone("tower", "Tháp Viễn Thông Rỉ Sét", "THÁP", "Máy phát điện cho F4", 58f, 48f, 30f, 32f, Palette.EnemyGuard, 2),
-                Zone("sawmill", "Xưởng Cưa Hoang", "XƯỞNG CƯA", "Canh gác đông • Hòm vũ khí", -4f, 73f, 56f, 38f, Palette.WallBrick, 3)
+                Zone("tower", "Tháp Viễn Thông Rỉ Sét", "THÁP", "Phát sóng để mở F4 • Tiếp tế", 58f, 48f, 30f, 32f, Palette.EnemyGuard, 2),
+                Zone("sawmill", "Xưởng Cưa Hoang", "XƯỞNG CƯA", "Thợ Săn Chột • Phòng két", -4f, 73f, 56f, 38f, Palette.WallBrick, 3)
             },
             enemySpawns = new[]
             {
-                new EnemySpawnDef(EnemyArchetype.Scav, At(-14f, -52f), At(-14f, -52f), At(14f, -54f), At(20f, -44f), At(-20f, -44f)),
-                new EnemySpawnDef(EnemyArchetype.Scav, At(50f, -50f), At(50f, -50f), At(76f, -60f), At(60f, -36f)),
-                new EnemySpawnDef(EnemyArchetype.Scav, At(-54f, -62f), At(-54f, -62f), At(-34f, -48f), At(-48f, -76f)),
+                // edge of the forest and paths
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-14f, -52f), At(-14f, -52f), At(14f, -54f), At(20f, -44f), At(-20f, -44f)).With("gun_glock19"),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(50f, -50f), At(50f, -50f), At(76f, -60f), At(60f, -36f)).With("gun_sawnoff"),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-54f, -62f), At(-54f, -62f), At(-34f, -48f), At(-48f, -76f)).With("gun_glock19"),
                 new EnemySpawnDef(EnemyArchetype.Rusher, At(-14f, -26f), At(-14f, -26f), At(16f, -22f), At(26f, -8f)),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-48f, -34f, 0f), At(-48f, -34f, 0f), At(-60f, -36f, 0f)),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-44f, -31f, 0f), At(-44f, -31f, 0f), At(-57f, -33f, 0f)),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(80f, -20f), At(80f, -20f), At(66f, -26f), At(84f, -40f)),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(83f, -17f), At(83f, -17f), At(69f, -23f), At(87f, -37f)),
+                // hill
                 new EnemySpawnDef(EnemyArchetype.Sniper, At(10f, 20f), At(10f, 20f), At(11f, 18.6f)),
-                new EnemySpawnDef(EnemyArchetype.Scav, At(-8f, 8f), At(-8f, 8f), At(2f, 4f), At(2f, -10f), At(-26f, 18f)),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-8f, 8f), At(-8f, 8f), At(2f, 4f), At(2f, -10f), At(-26f, 18f)).With("gun_sawnoff"),
+                new EnemySpawnDef(EnemyArchetype.ForestScout, At(-14f, 25f), At(-14f, 25f), At(-15f, 12f)).With("gun_mosin"),
+                // camp
                 new EnemySpawnDef(EnemyArchetype.Rusher, At(-60f, 46f), At(-60f, 46f), At(-50f, 54f), At(-66f, 53f)),
-                new EnemySpawnDef(EnemyArchetype.Scav, At(-60f, 30f), At(-60f, 30f), At(-36f, 34f), At(-36f, 52f)),
-                new EnemySpawnDef(EnemyArchetype.Guard, At(58f, 44f), At(58f, 44f), At(64f, 52f), At(50f, 50f), At(58f, 30f)),
-                new EnemySpawnDef(EnemyArchetype.Guard, At(-12f, 68f), At(-12f, 68f), At(10f, 68f), At(-4f, 52f)),
-                new EnemySpawnDef(EnemyArchetype.Guard, At(12f, 78f), At(12f, 78f), At(-20f, 80f), At(-4f, 72f)),
-                new EnemySpawnDef(EnemyArchetype.Rusher, At(34f, 70f), At(34f, 70f), At(36f, 48f), At(30f, 88f))
+                new EnemySpawnDef(EnemyArchetype.Rusher, At(-60f, 30f), At(-60f, 30f), At(-36f, 34f), At(-36f, 52f)).With("gun_uzi"),
+                // tower
+                new EnemySpawnDef(EnemyArchetype.Guard, At(58f, 44f), At(58f, 44f), At(64f, 52f), At(50f, 50f), At(58f, 30f)).With("gun_ak74m"),
+                new EnemySpawnDef(EnemyArchetype.ForestScout, At(66.4f, 48f), At(66.4f, 48f), At(65f, 53f)).With("gun_mosin"),
+                new EnemySpawnDef(EnemyArchetype.Rusher, At(34f, 70f), At(34f, 70f), At(36f, 48f), At(30f, 88f)).With("gun_uzi"),
+                // sawmill: the hunter and his guards
+                new EnemySpawnDef(EnemyArchetype.Guard, At(-12f, 68f), At(-12f, 68f), At(10f, 68f), At(-4f, 52f)).With("gun_ak74m"),
+                new EnemySpawnDef(EnemyArchetype.Guard, At(12f, 78f), At(12f, 78f), At(-12f, 77f), At(-4f, 72f)).With("gun_ak74m"),
+                new EnemySpawnDef(EnemyArchetype.BossHunter, At(3f, 74f), At(3f, 74f), At(-9f, 75f), At(1f, 69f)).With("gun_pkm")
             },
-            airdropSpots = new[] { At(-30f, 2f, 0f), At(34f, 14f, 0f), At(-26f, -58f, 0f), At(56f, -70f, 0f), At(-34f, 70f, 0f) }
+            airdropSpots = new[] { At(-30f, 2f, 0f), At(34f, 14f, 0f), At(-26f, -58f, 0f), At(56f, -70f, 0f), At(-34f, 70f, 0f), At(37f, 56f, 0f) }
         };
 
         private static MapZoneDef Zone(string id, string name, string label, string subtitle, float x, float z, float w, float d, Color color, int danger) => new MapZoneDef
         {
             id = id, name = name, shortLabel = label, subtitle = subtitle, center = new Vector2(x, z), size = new Vector2(w, d), color = color, danger = danger
         };
+
+        private static Vector2[] Path(params float[] xz)
+        {
+            var points = new Vector2[xz.Length / 2];
+            for (int i = 0; i < points.Length; i++) points[i] = new Vector2(xz[i * 2], xz[i * 2 + 1]);
+            return points;
+        }
 
         /// <summary>A spot on the topmost floor.</summary>
         public static Vector3 At(float x, float z, float above = 0.1f) => new Vector3(x, Ground.Top(x, z) + above, z);

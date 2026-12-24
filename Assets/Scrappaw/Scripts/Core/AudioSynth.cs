@@ -91,6 +91,16 @@ namespace Scrappaw.Core
             { "whoosh",    new SoundProfile(14f,  PrioritySmall) },
             { "pin",       new SoundProfile(14f,  PrioritySmall) },
             { "charged",   new SoundProfile(14f,  PrioritySmall) },
+            // Forest
+            { "twig",      new SoundProfile(16f,  PrioritySmall) },
+            { "splash",    new SoundProfile(14f,  PrioritySmall) },
+            { "rustle",    new SoundProfile(12f,  PrioritySmall) },
+            { "hammer",    new SoundProfile(26f,  PriorityMid) },
+            { "trap",      new SoundProfile(26f,  PriorityMid) },
+            { "growl",     new SoundProfile(22f,  PriorityMid) },
+            { "bark",      new SoundProfile(30f,  PriorityMid) },
+            { "mg",        new SoundProfile(48f,  PriorityLoud) },
+            { "signal",    new SoundProfile(60f,  PriorityLoud) },
         };
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
@@ -191,6 +201,14 @@ namespace Scrappaw.Core
             _clips["engine"]    = MakeNoiseBurst("engine",    0.55f, 160f, 0.55f, false);
             _clips["drip"]      = MakeTone("drip",            0.07f, 1500f, 620f, 0.30f);
             _clips["plane"]     = MakeNoiseBurst("plane",     1.40f, 260f, 0.40f, false);
+            _clips["rustle"]    = MakeNoiseBurst("rustle",    0.24f, 2600f, 0.16f, false);
+            _clips["twig"]      = ForestSounds.Twig();
+            _clips["splash"]    = ForestSounds.Splash();
+            _clips["hammer"]    = ForestSounds.Hammer();
+            _clips["trap"]      = ForestSounds.TrapSnap();
+            _clips["signal"]    = ForestSounds.Signal();
+            _clips["growl"]     = ForestSounds.Growl();
+            _clips["bark"]      = ForestSounds.Bark();
         }
 
         public static void Play(string key, float volume = 1f, float pitchJitter = 0.06f)

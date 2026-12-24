@@ -35,3 +35,37 @@ Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống N
 - **AI Tuần Tra `NavMesh`:** 15 kẻ địch thuộc 6 chủng loại di chuyển theo lộ trình tuần tra trên `NavMesh` đã bake sẵn, biết vòng qua tường/container/xe cộ, gọi đồng đội gần đó cảnh giác và không vượt vào vùng Bunker.
 - **Bản đồ Chiến thuật `[M]` & Mini-Map:** Hiển thị toàn cảnh 8 phân khu, trạng thái `E1–E4`, vị trí Máy phát, Cửa két, Pháo sáng tiếp tế, Rùa Mai Két và cho phép click chuột trái đặt **Điểm đánh dấu đường đi `◆`** hiện khoảng cách trực tiếp trên màn hình.
 - **28 Hòm Đồ Chuyên Biệt + 36 Điểm Vật Phẩm Rời** (tự động thay đổi tỉ lệ xuất hiện & chủng loại theo phân khu ở các lượt xuất kích tiếp theo) cùng **11 Nhiệm Vụ Cư Dân Bunker**.
+
+## 4. Bản đồ 2 — Rừng Cấm Ngoại Ô (200 × 200m)
+Đi từ bảng Xuất Kích ở Căn cứ (`Q` đổi khu). Địa hình cao thấp: đồi 1.75m, đài quan sát 3.2m, lòng suối −1.1m; vách đất chắn đạn và tầm nhìn, nhảy xuống được nhưng không trèo ngược lên.
+1. **Miệng Cống Xả & Bìa Rừng Nam:** nơi bắt đầu, lán kiểm lâm.
+2. **Rừng Già & Khe Suối:** 3 cầu gỗ, lòng suối lội được.
+3. **Hồ Nước Lặng & Nhà Sàn:** đồ ăn, thuốc.
+4. **Đồi Trung Tâm & Chòi Canh:** lính bắn tỉa, hòm trinh sát.
+5. **Trại Phỉ Đường Đèo:** hòm đạn, ắc quy, can xăng.
+6. **Tháp Viễn Thông Rỉ Sét:** linh kiện, cầu chì, tháp phát sóng.
+7. **Xưởng Cưa Hoang:** trùm *Thợ Săn Chột* và Phòng Két Quân Nhu.
+
+### Cơ chế riêng
+- **Cầu gãy (`BrokenBridge`):** cả 3 cầu sập nhịp giữa lúc vào trận. Tốn 2 Gỗ, giữ `[E]` 4 giây (2.4 giây với Xà Beng hoặc Rìu), tiếng búa vang 14m. Sửa xong thì địch cũng đi qua được.
+- **Bụi rậm (`StealthBush`):** ngồi trong bụi, tầm nhìn của địch chưa giao chiến còn 42%, nhưng không dưới 3m.
+- **Bãi cành khô (`TwigPatch`):** chạy qua kêu xa 11m (bước thường 5.5m); đi ngồi thì êm. **Lội suối** chậm 14%.
+- **Tháp Viễn Thông (`SignalTower`):** cần Cầu chì hoặc Ắc quy, trụ 9 giây ồn ào. Xong thì mở `F4`, hiện mọi hòm chưa mở trên bản đồ và gọi thêm một thùng tiếp tế gần tháp. Trước đó bản đồ chỉ hiện các hòm ở gần.
+- **Bẫy kẹp (`ForestTrap`):** 6 cái. Đạp trúng bị giữ chân 1.2 giây, mất ít máu, kêu xa 12m. Giữ `[E]` 2 giây để gỡ lấy Ốc vít hoặc Ống thép.
+- **Phòng Két Quân Nhu:** chỉ mở bằng chìa khóa rơi từ Thợ Săn Chột, không phá được.
+- **Rút lui:** `F1` và `F2` thay phiên mở; `F3` luôn mở nhưng cần Xà Beng/Rìu; `F4` cần Tháp Viễn Thông.
+
+### Địch (19)
+Địch ở khu này cầm súng thật và rơi đúng loại đạn của súng đó (`EnemyGun.cs`).
+
+| Loại | Vũ khí |
+|---|---|
+| Thú Hoang (`Feral`) | Khựng lại gầm gừ rồi vồ; né sang bên là trượt |
+| Mèo Mướp | Glock 19 hoặc shotgun hai nòng cưa ngắn |
+| Mèo Côn Đồ | Gậy bóng chày hoặc Uzi |
+| Mèo Canh Gác | AK-74M, loạt 3 viên |
+| Trinh Sát Rừng (`ForestScout`), Mèo Mắt Cú | Súng ngắm, có tia laser báo trước |
+| Trùm Thợ Săn Chột (`BossHunter`) | PKM khi ở xa, shotgun M870 khi áp sát; vùng đỏ báo trước mỗi loạt |
+
+### Nhiệm vụ 12–16
+Hiện ra sau khi hạ Đại Ca Sẹo: lấy đồ ăn ở nhà sàn, sửa một cây cầu, bật tháp, mở phòng két, hạ Thợ Săn Chột.

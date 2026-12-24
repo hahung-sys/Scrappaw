@@ -639,15 +639,15 @@ namespace Scrappaw.UI
         private void DrawQuestBoard(Rect r, InventorySystem inv, int columns)
         {
             Ui.Card(r);
-            float y = SectionTitle(r.x + 12f, r.y + 8f, r.width - 24f, Glyph.Scroll, "Bảng nhiệm vụ", $"Đã xong {CountCompletedQuests(inv)}/{inv.quests.Count}");
+            float y = SectionTitle(r.x + 12f, r.y + 8f, r.width - 24f, Glyph.Scroll, "Bảng nhiệm vụ", $"Đã xong {CountCompletedQuests(inv)}/{inv.OfferedQuests.Count}");
             var view = new Rect(r.x + 10f, y, r.width - 20f, r.yMax - y - 10f);
             var order = new List<QuestState>();
-            foreach (var q in inv.quests) if (!q.completed) order.Add(q);
+            foreach (var q in inv.OfferedQuests) if (!q.completed) order.Add(q);
             foreach (var q in inv.quests) if (q.completed) order.Add(q);
             const float h = 78f;
             float w = (view.width - 12f - (columns - 1) * 8f) / columns;
             // Open quests, then the special guns, then what is done
-            int open = inv.quests.Count - CountCompletedQuests(inv), specials = GunUnlockCatalog.All.Length;
+            int open = inv.OfferedQuests.Count - CountCompletedQuests(inv), specials = GunUnlockCatalog.All.Length;
             _scrollQuests = Ui.BeginScroll(view, _scrollQuests, Mathf.CeilToInt((order.Count + specials) / (float)columns) * (h + 6f) - 6f);
             for (int i = 0; i < order.Count + specials; i++)
             {

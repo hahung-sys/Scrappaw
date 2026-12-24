@@ -92,7 +92,7 @@ namespace Scrappaw.Gameplay
         private bool GroundOnScreen(out Vector3 at)
         {
             Ray ray = _cam.ViewportPointToRay(new Vector3(Random.Range(-0.05f, 1.05f), Random.Range(-0.05f, 1.05f), 0f));
-            at = ray.direction.y < -0.05f ? RaidMaps.Here.UnderRay(ray, 0f) : default;
+            at = ray.direction.y < -0.05f ? RaidMaps.Here.RoughlyUnderRay(ray) : default;
             return ray.direction.y < -0.05f && !RaidMaps.Here.IsCovered(at);
         }
 

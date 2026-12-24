@@ -12,13 +12,14 @@ namespace Scrappaw.Gameplay
         public Vector2 center, size; // size: across, along
         public float yaw, low, high;
         public bool deck;            // a thin floor: the block does not reach down to the ground
+        public float gap;            // half the length of a hole in its middle: a broken bridge
 
         public bool HeightAt(float x, float z, out float height)
         {
             float a = yaw * Mathf.Deg2Rad, sin = Mathf.Sin(a), cos = Mathf.Cos(a), dx = x - center.x, dz = z - center.y;
             float across = dx * cos - dz * sin, along = dx * sin + dz * cos;
             height = Mathf.Lerp(low, high, along / size.y + 0.5f);
-            return Mathf.Abs(across) <= size.x * 0.5f && Mathf.Abs(along) <= size.y * 0.5f;
+            return Mathf.Abs(across) <= size.x * 0.5f && Mathf.Abs(along) <= size.y * 0.5f && (gap <= 0f || Mathf.Abs(along) >= gap);
         }
     }
 
@@ -41,6 +42,8 @@ namespace Scrappaw.Gameplay
         public EnemySpawnDef[] enemySpawns;
         public Vector3[] airdropSpots;
         public Rect[] covered = System.Array.Empty<Rect>(); // roofed halls: no rain
+        public Vector2[][] trails = System.Array.Empty<Vector2[]>(); // trodden paths, painted on the ground and drawn on the map
+        public Rect lake;            // deep water, drawn on the map
         public float[] roadsX = System.Array.Empty<float>(), roadsZ = System.Array.Empty<float>(); // drawn on the map
         public string[] rolledExtracts; // two that take turns, at least one of them open
         public string powerHint;     // where the extract without power gets it from
@@ -69,6 +72,15 @@ namespace Scrappaw.Gameplay
             south = north = 0f;
             return false;
         }
+
+        public void SetGap(string piece, float half)
+        {
+            for (int i = 0; i < pieces.Length; i++)
+                if (pieces[i].name == piece) pieces[i].gap = half;
+        }
+
+        /// <summary>Shallow water that comes up to the paws.</summary>
+        public bool Wades(Vector3 feet) => !Flat && feet.y < streamBed + 0.3f && InStream(feet.x, feet.z);
 
         /// <summary>Height of the floor under a point. Floors more than a step above it do not count.</summary>
         public float GroundBelow(Vector3 p, float step = 0.6f)
@@ -109,7 +121,32 @@ namespace Scrappaw.Gameplay
             return ray.GetPoint(far);
         }
 
+        /// <summary>Like <see cref="UnderRay"/> on the ground, but in three looks instead of dozens: beside a ledge it may miss a little.</summary>
+        public Vector3 RoughlyUnderRay(Ray ray)
+        {
+            float down = Mathf.Min(ray.direction.y, -0.05f);
+            Vector3 at = ray.GetPoint(-ray.origin.y / down);
+            if (Flat) return at;
+            for (int i = 0; i < 2; i++) at = ray.GetPoint((Top(at.x, at.z) - ray.origin.y) / down);
+            return at;
+        }
+
         private bool Above(Vector3 p, float lift) => p.y > Top(p.x, p.z) + lift;
+
+        /// <summary>How far a spot is from the middle of the nearest path.</summary>
+        public float TrailDistance(float x, float z)
+        {
+            float best = float.MaxValue;
+            var p = new Vector2(x, z);
+            foreach (Vector2[] trail in trails)
+                for (int i = 1; i < trail.Length; i++)
+                {
+                    Vector2 a = trail[i - 1], ab = trail[i] - a;
+                    float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
+                }
+            return Mathf.Sqrt(best);
+        }
 
         // ---- places
         public bool IsCovered(Vector3 p)
@@ -140,6 +177,7 @@ namespace Scrappaw.Gameplay
             cc.center = new Vector3(0f, 0.8f, 0f);
             var ai = go.AddComponent<EnemyAI>();
             ai.archetype = def.type;
+            ai.gunId = def.gun;
             ai.patrolRoute = (Vector3[])def.route.Clone(); // the enemy moves its points onto the NavMesh
             return ai;
         }

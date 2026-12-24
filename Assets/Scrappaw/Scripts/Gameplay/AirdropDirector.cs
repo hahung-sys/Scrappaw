@@ -33,6 +33,10 @@ namespace Scrappaw.Gameplay
         private Light _flare;
         private LootCrate _crate;
 
+        /// <summary>Crates that landed before the one on its way now.</summary>
+        public readonly List<LootCrate> Earlier = new List<LootCrate>();
+        private Vector3? _calledTo;
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(this); return; }
@@ -44,6 +48,8 @@ namespace Scrappaw.Gameplay
             if (_root != null) Destroy(_root);
             _root = null;
             _crate = null;
+            Earlier.Clear();
+            _calledTo = null;
             Landed = false;
             _scheduled = true;
             _timeUntilDrop = Random.Range(dropWindowSeconds.x, dropWindowSeconds.y);
@@ -52,10 +58,42 @@ namespace Scrappaw.Gameplay
         public void CancelDrop()
         {
             _scheduled = false;
+            _calledTo = null;
+            Earlier.Clear();
             if (_root != null) Destroy(_root);
             _root = null;
             _crate = null;
             Landed = false;
+        }
+
+        /// <summary>The tower calls a plane: one more drop, at the spot nearest to it.</summary>
+        public void CallNear(Vector3 tower) => _calledTo = tower;
+
+        /// <summary>A crate on the ground makes room for the next one. It stays where it is.</summary>
+        private bool ReadyForNext()
+        {
+            if (_root == null) return true;
+            if (!Landed) return false;
+            if (!Looted) Earlier.Add(_crate);
+            _root = null;
+            _flare = null;
+            _crate = null;
+            Landed = false;
+            return true;
+        }
+
+        private Vector3 SpotNear(Vector3 tower)
+        {
+            Vector3 best = default;
+            float bestD = float.MaxValue;
+            foreach (Vector3 s in RaidMaps.Here.airdropSpots)
+            {
+                float d = (s - tower).sqrMagnitude;
+                if (d >= bestD || Earlier.Exists(c => c != null && (c.transform.position - s).sqrMagnitude < 16f)) continue;
+                bestD = d;
+                best = s;
+            }
+            return best;
         }
 
         private void Update()
@@ -63,10 +101,21 @@ namespace Scrappaw.Gameplay
             var gm = GameManager.Instance;
             if (gm == null || gm.InBunker || gm.phase != GamePhase.Playing) return;
 
-            if (_scheduled && _root == null)
+            if (_scheduled) _timeUntilDrop -= Time.deltaTime;
+            if (_calledTo is Vector3 tower)
             {
-                _timeUntilDrop -= Time.deltaTime;
-                if (_timeUntilDrop <= 0f) SpawnDrop();
+                if (ReadyForNext())
+                {
+                    _calledTo = null;
+                    SpawnDrop(SpotNear(tower));
+                    return;
+                }
+            }
+            else if (_scheduled && _timeUntilDrop <= 0f && ReadyForNext())
+            {
+                _scheduled = false;
+                Vector3[] spots = System.Array.FindAll(RaidMaps.Here.airdropSpots, s => !Earlier.Exists(c => c != null && (c.transform.position - s).sqrMagnitude < 16f));
+                SpawnDrop(spots[Random.Range(0, spots.Length)]);
                 return;
             }
 
@@ -85,11 +134,9 @@ namespace Scrappaw.Gameplay
                 _flare.intensity = (Looted ? 2f : 10f) + Mathf.PingPong(Time.time * 22f, 6f);
         }
 
-        private void SpawnDrop()
+        private void SpawnDrop(Vector3 spot)
         {
-            _scheduled = false;
-            Vector3[] spots = RaidMaps.Here.airdropSpots;
-            DropPosition = spots[Random.Range(0, spots.Length)];
+            DropPosition = spot;
             MapZoneDef zone = RaidMaps.Here.GetZoneAt(DropPosition);
 
             _root = new GameObject("Airdrop_SupplyDrop");

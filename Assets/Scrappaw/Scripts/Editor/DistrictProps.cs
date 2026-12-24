@@ -43,7 +43,7 @@ namespace Scrappaw.Editor
             k.Ball(_rubber, new Vector3(-1.5f, 0.24f, -0.5f), new Vector3(0.62f, 0.5f, 0.6f), 10);
         }
 
-        private static void JerseyBarrier(PropKit k)
+        internal static void JerseyBarrier(PropKit k)
         {
             k.Box(_wall, new Vector3(0f, 0.14f, 0f), new Vector3(3.4f, 0.28f, 0.74f), 0.04f);
             for (int s = -1; s <= 1; s += 2) k.Box(_wall, new Vector3(0f, 0.36f, s * 0.17f), new Vector3(3.36f, 0.42f, 0.2f), 0.03f, Quaternion.Euler(s * -24f, 0f, 0f));
@@ -134,7 +134,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ cars
 
-        private static void Car(PropKit k, Material paint, bool wreck, float y = 0f)
+        internal static void Car(PropKit k, Material paint, bool wreck, float y = 0f)
         {
             Vector3 u = Vector3.up * y;
             k.Box(paint, u + new Vector3(0f, 0.66f, 0f), new Vector3(2.26f, 0.5f, 4.75f), 0.17f);
@@ -289,7 +289,7 @@ namespace Scrappaw.Editor
             k.Box(_hazard, new Vector3(0.7f, -1.12f, -2.06f), new Vector3(2.0f, 0.24f, 0.02f), 0f);
         }
 
-        private static void Sandbags(PropKit k)
+        internal static void Sandbags(PropKit k)
         {
             for (int row = 0; row < 4; row++)
             {
@@ -302,7 +302,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void Pallet(PropKit k, float y, float size, int layers)
+        internal static void Pallet(PropKit k, float y, float size, int layers)
         {
             for (int l = 0; l < layers; l++)
             {
@@ -414,7 +414,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Slatted crate in the current frame (PropLibrary.Crate moves the frame).</summary>
-        private static void CrateAt(PropKit k, Vector3 p, float s)
+        internal static void CrateAt(PropKit k, Vector3 p, float s)
         {
             float h = s * 0.5f, t = s * 0.11f;
             k.Box(_woodLight, p + new Vector3(0f, h, 0f), Vector3.one * s * 0.92f, 0.01f);

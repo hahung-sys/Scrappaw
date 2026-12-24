@@ -17,6 +17,7 @@ namespace Scrappaw.Inventory
         public int target;
         public int rewardCash;
         public bool completed;
+        public string after;    // stays hidden until this quest is done
         public string[] itemIds = System.Array.Empty<string>(); // items the quest is about, shown as pictures
     }
 
@@ -94,18 +95,29 @@ namespace Scrappaw.Inventory
         private void SeedQuests()
         {
             quests.Clear();
-            quests.Add(new QuestState { id = "q1_kills", npcName = "Sói (Vũ khí)", title = "1. Dọn dẹp vòng ngoài", description = "Hạ 3 kẻ địch ở Khu Chợ Cũ", target = 3, rewardCash = 240 });
+            quests.Add(new QuestState { id = "q1_kills", npcName = "Sói (Vũ khí)", title = "1. Dọn dẹp vòng ngoài", description = "Hạ 3 kẻ địch", target = 3, rewardCash = 240 });
             quests.Add(new QuestState { id = "q2_bench", npcName = "Tí (Kỹ thuật)", title = "2. Gia cố Bàn Chế Tạo", description = "Gom 5 món vật liệu", itemIds = new[] { "wood", "screw", "tape" }, target = 5, rewardCash = 260 });
             quests.Add(new QuestState { id = "q3_food", npcName = "Bơ (Bếp)", title = "3. Nhu yếu phẩm dã chiến", description = "Mang về 3 món đồ ăn", itemIds = new[] { "fish_can", "warm_milk", "mre_pack" }, target = 3, rewardCash = 220 });
             quests.Add(new QuestState { id = "q4_melee", npcName = "Sói (Vũ khí)", title = "4. Cận chiến êm ái", description = "Hạ 2 địch bằng Vũ khí cận chiến", target = 2, rewardCash = 350 });
             quests.Add(new QuestState { id = "q5_smoke", npcName = "Sói (Vũ khí)", title = "5. Che mắt bằng Khói M18", description = "Ném 1 quả lựu đạn khói", itemIds = new[] { "thr_smoke" }, target = 1, rewardCash = 180 });
-            quests.Add(new QuestState { id = "q6_crowbar", npcName = "Tí (Kỹ thuật)", title = "6. Tuyến thoát ngầm", description = "Cạy nắp cống E2 và rút lui qua đó", itemIds = new[] { "melee_crowbar", "melee_axe" }, target = 1, rewardCash = 420 });
+            quests.Add(new QuestState { id = "q6_crowbar", npcName = "Tí (Kỹ thuật)", title = "6. Tuyến thoát ngầm", description = "Cạy nắp cống E2 ở Hẻm Chợ Cũ và rút lui qua đó", itemIds = new[] { "melee_crowbar", "melee_axe" }, target = 1, rewardCash = 420 });
             quests.Add(new QuestState { id = "q7_battery", npcName = "Tạ (Gym)", title = "7. Nguồn điện hạng nặng", description = "Mang 1 bình về Căn cứ (nên cất vào Rùa Mai Két!)", itemIds = new[] { "car_battery" }, target = 1, rewardCash = 500 });
-            quests.Add(new QuestState { id = "q8_boss", npcName = "Sói (Vũ khí)", title = "8. Trùm Kho Sau Chợ", description = "Hạ Boss Đại Ca Sẹo tại Kho Hàng Sau Chợ", target = 1, rewardCash = 1000 });
-            quests.Add(new QuestState { id = "q9_power", npcName = "Tí (Kỹ thuật)", title = "9. Thắp sáng Bãi Container", description = "Khởi động Máy Phát Điện ở Trạm Biến Áp bằng 1 trong", itemIds = new[] { "fuse", "fuel_can", "car_battery" }, target = 1, rewardCash = 380 });
-            quests.Add(new QuestState { id = "q10_vault", npcName = "Sói (Vũ khí)", title = "10. Phá cửa Phòng Két", description = "Mở Cửa Phòng Két VIP trong Kho Sau Chợ", itemIds = new[] { "key_backroom", "melee_axe" }, target = 1, rewardCash = 450 });
+            quests.Add(new QuestState { id = "q8_boss", npcName = "Sói (Vũ khí)", title = "8. Trùm Kho Sau Chợ", description = "Hạ Đại Ca Sẹo tại Kho Hàng Sau Chợ, Hẻm Chợ Cũ", target = 1, rewardCash = 1000 });
+            quests.Add(new QuestState { id = "q9_power", npcName = "Tí (Kỹ thuật)", title = "9. Thắp sáng Bãi Container", description = "Khởi động Máy Phát ở Trạm Biến Áp, Hẻm Chợ Cũ, bằng 1 trong", itemIds = new[] { "fuse", "fuel_can", "car_battery" }, target = 1, rewardCash = 380 });
+            quests.Add(new QuestState { id = "q10_vault", npcName = "Sói (Vũ khí)", title = "10. Phá cửa Phòng Két", description = "Mở Cửa Phòng Két VIP trong Kho Sau Chợ, Hẻm Chợ Cũ", itemIds = new[] { "key_backroom", "melee_axe" }, target = 1, rewardCash = 450 });
             quests.Add(new QuestState { id = "q11_airdrop", npcName = "Tạ (Gym)", title = "11. Quà từ trên trời", description = "Lục Thùng Tiếp Tế Quân Sự được thả dù giữa trận", target = 1, rewardCash = 400 });
+            // The forest: offered once the first boss is beaten
+            const string first = "q8_boss";
+            quests.Add(new QuestState { id = "q12_lakehouse", after = first, npcName = "Bơ (Bếp)", title = "12. Bữa cá của Ông Câu", description = "Lấy đồ ăn trong Tủ Nhà Sàn bên hồ, Rừng Cấm", itemIds = new[] { "fish_can" }, target = 1, rewardCash = 300 });
+            quests.Add(new QuestState { id = "q13_bridge", after = first, npcName = "Tí (Kỹ thuật)", title = "13. Nối lại nhịp cầu", description = "Sửa 1 cây cầu gỗ gãy ở Rừng Cấm", itemIds = new[] { "wood" }, target = 1, rewardCash = 320 });
+            quests.Add(new QuestState { id = "q14_tower", after = first, npcName = "Tí (Kỹ thuật)", title = "14. Bắt sóng", description = "Bật Tháp Viễn Thông ở Rừng Cấm bằng 1 trong", itemIds = new[] { "fuse", "car_battery" }, target = 1, rewardCash = 400 });
+            quests.Add(new QuestState { id = "q15_sawvault", after = first, npcName = "Sói (Vũ khí)", title = "15. Két quân nhu", description = "Mở Phòng Két ở Xưởng Cưa Hoang, Rừng Cấm", itemIds = new[] { "key_sawmill" }, target = 1, rewardCash = 500 });
+            quests.Add(new QuestState { id = "q16_hunter", after = first, npcName = "Sói (Vũ khí)", title = "16. Thợ săn bị săn", description = "Hạ Thợ Săn Chột ở Xưởng Cưa Hoang, Rừng Cấm", target = 1, rewardCash = 1200 });
         }
+
+        /// <summary>Quests that have been offered; the others are not shown and do not count yet.</summary>
+        public bool IsOffered(QuestState q) => string.IsNullOrEmpty(q.after) || q.completed || quests.Exists(o => o.id == q.after && o.completed);
+        public List<QuestState> OfferedQuests => quests.FindAll(IsOffered);
 
         public float EffectiveMaxWeight
         {
@@ -826,7 +838,7 @@ namespace Scrappaw.Inventory
         {
             foreach (var q in quests)
             {
-                if (q.id == questId && !q.completed)
+                if (q.id == questId && !q.completed && IsOffered(q))
                 {
                     q.progress = Mathf.Min(q.target, q.progress + amount);
                     if (q.progress >= q.target)

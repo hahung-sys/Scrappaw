@@ -783,7 +783,7 @@ namespace Scrappaw.Editor
             // --- Interactive Map Gates & Generators ---
             BuildBunkerGateInteractable(root, new Vector3(0f, 0f, -64f));
             BuildVipVaultDoor(root, new Vector3(0f, 0f, 55f));
-            BuildSubstationGenerator(root, new Vector3(41.8f, 0f, 26.8f));
+            BuildSubstationGenerator<PowerGenerator>(root, new Vector3(41.8f, 0f, 26.8f));
 
             // --- 28 Specialized Loot Containers across all 8 Zones ---
             // Entry Courtyard & Streets
@@ -899,7 +899,7 @@ namespace Scrappaw.Editor
             gate.AddComponent<BunkerGate>();
         }
 
-        private static void BuildVipVaultDoor(Transform parent, Vector3 pos)
+        internal static LockedDoor BuildVipVaultDoor(Transform parent, Vector3 pos)
         {
             var root = new GameObject("LockedDoor_VIPVault");
             root.transform.SetParent(parent);
@@ -928,9 +928,10 @@ namespace Scrappaw.Editor
             ld.breachTime = 4.2f;
             ld.slideDistance = 3.2f;
             ld.questIdOnOpen = "q10_vault";
+            return ld;
         }
 
-        internal static PowerGenerator BuildSubstationGenerator(Transform parent, Vector3 pos)
+        internal static T BuildSubstationGenerator<T>(Transform parent, Vector3 pos) where T : PowerGenerator
         {
             var root = new GameObject("Substation_PowerGenerator");
             root.transform.SetParent(parent);
@@ -968,7 +969,7 @@ namespace Scrappaw.Editor
 
             AddBoxObstacle(root, new Vector3(0f, 0.85f, 0f), new Vector3(2.3f, 1.7f, 1.5f));
 
-            var gen = root.AddComponent<PowerGenerator>();
+            var gen = root.AddComponent<T>();
             gen.generatorName = "Máy Phát Điện Trạm Biến Áp";
             gen.linkedExtractId = "E4";
             gen.spinUpTime = 9f;

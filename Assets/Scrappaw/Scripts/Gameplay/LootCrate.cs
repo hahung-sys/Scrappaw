@@ -10,6 +10,8 @@ namespace Scrappaw.Gameplay
     {
         public string crateName = "Thùng gỗ tiếp tế";
         public string lootPool = "general";
+        [System.NonSerialized] public string ammoId;      // rounds of whoever dropped it
+        [System.NonSerialized] public string partOfGun;   // one missing part of this gun is inside
         [System.NonSerialized] public float ammoChance = -1f; // below zero: by loot pool
         public string guaranteedItemId;
         public int lootCount = 2;
@@ -110,6 +112,7 @@ namespace Scrappaw.Gameplay
         /// <summary>Mostly rounds for a gun the player carries, so that a find is usually of use.</summary>
         private ItemDef RollAmmo()
         {
+            if (!string.IsNullOrEmpty(ammoId)) return ItemCatalog.Get(ammoId);
             var p = PlayerController.Instance;
             GunDef gun = p == null || Random.value > 0.75f ? null : Random.value < 0.65f ? p.primaryGun : p.secondaryGun;
             return ItemCatalog.RollAmmo(lootPool, gun);

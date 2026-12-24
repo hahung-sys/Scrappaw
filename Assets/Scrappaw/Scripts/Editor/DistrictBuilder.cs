@@ -20,16 +20,16 @@ namespace Scrappaw.Editor
         private const string MeshPath = "Assets/Scrappaw/Models/District_Meshes.asset";
         private const float CellSize = 46f;
 
-        private static Material _asphalt, _paving, _checker, _grass, _yard, _plaster, _ochre, _mint, _rose, _sea, _rustPaint;
+        internal static Material _asphalt, _paving, _checker, _grass, _yard, _plaster, _ochre, _mint, _rose, _sea, _rustPaint;
         // Calmer street versions of the bunker's paint and stone: same names, so the models read the same
-        private static Material _wall, _brick, _teal, _red, _green, _cream, _amber, _olive, _black, _patch, _sack;
-        private static Material _zebra, _leaves, _rustStain, _wetPatch, _stencilCargo, _stencilP, _stencilSlow, _stencilPaw;
-        private static Material _winCat, _winWarm, _winDark, _screen, _vending, _server, _clock, _carGlass, _tail, _pond, _leafWarm, _ice, _void, _lanternRed, _leafSprite, _gas;
-        private static Material[] _posters, _boards;
-        private static Material _boardMarket, _boardGarage, _boardBus;
+        internal static Material _wall, _brick, _teal, _red, _green, _cream, _amber, _olive, _black, _patch, _sack;
+        internal static Material _zebra, _leaves, _rustStain, _wetPatch, _stencilCargo, _stencilP, _stencilSlow, _stencilPaw;
+        internal static Material _winCat, _winWarm, _winDark, _screen, _vending, _server, _clock, _carGlass, _tail, _pond, _leafWarm, _ice, _void, _lanternRed, _leafSprite, _gas;
+        internal static Material[] _posters, _boards;
+        internal static Material _boardMarket, _boardGarage, _boardBus;
 
-        private static readonly Dictionary<Vector2Int, PropKit> Cells = new Dictionary<Vector2Int, PropKit>();
-        private static System.Random _rng;
+        internal static readonly Dictionary<Vector2Int, PropKit> Cells = new Dictionary<Vector2Int, PropKit>();
+        internal static System.Random _rng;
 
         public static GameObject Build(Transform mapRoot)
         {
@@ -76,7 +76,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Kit of the map cell at this point, with its frame reset.</summary>
-        private static PropKit K(Vector3 p)
+        internal static PropKit K(Vector3 p)
         {
             var c = new Vector2Int(Mathf.FloorToInt((p.x + 92f) / CellSize), Mathf.FloorToInt((p.z + 92f) / CellSize));
             if (!Cells.TryGetValue(c, out PropKit k)) Cells[c] = k = new PropKit();
@@ -88,7 +88,7 @@ namespace Scrappaw.Editor
         private static float Rand(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
         private static T Pick<T>(params T[] list) => list[_rng.Next(list.Length)];
 
-        private static void Strip(Transform t)
+        internal static void Strip(Transform t)
         {
             foreach (var r in t.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -262,7 +262,7 @@ namespace Scrappaw.Editor
 
         private static void Flat(PropKit k, Material mat, float y, float w, float d, float yaw) => k.Picture(mat, new Vector3(0f, y, 0f), w, d, Quaternion.Euler(90f, yaw, 0f));
 
-        private static void GroundDecal(Material mat, float x, float z, float w, float d, float yaw, float y = 0.012f)
+        internal static void GroundDecal(Material mat, float x, float z, float w, float d, float yaw, float y = 0.012f)
             => K(new Vector3(x, 0f, z)).Picture(mat, new Vector3(x, y, z), w, d, Quaternion.Euler(90f, yaw, 0f));
 
         private static void Pavement(PropKit k, Vector3 s, Material mat, bool kerb)
@@ -353,7 +353,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ materials
 
-        private static void LoadStreetMaterials()
+        internal static void LoadStreetMaterials()
         {
             MatDir = "Assets/Scrappaw/Materials/District/";
             Directory.CreateDirectory(MatDir);

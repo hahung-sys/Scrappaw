@@ -11,7 +11,7 @@ namespace Scrappaw.Editor
     // Models for things that move, open, explode or get picked up. They hang under the original object as "Model".
     public static partial class DistrictBuilder
     {
-        private static void DressGameplayObjects()
+        internal static void DressGameplayObjects()
         {
             var store = new GameObject("District_Templates").transform; // only lives while building
             var templates = new Dictionary<string, GameObject>();
@@ -82,7 +82,8 @@ namespace Scrappaw.Editor
             {
                 Transform panel = door.transform.Find("Panel");
                 Strip(panel);
-                Attach(Template("VaultDoor", VaultDoor), panel, Vector3.zero);
+                bool army = door.requiredKeyId == "sawmill_vault";
+                Attach(army ? Template("StrongDoor", RungCamBuilder.StrongRoomDoor) : Template("VaultDoor", VaultDoor), panel, Vector3.zero);
             }
 
             foreach (var gen in Object.FindObjectsByType<PowerGenerator>(FindObjectsSortMode.None))
@@ -99,8 +100,11 @@ namespace Scrappaw.Editor
             {
                 Transform lid = exit.transform.Find("Lid");
                 Strip(lid);
-                Attach(Template("ManholeLid", ManholeLid), lid, Vector3.zero);
-                Attach(Template("ManholeCollar", ManholeCollar), exit.transform, new Vector3(0f, -0.05f, 0f));
+                var (key, plate, collar, scenery, above) = RungCamBuilder.ExitLook(exit.extractId); // the forest has its own; streets have manholes
+                Attach(Template(key + "Lid", plate ?? ManholeLid), lid, Vector3.zero);
+                var ground = new Vector3(0f, -above, 0f);
+                Attach(Template(key + "Collar", collar ?? ManholeCollar), exit.transform, ground);
+                if (scenery != null) Attach(Template(key + "Scenery", scenery), exit.transform, ground);
                 foreach (Transform t in exit.transform)
                 {
                     if (t.name == "Rim") t.GetComponent<MeshRenderer>().sharedMaterial = _dark;
@@ -271,7 +275,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ hazards and machines
 
-        private static void GasDrum(PropKit k)
+        internal static void GasDrum(PropKit k)
         {
             k.Cyl(_gas, new Vector3(0f, 0.08f, 0f), new Vector3(0f, 1.0f, 0f), 0.42f, -1f, 22, 0.08f);
             k.Ball(_gas, new Vector3(0f, 0.98f, 0f), new Vector3(0.8f, 0.34f, 0.8f), 18);
@@ -336,7 +340,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ manholes
 
-        private static void ManholeCollar(PropKit k)
+        internal static void ManholeCollar(PropKit k)
         {
             k.Ring(_wall, new Vector3(0f, -0.02f, 0f), Vector3.up, 2.05f, 0.13f, 36);
             for (int i = 0; i < 12; i++)
@@ -346,7 +350,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void ManholeLid(PropKit k)
+        internal static void ManholeLid(PropKit k)
         {
             k.Cyl(_dark, Vector3.zero, new Vector3(0f, 0.12f, 0f), 1.325f, -1f, 40, 0.03f);
             k.Cyl(_tread, new Vector3(0f, 0.1f, 0f), new Vector3(0f, 0.135f, 0f), 1.14f, -1f, 40, 0.01f);

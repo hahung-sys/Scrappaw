@@ -41,7 +41,7 @@ namespace Scrappaw.Editor
             return _keepClear;
         }
 
-        private static PropKit Put(float x, float z, float yaw = 0f, float y = 0f)
+        internal static PropKit Put(float x, float z, float yaw = 0f, float y = 0f)
         {
             var p = new Vector3(x, y, z);
             return K(p).At(p, Quaternion.Euler(0f, yaw, 0f));
@@ -170,7 +170,7 @@ namespace Scrappaw.Editor
             foreach (var (x, z) in new[] { (-26f, -27f), (26f, -27f), (-26f, 14.6f), (26f, 14.6f), (-16.4f, -56.4f), (16.4f, -56.4f), (-38.6f, -27.4f) }) Planter(x, z);
         }
 
-        private static void PaperLantern(PropKit k, Vector3 p, float r)
+        internal static void PaperLantern(PropKit k, Vector3 p, float r)
         {
             k.Ball(_lanternRed, p, new Vector3(r * 2f, r * 1.7f, r * 2f), 14);
             k.Cyl(_brass, p + Vector3.up * r * 0.72f, p + Vector3.up * r * 0.95f, r * 0.45f, -1f, 10);
@@ -179,7 +179,7 @@ namespace Scrappaw.Editor
             k.Cyl(_black, p + Vector3.up * r * 0.9f, p + Vector3.up * (r * 0.9f + 0.3f), 0.015f, -1f, 5);
         }
 
-        private static void BulbString(Vector3 a, Vector3 b, int bulbs)
+        internal static void BulbString(Vector3 a, Vector3 b, int bulbs)
         {
             PropKit k = K((a + b) * 0.5f);
             Vector3 prev = a;
@@ -413,7 +413,7 @@ namespace Scrappaw.Editor
             k.Ball(_leaf, p + new Vector3(-0.3f, 0.95f, -0.3f), new Vector3(0.5f, 0.12f, 0.4f), 8); // moss
         }
 
-        private static void Bench(float x, float z, float yaw)
+        internal static void Bench(float x, float z, float yaw)
         {
             PropKit k = Put(x, z, yaw, 0.05f);
             for (int i = 0; i < 3; i++) k.Box(_woodLight, new Vector3(0f, 0.46f, -0.2f + i * 0.2f), new Vector3(2.1f, 0.06f, 0.17f), 0.02f);
@@ -443,7 +443,7 @@ namespace Scrappaw.Editor
             Block(x, z, 0.7f, 2f, 0.7f);
         }
 
-        private static void FlowerBed(float x, float z)
+        internal static void FlowerBed(float x, float z)
         {
             PropKit k = Put(x, z, 0f, 0.02f);
             k.Ring(_brick, new Vector3(0f, 0.08f, 0f), Vector3.up, 0.95f, 0.1f, 20);
@@ -771,7 +771,7 @@ namespace Scrappaw.Editor
             Wire(new Vector3(26.4f, 6.6f, 40f), new Vector3(41f, 3.6f, 38f), 0.6f);
         }
 
-        private static void Wire(Vector3 a, Vector3 b, float sag)
+        internal static void Wire(Vector3 a, Vector3 b, float sag)
         {
             Vector3 prev = a;
             for (int i = 1; i <= 9; i++)
@@ -801,8 +801,12 @@ namespace Scrappaw.Editor
                     var main = moths.main;
                     main.maxParticles = 12;
                 }
+            BuildDriftingAir();
+        }
 
-            // Leaves and dust that travel with the player
+        /// <summary>Leaves and dust that travel with the player.</summary>
+        internal static void BuildDriftingAir()
+        {
             var air = new GameObject("StreetAir").transform;
             air.SetParent(_room, false);
             ParticleSystem dust = Particles("Dust", new Vector3(0f, 1.8f, 0f), new Vector3(36f, 3.4f, 30f), 16f, 6f, 0.12f, new Vector2(0.03f, 0.07f), Fade(Palette.SunWarm, 0.45f), 1f, 0.35f);

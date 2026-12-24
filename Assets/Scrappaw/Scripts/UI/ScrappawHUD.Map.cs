@@ -69,12 +69,12 @@ namespace Scrappaw.UI
             foreach (float x in here.roadsX) Ui.Fill(new Rect(MapPoint(map, new Vector3(x, 0f, 0f)).x - 3.5f * unit, map.y, 7f * unit, map.height), road);
             foreach (float z in here.roadsZ) Ui.Fill(new Rect(map.x, MapPoint(map, new Vector3(0f, 0f, z)).y - 3.5f * unit, map.width, 7f * unit), road);
 
-            DrawGround(map, here, unit);
+            DrawGround(map, here, unit, big);
             foreach (var z in here.zones)
             {
                 Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
                 var r = new Rect(at.x - z.size.x * unit * 0.5f, at.y - z.size.y * unit * 0.5f, z.size.x * unit, z.size.y * unit);
-                Ui.Fill(r, Ui.Fade(z.color, 0.62f), big ? 6f : 3f);
+                Ui.Fill(r, Ui.Fade(z.color, here.Flat ? 0.62f : 0.2f), big ? 6f : 3f); // hills, water and paths stay readable
                 Ui.Border(r, Ui.Fade(Color.Lerp(z.color, Palette.UiTextLight, 0.35f), 0.7f), 1f, big ? 6f : 3f);
                 if (!big) continue;
                 for (int i = 0; i < z.danger; i++) Ui.Glyph(new Rect(r.center.x - z.danger * 7f + i * 14f, r.y + 20f, 13f, 13f), Glyph.Skull, Ui.Fade(Palette.UiTextLight, 0.75f));
@@ -82,7 +82,7 @@ namespace Scrappaw.UI
 
             Vector3 me = p.transform.position;
             foreach (var c in _cachedCrates)
-                if (c != null && !c.IsEmpty && (big || Vector3.Distance(me, c.transform.position) < 54f))
+                if (c != null && !c.IsEmpty && ((big && !SignalTower.Silent) || (SignalTower.OnAir && !big) || Vector3.Distance(me, c.transform.position) < 54f))
                     MapDot(map, c.transform.position, big ? 7f : 4f, c.isLocked ? Palette.CatnipPurple : Palette.LanternAmber);
             foreach (var g in _cachedPickups)
                 if (g != null && !g.IsPickedUp && Vector3.Distance(me, g.transform.position) < (big ? 90f : 38f))
@@ -98,11 +98,14 @@ namespace Scrappaw.UI
                 }
 
             foreach (var gen in _cachedGenerators)
-                if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? "Máy phát" : null);
+                if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? (gen is SignalTower ? "Tháp sóng" : "Máy phát") : null);
             foreach (var door in _cachedDoors)
                 if (door != null && !door.IsOpen) MapSymbol(map, door.transform.position, big ? 24f : 13f, Glyph.Vault, Palette.BossGold, big ? "Cửa két" : null);
 
             var drop = AirdropDirector.Instance;
+            if (drop != null)
+                foreach (LootCrate c in drop.Earlier)
+                    if (c != null && !c.IsEmpty) MapSymbol(map, c.transform.position, big ? 26f : 14f, Glyph.Parachute, Palette.UiBad, big ? "Tiếp tế" : null);
             if (drop != null && drop.HasDrop && !drop.Looted)
                 MapSymbol(map, drop.DropPosition, (big ? 26f : 14f) + Mathf.PingPong(Time.unscaledTime * 8f, 4f), Glyph.Parachute, Palette.UiBad, big ? (drop.Landed ? "Tiếp tế" : "Đang hạ dù") : null);
 
@@ -135,27 +138,93 @@ namespace Scrappaw.UI
             GUI.matrix = before;
         }
 
-        /// <summary>Water and everything that stands higher than the ground around it, lighter the higher it is.</summary>
-        private static void DrawGround(Rect map, RaidMapDef here, float unit)
+        /// <summary>
+        /// Water, paths and everything that stands higher than the ground around it, lighter the higher it is. Ledges
+        /// have a bright line with teeth on the side one can only jump down to; slopes have neither.
+        /// </summary>
+        private static void DrawGround(Rect map, RaidMapDef here, float unit, bool big)
         {
             if (here.Flat) return;
             const float slice = 2f;
+            Color water = Color.Lerp(Palette.ArmorBlue, Palette.UiInk, 0.55f), shore = Color.Lerp(Palette.ArmorBlue, Palette.UiTextLight, 0.3f);
             for (float x = -here.half; x < here.half; x += slice)
             {
                 if (!here.Banks(x + slice * 0.5f, out float south, out float north)) continue;
                 Vector2 a = MapPoint(map, new Vector3(x, 0f, north)), b = MapPoint(map, new Vector3(x + slice, 0f, south));
-                Ui.Fill(Rect.MinMaxRect(a.x, a.y, b.x + 0.5f, b.y), Color.Lerp(Palette.ArmorBlue, Palette.UiInk, 0.55f));
+                Ui.Fill(Rect.MinMaxRect(a.x, a.y, b.x + 0.5f, b.y), water);
             }
+            if (here.lake.width > 0f)
+            {
+                Vector2 a = MapPoint(map, new Vector3(here.lake.xMin, 0f, here.lake.yMax)), b = MapPoint(map, new Vector3(here.lake.xMax, 0f, here.lake.yMin));
+                Ui.Fill(Rect.MinMaxRect(a.x, a.y, b.x, b.y), Color.Lerp(Palette.ArmorBlue, Palette.UiInk, 0.72f), big ? 14f : 5f);
+            }
+            float line = big ? 1.6f : 1f;
+            for (int i = 1; i < here.stream.Length; i++)
+            {
+                Vector3 p = here.stream[i - 1], q = here.stream[i];
+                MapLine(map, new Vector2(p.x, p.y), new Vector2(q.x, q.y), line, Ui.Fade(shore, 0.6f));
+                MapLine(map, new Vector2(p.x, p.z), new Vector2(q.x, q.z), line, Ui.Fade(shore, 0.6f));
+            }
+            foreach (Vector2[] trail in here.trails)
+                for (int i = 1; i < trail.Length; i++) MapLine(map, trail[i - 1], trail[i], big ? 3.4f : 1.6f, Ui.Fade(TrailColor, 0.75f));
+
             Matrix4x4 before = GUI.matrix;
             foreach (TerrainPiece p in here.pieces)
             {
                 Vector2 at = MapPoint(map, new Vector3(p.center.x, 0f, p.center.y));
                 GUIUtility.RotateAroundPivot(p.yaw, at * Ui.Scale);
                 float w = p.size.x * unit, h = p.size.y * unit;
-                Color c = p.deck ? Palette.PropCrateWood : Color.Lerp(Palette.FloorAsphalt, Palette.HeroCream, 0.12f + 0.12f * Mathf.Max(0f, (p.low + p.high) * 0.5f));
-                Ui.Fill(new Rect(at.x - w * 0.5f, at.y - h * 0.5f, w, h), c);
+                var r = new Rect(at.x - w * 0.5f, at.y - h * 0.5f, w, h);
+                if (p.deck)
+                {
+                    float over = big ? 2f : 1f; // planks between two rails
+                    Ui.Fill(Ui.Inset(r, -over), Palette.UiInk);
+                    bool broken = p.gap > 0f;
+                    Ui.Fill(r, BrokenBridge.All.Exists(b => b.piece == p.name && b.IsMended) ? Palette.UiGood : broken ? Palette.UiBad : BridgeColor);
+                    if (big)
+                        for (float y = r.y + 3f; y < r.yMax - 1f; y += 4f) Ui.Fill(new Rect(r.x, y, r.width, 1f), Ui.Fade(Palette.UiInk, 0.7f));
+                    if (broken) Ui.Fill(new Rect(r.x - 2f, r.center.y - p.gap * unit, r.width + 4f, p.gap * 2f * unit), water);
+                    GUI.matrix = before;
+                    continue;
+                }
+                Ui.Fill(r, HeightColor(Mathf.Max(0f, (p.low + p.high) * 0.5f)));
+                if (p.low != p.high)
+                {
+                    if (big) // steps across the slope: here one can walk up
+                        for (int i = 1; i <= 3; i++) Ui.Fill(new Rect(r.x + 1.5f, r.y + r.height * i * 0.25f - 0.5f, r.width - 3f, 1f), Ui.Fade(Palette.UiInk, 0.45f));
+                    GUI.matrix = before;
+                    continue;
+                }
+                Ui.Border(r, LedgeColor, line);
+                if (big)
+                {
+                    for (float x = r.x + 5f; x < r.xMax - 3f; x += 9f)
+                    {
+                        Ui.Fill(new Rect(x, r.y - 3.5f, 2f, 4f), LedgeColor);
+                        Ui.Fill(new Rect(x, r.yMax - 0.5f, 2f, 4f), LedgeColor);
+                    }
+                    for (float y = r.y + 5f; y < r.yMax - 3f; y += 9f)
+                    {
+                        Ui.Fill(new Rect(r.x - 3.5f, y, 4f, 2f), LedgeColor);
+                        Ui.Fill(new Rect(r.xMax - 0.5f, y, 4f, 2f), LedgeColor);
+                    }
+                }
                 GUI.matrix = before;
             }
+        }
+
+        private static readonly Color TrailColor = Color.Lerp(Palette.FloorTile, Palette.HouseOchre, 0.35f), LedgeColor = Color.Lerp(Palette.HouseOchre, Palette.UiTextLight, 0.4f),
+            BridgeColor = Color.Lerp(Palette.PropCrateWood, Palette.LanternAmber, 0.35f);
+
+        private static Color HeightColor(float height) => Color.Lerp(Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.25f), Palette.HouseOchre, Mathf.Clamp01(0.16f + height * 0.2f));
+
+        private static void MapLine(Rect map, Vector2 from, Vector2 to, float width, Color c)
+        {
+            Vector2 a = MapPoint(map, new Vector3(from.x, 0f, from.y)), b = MapPoint(map, new Vector3(to.x, 0f, to.y)), way = b - a;
+            Matrix4x4 before = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg, a * Ui.Scale);
+            Ui.Fill(new Rect(a.x - width * 0.5f, a.y - width * 0.5f, way.magnitude + width, width), c, width * 0.5f);
+            GUI.matrix = before;
         }
 
         private void DrawFullMap(PlayerController p, GameManager gm, InventorySystem inv)
@@ -186,7 +255,7 @@ namespace Scrappaw.UI
                 Ui.Card(r);
                 ExtractPill(new Rect(r.x + 8f, r.y + 10f, 40f, 26f), ez, 15f);
                 int cut = ez.zoneName.IndexOf(": ");
-                string[] tools = !ez.isOpenThisRaid ? null : ez.requiresCrowbar ? CrowbarIcons : ez.requiresPower && !ez.isPowered ? FuelIcons : null;
+                string[] tools = !ez.isOpenThisRaid ? null : ez.requiresCrowbar ? CrowbarIcons : ez.requiresPower && !ez.isPowered ? (_cachedGenerators.Length > 0 && _cachedGenerators[0] != null ? _cachedGenerators[0].Fuels : FuelIcons) : null;
                 float toolW = tools != null ? tools.Length * 32f : 0f;
                 Ui.FitText(new Rect(r.x + 58f, r.y + 4f, sideW - 100f - toolW, 20f), cut > 0 ? ez.zoneName.Substring(cut + 2) : ez.zoneName, 13f, Palette.UiTextLight, UiFont.Bold);
                 for (int i = 0; tools != null && i < tools.Length; i++) Ui.Badge(new Rect(r.xMax - 42f - toolW + i * 32f, r.y + 8f, 30f, 30f), tools[i]);
@@ -204,12 +273,12 @@ namespace Scrappaw.UI
             {
                 PowerGenerator g = _cachedGenerators[0];
                 bool on = g.State == PowerGenerator.GenState.Running, off = g.State == PowerGenerator.GenState.Off;
-                MapInfoRow(x, ref row, sideW, Glyph.Lightning, "Máy phát điện", on ? $"Đang chạy, {g.linkedExtractId} có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? FuelIcons : null);
+                MapInfoRow(x, ref row, sideW, Glyph.Lightning, g.MapLabel, on ? $"Đang chạy, {g.linkedExtractId} có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? g.Fuels : null);
             }
             if (_cachedDoors.Length > 0 && _cachedDoors[0] != null)
             {
                 bool open = _cachedDoors[0].IsOpen;
-                MapInfoRow(x, ref row, sideW, Glyph.Vault, "Phòng két VIP", open ? "Đã mở" : "Đang khóa, cần", open ? Palette.UiGood : Palette.UiTextLight, open ? null : new[] { "key_backroom", "melee_axe" });
+                MapInfoRow(x, ref row, sideW, Glyph.Vault, RaidMaps.Here.Flat ? "Phòng két VIP" : "Két quân nhu", open ? "Đã mở" : "Đang khóa, cần", open ? Palette.UiGood : Palette.UiTextLight, open ? null : _cachedDoors[0].Needs);
             }
             var ad = AirdropDirector.Instance;
             if (ad != null)
@@ -229,10 +298,19 @@ namespace Scrappaw.UI
             Ui.Text(new Rect(x + 24f, y, 150f, 20f), "Đặt điểm đánh dấu", 12f, Palette.UiTextMuted);
             Ui.Glyph(new Rect(x + 176f, y, 20f, 20f), Glyph.MouseRight, Palette.UiTextMuted);
             Ui.Text(new Rect(x + 200f, y, 150f, 20f), "Xóa đánh dấu", 12f, Palette.UiTextMuted);
+            if (!RaidMaps.Here.Flat)
+            {
+                y += 24f;
+                LegendDot(x + 4f, y, TrailColor, "Đường mòn");
+                LegendDot(x + 98f, y, Palette.UiBad, "Cầu gãy");
+                LegendDot(x + 172f, y, Palette.UiGood, "Đã sửa");
+                LegendDot(x + 238f, y, LedgeColor, "Vách thấp");
+                LegendDot(x + 330f, y, HeightColor(0.7f), "Dốc");
+            }
             y += 28f;
             int done = CountCompletedQuests(inv);
-            Ui.Bar(new Rect(x, y + 6f, sideW - 128f, 9f), done / (float)Mathf.Max(1, inv.quests.Count), Palette.UiAccent);
-            Ui.Text(new Rect(x + sideW - 124f, y, 124f, 20f), $"Nhiệm vụ {done}/{inv.quests.Count}", 12f, Palette.UiTextLight, UiFont.Bold, TextAnchor.MiddleRight);
+            Ui.Bar(new Rect(x, y + 6f, sideW - 128f, 9f), done / (float)Mathf.Max(1, inv.OfferedQuests.Count), Palette.UiAccent);
+            Ui.Text(new Rect(x + sideW - 124f, y, 124f, 20f), $"Nhiệm vụ {done}/{inv.OfferedQuests.Count}", 12f, Palette.UiTextLight, UiFont.Bold, TextAnchor.MiddleRight);
         }
 
         private static void MapInfoRow(float x, ref float y, float w, Glyph g, string name, string state, Color c, string[] icons)
@@ -248,7 +326,7 @@ namespace Scrappaw.UI
         private static void LegendDot(float x, float y, Color c, string text)
         {
             Ui.Fill(new Rect(x, y + 5f, 10f, 10f), c, 5f);
-            Ui.Text(new Rect(x + 15f, y, 90f, 20f), text, 12f, Palette.UiTextLight);
+            Ui.Text(new Rect(x + 15f, y, 140f, 20f), text, 12f, Palette.UiTextLight);
         }
 
         private static int CountCompletedQuests(InventorySystem inv)

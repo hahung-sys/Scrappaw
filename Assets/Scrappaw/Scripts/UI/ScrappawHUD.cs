@@ -250,7 +250,7 @@ namespace Scrappaw.UI
         private static void DrawQuestTracker(InventorySystem inv, float y)
         {
             var open = new List<QuestState>();
-            foreach (var q in inv.quests) if (!q.completed && open.Count < 3) open.Add(q);
+            foreach (var q in inv.OfferedQuests) if (!q.completed && open.Count < 3) open.Add(q);
             float x = Ui.W - 14f - 232f;
             var r = new Rect(x, y, 232f, open.Count == 0 ? 40f : 14f + open.Count * 46f);
             Ui.Panel(r, 10f);
@@ -435,7 +435,7 @@ namespace Scrappaw.UI
 
             foreach (var e in EnemyAI.ActiveEnemies)
             {
-                if (e == null || !e.IsAlive || e.archetype == EnemyArchetype.BossScar) continue;
+                if (e == null || !e.IsAlive || e.IsBoss) continue;
                 if (e.hp >= e.maxHp && e.state != AiState.Combat) continue;
                 if (ToScreen(cam, e.transform.position + Vector3.up * 2.1f, out Vector2 at))
                     Ui.Bar(new Rect(at.x - 28f, at.y - 6f, 56f, 8f), e.hp / e.maxHp, e.IsRobotic ? Palette.ArmorBlue : Palette.DangerCoral);

@@ -70,6 +70,10 @@ namespace Scrappaw.Gameplay
         private int _burstLeft; // rounds still to come after one pull of the trigger
         private float _meleeCooldown;
         private float _dodgeTimer;
+        private float _heldTimer; // caught in a trap
+        public bool IsDodging => _dodgeTimer > 0f;
+        /// <summary>Pins the cat to the spot. It can still turn and shoot.</summary>
+        public void Hold(float seconds) => _heldTimer = Mathf.Max(_heldTimer, seconds);
         private float _dodgeCooldown;
         private Vector3 _dodgeDir;
         private float _heavyCharge;
@@ -339,6 +343,13 @@ namespace Scrappaw.Gameplay
             if (kb.aKey.isPressed) move.x -= 1f;
             if (kb.dKey.isPressed) move.x += 1f;
             move = Vector2.ClampMagnitude(move, 1f);
+            if (_heldTimer > 0f)
+            {
+                _heldTimer -= Time.deltaTime;
+                move = Vector2.zero;
+            }
+            Vector3 feet = new Vector3(transform.position.x, FloorY, transform.position.z);
+            bool wading = RaidMaps.Here.Wades(feet);
 
             isCrouching = kb.leftCtrlKey.isPressed || kb.cKey.isPressed;
 
@@ -363,7 +374,7 @@ namespace Scrappaw.Gameplay
                 float weightMult = InventorySystem.Instance != null ? InventorySystem.Instance.GetWeightSpeedMultiplier() : 1f;
                 bool aiming = Mouse.current.rightButton.isPressed && activeSlot != ActiveSlotType.Melee;
                 float heavyGun = activeSlot != ActiveSlotType.Melee && ActiveGun != null ? ActiveGun.moveMult : 1f;
-                float spd = (isCrouching ? crouchSpeed : baseMoveSpeed) * weightMult * heavyGun * (aiming ? 0.74f : 1f);
+                float spd = (isCrouching ? crouchSpeed : baseMoveSpeed) * weightMult * heavyGun * (aiming ? 0.74f : 1f) * (wading ? 0.86f : 1f);
                 velocity = new Vector3(move.x, 0f, move.y) * spd;
 
                 if (move.sqrMagnitude > 0.1f && !isCrouching)
@@ -372,7 +383,10 @@ namespace Scrappaw.Gameplay
                     if (_stepNoiseTimer <= 0f)
                     {
                         _stepNoiseTimer = 0.45f;
-                        NoiseSystem.Emit(transform.position, 5.5f, gameObject, false, soft: true);
+                        bool twigs = TwigPatch.Under(feet);
+                        if (twigs) AudioSynth.PlayAt("twig", transform.position, 0.6f, 0.15f);
+                        else if (wading) AudioSynth.PlayAt("splash", transform.position, 0.35f, 0.15f);
+                        NoiseSystem.Emit(transform.position, twigs ? TwigPatch.NoiseRadius : 5.5f, gameObject, twigs, soft: true);
                     }
                 }
             }

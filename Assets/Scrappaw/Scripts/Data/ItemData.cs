@@ -218,6 +218,7 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "boss_badge", displayName = "Huy Hiệu Chỉ Huy Chợ Đêm", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, value = 900, weight = 0.2f, maxStack = 1, questTag = "boss" });
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
+            Add(new ItemDef { id = "key_sawmill", displayName = "Chìa Khóa Két Quân Nhu Xưởng Cưa", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 460, weight = 0.12f, maxStack = 1, isKey = true, keyDoorId = "sawmill_vault" });
 
             // 5. Rounds: carried loose in the bags, reloading takes them from there
             Add(new ItemDef { id = "rounds_pistol", displayName = "Đạn 9mm", category = ItemCategory.Ammo, rarity = ItemRarity.Common, value = 1, weight = 0.01f, maxStack = 120, bundle = 30 });
@@ -232,11 +233,13 @@ namespace Scrappaw.Data
             AddPart("part_m82_barrel", "Nòng Barrett M82", "gun_m82", 4f, "Két VIP trong Kho Sau Chợ");
             AddPart("part_m82_receiver", "Thân súng Barrett M82", "gun_m82", 3.5f, "Thùng Tiếp Tế thả dù");
             AddPart("part_m82_scope", "Kính ngắm Barrett M82", "gun_m82", 1.2f, "Túi của Đại Ca Sẹo");
-            AddPart("part_pkm_barrel", "Nòng PKM", "gun_pkm", 2.6f, "Các hòm ở Bãi Container");
-            AddPart("part_pkm_receiver", "Thân súng PKM", "gun_pkm", 3.2f, "Các hòm ở Bãi Container");
-            AddPart("part_pkm_box", "Hộp dây đạn PKM", "gun_pkm", 1.5f, "Các hòm ở Bãi Container");
+            AddPart("part_pkm_barrel", "Nòng PKM", "gun_pkm", 2.6f, PkmSource);
+            AddPart("part_pkm_receiver", "Thân súng PKM", "gun_pkm", 3.2f, PkmSource);
+            AddPart("part_pkm_box", "Hộp dây đạn PKM", "gun_pkm", 1.5f, PkmSource);
             AddPart("blueprint_m32", "Bản vẽ M32 MGL", "gun_m32", 0.1f, "Hòm trong Phòng Máy Chủ");
         }
+
+        private const string PkmSource = "Hòm ở Bãi Container, túi Thợ Săn Chột";
 
         private static void AddPart(string id, string name, string gunId, float weight, string where)
             => Add(new ItemDef { id = id, displayName = name, category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, weight = weight, gunPartOf = gunId, foundIn = where });

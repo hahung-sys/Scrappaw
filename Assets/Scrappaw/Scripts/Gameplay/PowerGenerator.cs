@@ -29,6 +29,13 @@ namespace Scrappaw.Gameplay
         private Material _lampMat;
 
         private static readonly string[] FuelIds = { "fuse", "fuel_can", "car_battery" };
+        public virtual string[] Fuels => FuelIds;
+        public virtual string MapLabel => "Máy phát điện";
+        protected virtual string Verb => "Khởi động";
+        protected virtual string Starting => "Máy phát đang khởi động";
+        /// <summary>Every now and then while it spins up.</summary>
+        protected virtual void OnPulse() { }
+        protected virtual void OnRunning() { }
 
         private void Awake()
         {
@@ -47,7 +54,7 @@ namespace Scrappaw.Gameplay
         {
             var inv = InventorySystem.Instance;
             if (inv == null) return null;
-            foreach (var id in FuelIds)
+            foreach (var id in Fuels)
                 if (inv.CountInRaidBags(id) > 0) return id;
             return null;
         }
@@ -56,18 +63,18 @@ namespace Scrappaw.Gameplay
         {
             switch (State)
             {
-                case GenState.SpinningUp: return $"Máy phát đang khởi động… {Mathf.RoundToInt(SpinUpProgress * 100f)}% (giữ vị trí!)";
+                case GenState.SpinningUp: return $"{Starting}… {Mathf.RoundToInt(SpinUpProgress * 100f)}% (giữ vị trí!)";
                 case GenState.Running:    return "";
             }
             string fuel = FindFuel();
-            return fuel == null ? $"[Khóa] {generatorName} — cần 1 trong" : $"[Giữ E] Khởi động {generatorName} bằng";
+            return fuel == null ? $"[Khóa] {generatorName} — cần 1 trong" : $"[Giữ E] {Verb} {generatorName} bằng";
         }
 
         public override string[] GetPromptIcons(PlayerController p)
         {
             if (State != GenState.Off) return null;
             string fuel = FindFuel();
-            return fuel == null ? FuelIds : new[] { fuel };
+            return fuel == null ? Fuels : new[] { fuel };
         }
 
         public override bool CanInteract(PlayerController p) => State == GenState.Off && FindFuel() != null;
@@ -82,7 +89,7 @@ namespace Scrappaw.Gameplay
             _timer = spinUpTime;
             _pulse = 0f;
             AudioSynth.PlayAt("engine", transform.position, 0.8f);
-            GameManager.Instance?.PushToast("Máy phát đang khởi động — tiếng máy sẽ thu hút kẻ địch xung quanh!");
+            GameManager.Instance?.PushToast($"{Starting} — tiếng máy sẽ thu hút kẻ địch xung quanh!");
             ApplyVisual();
         }
 
@@ -98,6 +105,7 @@ namespace Scrappaw.Gameplay
             {
                 _pulse = 2f;
                 AudioSynth.PlayAt("engine", transform.position, 0.45f, 0.1f);
+                OnPulse();
                 NoiseSystem.Emit(transform.position, 20f, PlayerController.Instance != null ? PlayerController.Instance.gameObject : gameObject, true);
             }
             if (_statusLight != null) _statusLight.intensity = 6f + Mathf.PingPong(Time.time * 18f, 6f);
@@ -112,6 +120,7 @@ namespace Scrappaw.Gameplay
                 GameManager.Instance?.PushToast($"★ Có điện! Điểm rút lui {linkedExtractId} đã mở — xem Bản đồ [M]");
                 if (!string.IsNullOrEmpty(questIdOnRun)) InventorySystem.Instance?.AddQuestProgress(questIdOnRun, 1);
                 InventorySystem.Instance?.gunUnlocks.Count(GoalKind.StartGenerator, transform.position);
+                OnRunning();
             }
         }
 

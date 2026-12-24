@@ -25,12 +25,20 @@ namespace Scrappaw.Gameplay
         public EnemyArchetype type;
         public Vector3 home;
         public Vector3[] route;
+        public string gun; // of the catalogue; null: fights as its kind does in the market
 
         public EnemySpawnDef(EnemyArchetype type, Vector3 home, params Vector3[] route)
         {
             this.type = type;
             this.home = home;
             this.route = route;
+            gun = null;
+        }
+
+        public EnemySpawnDef With(string gunId)
+        {
+            gun = gunId;
+            return this;
         }
     }
 

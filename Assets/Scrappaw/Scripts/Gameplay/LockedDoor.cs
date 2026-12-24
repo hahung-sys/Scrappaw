@@ -46,10 +46,12 @@ namespace Scrappaw.Gameplay
         public override string[] GetPromptIcons(PlayerController p)
         {
             if (HasKey()) return new[] { KeyItemId };
-            return CanForce(p) ? new[] { AxeId } : new[] { KeyItemId, AxeId };
+            return CanForce(p) ? new[] { AxeId } : Needs;
         }
 
         private const string AxeId = "melee_axe";
+        /// <summary>What opens it, for the prompt and the map.</summary>
+        public string[] Needs => allowAxeBreach ? new[] { KeyItemId, AxeId } : new[] { KeyItemId };
         private string KeyItemId => ItemCatalog.KeyFor(requiredKeyId)?.id;
         private bool CanForce(PlayerController p) => allowAxeBreach && CanBreachSteel(p);
 

@@ -343,6 +343,8 @@ namespace Scrappaw.Core
             InventorySystem.Instance?.AddQuestProgress("q1_kills", 1);
             if (enemy.archetype == EnemyArchetype.BossScar)
                 InventorySystem.Instance?.AddQuestProgress("q8_boss", 1);
+            if (enemy.archetype == EnemyArchetype.BossHunter)
+                InventorySystem.Instance?.AddQuestProgress("q16_hunter", 1);
         }
 
         public void RecordMeleeKillCheck(EnemyAI enemy)
@@ -364,7 +366,7 @@ namespace Scrappaw.Core
             InventorySystem.Instance?.EvaluateCollectionQuests();
             InventorySystem.Instance?.gunUnlocks.OnExtracted();
             InventorySystem.Instance?.UnloadScarceRounds();
-            if (zone != null && zone.requiresCrowbar) InventorySystem.Instance?.AddQuestProgress("q6_crowbar", 1);
+            if (zone != null && zone.extractId == "E2") InventorySystem.Instance?.AddQuestProgress("q6_crowbar", 1);
             SaveSystem.Save(); // the raid already counts as survived, even if the game closes during the climb
             StartCoroutine(ClimbDownToBunker(zone));
         }

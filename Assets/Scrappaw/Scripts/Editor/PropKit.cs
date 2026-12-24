@@ -161,6 +161,64 @@ namespace Scrappaw.Editor
                 }
         }
 
+        /// <summary>Uneven ball for boulders and foliage: <paramref name="rough"/> is how far its surface goes in and out.</summary>
+        public void Lump(Material mat, Vector3 center, Vector3 size, float seed, float rough = 0.18f, int sides = 9, Quaternion? rot = null)
+        {
+            Buffer b = Get(mat);
+            Matrix4x4 m = _frame * Matrix4x4.TRS(center, rot ?? Quaternion.identity, Vector3.one);
+            int rows = Mathf.Max(4, sides * 2 / 3), start = b.pos.Count;
+            Vector3 At(float pitch, float yaw)
+            {
+                var d = new Vector3(Mathf.Sin(pitch) * Mathf.Cos(yaw), Mathf.Cos(pitch), Mathf.Sin(pitch) * Mathf.Sin(yaw));
+                float n = Mathf.PerlinNoise(d.x * 1.4f + d.y * 0.9f + seed * 7.13f + 50f, d.z * 1.4f - d.y * 0.7f + seed * 3.71f + 50f) * 2f - 1f;
+                return Vector3.Scale(d, size * 0.5f) * (1f + n * rough * 2f);
+            }
+            for (int y = 0; y <= rows; y++)
+                for (int x = 0; x <= sides; x++)
+                {
+                    float pitch = Mathf.PI * y / rows, yaw = Mathf.PI * 2f * (x % sides) / sides, soft = Mathf.Clamp(pitch, 0.06f, Mathf.PI - 0.06f);
+                    Vector3 p = At(pitch, yaw), n = Vector3.Cross(At(soft, yaw + 0.05f) - At(soft, yaw - 0.05f), At(soft + 0.05f, yaw) - At(soft - 0.05f, yaw)).normalized;
+                    if (Vector3.Dot(n, p) < 0f) n = -n;
+                    if (y == 0) n = Vector3.up;
+                    if (y == rows) n = Vector3.down;
+                    Add(b, m, p, n, new Vector2(Mathf.PI * 2f * x / sides * size.x * 0.5f, pitch * size.y * 0.5f));
+                }
+            for (int y = 0; y < rows; y++)
+                for (int x = 0; x < sides; x++)
+                {
+                    int i = start + y * (sides + 1) + x;
+                    Quad(b, i, i + 1, i + sides + 2, i + sides + 1);
+                }
+        }
+
+        /// <summary>Blade of grass with three sides. It is lit almost like the ground, so a meadow stays calm.</summary>
+        public void Blade(Material mat, Vector3 foot, Vector3 tip, float width)
+        {
+            Buffer b = Get(mat);
+            int i = b.pos.Count;
+            Vector3 lean = new Vector3(tip.x - foot.x, 0f, tip.z - foot.z);
+            for (int k = 0; k < 3; k++)
+            {
+                float a = k * Mathf.PI * 2f / 3f + foot.x * 9f;
+                var r = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Add(b, _frame, foot + r * width * 0.58f, (Vector3.up + r * 0.45f).normalized, new Vector2(k * width, 0f));
+            }
+            Add(b, _frame, tip, (Vector3.up + lean).normalized, new Vector2(0f, tip.y - foot.y));
+            for (int k = 0; k < 3; k++) Tri(b, i + k, i + (k + 1) % 3, i + 3);
+        }
+
+        /// <summary>Flat leaf, seen from the side its normal points to.</summary>
+        public void Leaf(Material mat, Vector3 stem, Vector3 along, Vector3 normal, float width)
+        {
+            Buffer b = Get(mat);
+            Vector3 side = Vector3.Cross(along, normal).normalized * width * 0.5f, mid = stem + along * 0.45f + normal * along.magnitude * 0.1f;
+            int i = Add(b, _frame, stem, normal, Vector2.zero);
+            Add(b, _frame, mid - side, (normal - side * 0.8f / Mathf.Max(width, 0.01f)).normalized, new Vector2(-width * 0.5f, along.magnitude * 0.45f));
+            Add(b, _frame, stem + along, normal, new Vector2(0f, along.magnitude));
+            Add(b, _frame, mid + side, (normal + side * 0.8f / Mathf.Max(width, 0.01f)).normalized, new Vector2(width * 0.5f, along.magnitude * 0.45f));
+            Quad(b, i, i + 1, i + 2, i + 3);
+        }
+
         public void Ring(Material mat, Vector3 center, Vector3 axis, float radius, float thickness, int sides = 20)
         {
             Buffer b = Get(mat);
@@ -353,6 +411,38 @@ namespace Scrappaw.Editor
                 r.shadowCastingMode = castShadows && !transparent ? ShadowCastingMode.On : ShadowCastingMode.Off;
             }
             return root;
+        }
+
+        /// <summary>Everything in one mesh with a part per material: for models that stand in many places.</summary>
+        public Mesh BuildShared(string name, Object meshAsset, out Material[] materials)
+        {
+            var pos = new List<Vector3>();
+            var normal = new List<Vector3>();
+            var uv = new List<Vector2>();
+            foreach (Buffer b in _buffers.Values)
+            {
+                pos.AddRange(b.pos);
+                normal.AddRange(b.normal);
+                uv.AddRange(b.uv);
+            }
+            var mesh = new Mesh { name = name, subMeshCount = _buffers.Count };
+            if (pos.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(pos);
+            mesh.SetNormals(normal);
+            mesh.SetUVs(0, uv);
+            materials = new Material[_buffers.Count];
+            int part = 0, first = 0;
+            foreach (var pair in _buffers)
+            {
+                materials[part] = pair.Key;
+                mesh.SetTriangles(pair.Value.tris, part++, true, first);
+                first += pair.Value.pos.Count;
+            }
+            mesh.RecalculateTangents();
+            Pack(mesh);
+            mesh.RecalculateBounds();
+            AssetDatabase.AddObjectToAsset(mesh, meshAsset);
+            return mesh;
         }
 
         private struct PackedVertex
