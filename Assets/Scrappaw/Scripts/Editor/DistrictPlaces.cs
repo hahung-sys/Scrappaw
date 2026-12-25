@@ -15,11 +15,11 @@ namespace Scrappaw.Editor
         /// <summary>Collider for a new prop. Warns when it crowds a patrol route, an extract, a drop zone or loot.</summary>
         private static void Block(float x, float z, float w, float h, float d, float yaw = 0f)
         {
-            BoxCollider box = Solid(new Vector3(x, h * 0.5f, z), new Vector3(w, h, d), "Street_Solid");
+            BoxCollider box = Solid(new Vector3(x, _base + h * 0.5f, z), new Vector3(w, h, d), "Street_Solid");
             box.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             foreach (var (point, keep, what) in KeepClear())
             {
-                Vector3 local = box.transform.InverseTransformPoint(new Vector3(point.x, h * 0.5f, point.z));
+                Vector3 local = box.transform.InverseTransformPoint(new Vector3(point.x, _base + h * 0.5f, point.z));
                 float dx = Mathf.Max(0f, Mathf.Abs(local.x) - w * 0.5f), dz = Mathf.Max(0f, Mathf.Abs(local.z) - d * 0.5f);
                 float gap = Mathf.Sqrt(dx * dx + dz * dz);
                 if (gap < keep) Debug.LogWarning($"[SCRAPPAW] New prop at ({x}, {z}) is {gap:0.0}m from {what} (needs {keep}m).");
@@ -41,9 +41,12 @@ namespace Scrappaw.Editor
             return _keepClear;
         }
 
+        /// <summary>Height of the floor that <see cref="Put"/> and <see cref="Block"/> work on. Set it back to 0 after building on raised or sunken ground.</summary>
+        private static float _base;
+
         internal static PropKit Put(float x, float z, float yaw = 0f, float y = 0f)
         {
-            var p = new Vector3(x, y, z);
+            var p = new Vector3(x, _base + y, z);
             return K(p).At(p, Quaternion.Euler(0f, yaw, 0f));
         }
 
@@ -83,8 +86,9 @@ namespace Scrappaw.Editor
             (float x, float z, float w, float d)[] pads =
             {
                 (0f, -46f, 36f, 24f), (0f, -6f, 56f, 44f), (-56f, -10f, 38f, 38f), (-55f, 42f, 44f, 46f),
-                (0f, 46f, 48f, 42f), (54f, 42f, 42f, 44f), (56f, -14f, 42f, 48f)
+                (0f, 46f, 48f, 42f), (54f, 42f, 42f, 44f), (56f, -14f, 42f, 48f), (-107f, -5.75f, 29f, 39.5f), (-105.5f, -39.9f, 32f, 7.8f), (-62.5f, 105.5f, 49f, 32.8f), (62.5f, 105.5f, 49f, 32.8f)
             };
+            if (HemChoCuLayout.Mound.Contains(new Vector2(x, z))) return HemChoCuLayout.MoundHeight + 0.006f;
             foreach (var p in pads)
                 if (Mathf.Abs(x - p.x) < p.w * 0.5f && Mathf.Abs(z - p.z) < p.d * 0.5f) return 0.056f;
             return 0.006f;
@@ -95,7 +99,7 @@ namespace Scrappaw.Editor
         private static void BuildGroundDetails()
         {
             // Dark land under the houses beyond the wall
-            K(Vector3.zero).Box(_earth, new Vector3(0f, -0.7f, 0f), new Vector3(300f, 1f, 300f), 0f);
+            BuildEastBackdrop();
 
             // Rain puddles: thick on the streets, thin on the paving
             for (int i = 0; i < 74; i++)
@@ -307,6 +311,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 22; i++)
             {
                 float x = -82f + i * 7.8f;
+                if (OnStreet(x, HemChoCuLayout.AvenueWest) || OnStreet(x, HemChoCuLayout.AvenueEast)) continue; // the wall is open here
                 k = Put(x, 86.92f);
                 if (i % 3 == 0) k.Picture(_posters[i / 3 % 3], new Vector3(0f, 2.0f, -0.12f), 1.1f, 1.55f, Quaternion.Euler(0f, 0f, i % 2 == 0 ? 2f : -3f));
                 else if (i % 3 == 1) Window(k, new Vector3(0f, 2.5f, 0f), 1.5f, 1.5f, i % 2 == 0 ? _winWarm : _winCat);
@@ -517,21 +522,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 8; i++) Mark(_wetPatch, Rand(41f, 81f), Rand(-82f, -50f), Rand(2f, 4f), Rand(1.4f, 3f), Rand(0f, 360f), 0.024f);
 
             // Tin fence along the street with a wide gate
-            foreach (var (from, to) in new[] { (40f, 55f), (64f, 84f) })
-            {
-                float w = to - from;
-                int n = Mathf.RoundToInt(w / 0.9f);
-                for (int i = 0; i < n; i++)
-                {
-                    float x = from + (i + 0.5f) * w / n, h = 1.75f + Rand(-0.12f, 0.2f);
-                    PropKit k = Put(x, -46f);
-                    Material m = Pick(_rust, _teal, _rustPaint, _steel, _rust);
-                    k.Box(m, new Vector3(0f, h * 0.5f, 0f), new Vector3(w / n - 0.02f, h, 0.05f), 0f, Quaternion.Euler(0f, 0f, Rand(-1.5f, 1.5f)));
-                    for (int r = 0; r < 4; r++) k.Box(m, new Vector3(-0.32f + r * 0.21f, h * 0.5f, 0f), new Vector3(0.08f, h, 0.1f), 0.02f);
-                    if (i % 4 == 0) k.Box(_dark, new Vector3(-0.4f, 1f, 0.1f), new Vector3(0.12f, 2f, 0.12f), 0.02f);
-                }
-                Block((from + to) * 0.5f, -46f, w, 1.9f, 0.3f);
-            }
+            foreach (var (from, to) in new[] { (40f, 55f), (64f, 84f) }) TinFence(from, to, -46f, true);
             Neon("Scrap", new Vector3(59.5f, 4.1f, -46.1f), 6.4f, 1.6f, 1.5f, 3.2f, Palette.PropAwningWarm, 8f, 13f, true);
             foreach (float x in new[] { 55.2f, 63.8f })
             {
@@ -595,6 +586,24 @@ namespace Scrappaw.Editor
             PointLight("ScrapLamp_E", new Vector3(75f, 4.2f, -62f), Palette.LanternAmber, 10f, 15f);
         }
 
+        /// <summary>Fence of odd tin sheets along X or Z.</summary>
+        private static void TinFence(float from, float to, float line, bool alongX)
+        {
+            float w = to - from, yaw = alongX ? 0f : 90f;
+            int n = Mathf.RoundToInt(w / 0.9f);
+            for (int i = 0; i < n; i++)
+            {
+                float at = from + (i + 0.5f) * w / n, h = 1.75f + Rand(-0.12f, 0.2f);
+                PropKit k = alongX ? Put(at, line) : Put(line, at, yaw);
+                Material m = Pick(_rust, _teal, _rustPaint, _steel, _rust);
+                k.Box(m, new Vector3(0f, h * 0.5f, 0f), new Vector3(w / n - 0.02f, h, 0.05f), 0f, Quaternion.Euler(0f, 0f, Rand(-1.5f, 1.5f)));
+                for (int r = 0; r < 4; r++) k.Box(m, new Vector3(-0.32f + r * 0.21f, h * 0.5f, 0f), new Vector3(0.08f, h, 0.1f), 0.02f);
+                if (i % 4 == 0) k.Box(_dark, new Vector3(-0.4f, 1f, 0.1f), new Vector3(0.12f, 2f, 0.12f), 0.02f);
+            }
+            float mid = (from + to) * 0.5f;
+            Block(alongX ? mid : line, alongX ? line : mid, w, 1.9f, 0.3f, yaw);
+        }
+
         private static void WreckStack(float x, float z, float yaw, int layers, params Material[] paints)
         {
             for (int i = 0; i < layers; i++)
@@ -632,13 +641,13 @@ namespace Scrappaw.Editor
         {
             Van(Put(-22f, 82.6f, 84f), _mint);
             Block(-22f, 82.6f, 2.4f, 1.9f, 5.6f, 84f);
-            Car(Put(27f, 82f, 97f), _amber, true);
-            Block(27f, 82f, 2.4f, 1.5f, 4.8f, 97f);
+            Car(Put(20f, 82f, 97f), _amber, true);
+            Block(20f, 82f, 2.4f, 1.5f, 4.8f, 97f);
             foreach (var (x, z) in new[] { (-10f, 84.6f), (10f, 84.6f), (-45f, 84.4f), (48f, 84.4f) }) Planter(x, z);
-            Motorbike(new Vector3(36.5f, 0f, 84.8f), 172f, _red);
-            Block(36.5f, 84.8f, 0.7f, 1.1f, 1.9f, 172f);
-            Motorbike(new Vector3(38f, 0f, 84.7f), 180f, _black);
-            Block(38f, 84.7f, 0.7f, 1.1f, 1.9f, 180f);
+            Motorbike(new Vector3(40.5f, 0f, 84.8f), 172f, _red);
+            Block(40.5f, 84.8f, 0.7f, 1.1f, 1.9f, 172f);
+            Motorbike(new Vector3(42f, 0f, 84.7f), 180f, _black);
+            Block(42f, 84.7f, 0.7f, 1.1f, 1.9f, 180f);
             for (int i = 0; i < 3; i++)
             {
                 float x = 60f + i * 2.6f;
@@ -650,7 +659,7 @@ namespace Scrappaw.Editor
         /// <summary>Things people left along the east and west walls, so those lanes are not bare.</summary>
         private static void BuildSideLanes()
         {
-            foreach (var (x, z) in new[] { (-84.6f, -38f), (-84.6f, -6f), (-84.6f, 22f), (-84.6f, 50f), (84.6f, 14f), (84.6f, 40f), (84.6f, 58f), (84.6f, -6f), (-22f, 73f), (22f, 71f) })
+            foreach (var (x, z) in new[] { (-84.6f, -38f), (-84.6f, -6f), (-84.6f, 26.4f), (-84.6f, 50f), (84.6f, 14f), (84.6f, 40f), (84.6f, 58f), (84.6f, -6f), (-22f, 73f), (22f, 71f) })
             {
                 Planter(x, z);
                 Tree(x, z, 0.86f, 0.5f);
@@ -665,7 +674,7 @@ namespace Scrappaw.Editor
             Block(-84.4f, 36f, 2.4f, 1.3f, 1.5f, 90f);
             Dumpster(Put(84.4f, 49f, -90f), _teal);
             Block(84.4f, 49f, 2.4f, 1.3f, 1.5f, 90f);
-            foreach (var (x, z) in new[] { (-83.5f, -30f), (-83.8f, 43.5f), (83.6f, 32f) })
+            foreach (var (x, z) in new[] { (-83.6f, -42.5f), (-83.8f, 43.5f), (83.6f, 32f) })
             {
                 Pallet(Put(x, z, 8f), 0f, 2f, 1);
                 PropKit k = Put(x, z, 8f, 0.2f);
@@ -679,6 +688,7 @@ namespace Scrappaw.Editor
                 for (int i = 0; i < 17; i++)
                 {
                     float z = -78f + i * 9.6f;
+                    if ((OnStreet(z, HemChoCuLayout.StreetSouth) || OnStreet(z, HemChoCuLayout.StreetNorth))) continue; // the walls are open here
                     PropKit k = Put(side * 86.92f, z, side * 90f);
                     if (i % 3 == 0) k.Picture(_posters[i / 3 % 3], new Vector3(0f, 2.0f, -0.12f), 1.1f, 1.55f, Quaternion.Euler(0f, 0f, 2f));
                     else if (i % 3 == 1) AirConditioner(k, new Vector3(0f, 2.9f, -0.35f));
@@ -686,29 +696,46 @@ namespace Scrappaw.Editor
                 }
         }
 
+        private static bool OnStreet(float at, float middle) => Mathf.Abs(at - middle) < 7f;
+
         // ------------------------------------------------------------------ houses behind the wall
 
         private static void BuildHouses()
         {
+            _middleFrom = 110f;
             for (float x = -110f; x < 110f;)
             {
                 float w = Rand(5f, 7.6f);
-                House(x + w * 0.5f, 95f, w - 0.25f, 11f, Rand(6.5f, 11.5f));
-                if (Rand(0f, 1f) < 0.75f) House(x + w * 0.5f, 107.5f, w - 0.1f, 10f, Rand(9f, 14f));
+                bool middle = x > HemChoCuLayout.MotelEastWall + 1f && x + w < HemChoCuLayout.HillWestWall - 1f;
+                float back = middle ? 0f : 35f; // boarding house and scrapyard push the others back
+                if (middle)
+                {
+                    _middleFrom = Mathf.Min(_middleFrom, x);
+                    _middleTo = x + w;
+                }
+                House(x + w * 0.5f, 95f + back, w - 0.25f, 11f, Rand(6.5f, 11.5f));
+                if (Rand(0f, 1f) < 0.75f) House(x + w * 0.5f, 107.5f + back, w - 0.1f, 10f, Rand(9f, 14f));
                 x += w;
             }
             foreach (float side in new[] { -1f, 1f })
                 for (float z = -92f; z < 88f;)
                 {
                     float d = Rand(5.5f, 8.5f);
-                    House(side * 95f, z + d * 0.5f, 11f, d - 0.9f, Rand(5.5f, 9.5f));
-                    House(side * 107.5f, z + d * 0.5f, 11.5f, d - 0.6f, Rand(6f, 11f));
+                    float back = side < 0f && z + d > StationHousesFrom && z < StationHousesTo ? 35f : 0f; // the station pushes them back
+                    if (side < 0f || z + d < CanalHousesFrom || z > CanalHousesTo) // BuildEastNeighbours has its own around the canal
+                    {
+                        House(side * (95f + back), z + d * 0.5f, 11f, d - 0.9f, Rand(5.5f, 9.5f), true);
+                        House(side * (107.5f + back), z + d * 0.5f, 11.5f, d - 0.6f, Rand(6f, 11f));
+                    }
                     z += d;
+                    _sideTo[side < 0f ? 0 : 1] = z;
                 }
         }
 
+        private const float StationHousesFrom = -58f, StationHousesTo = 39f, CanalHousesFrom = -77.3f, CanalHousesTo = 40.4f;
+
         /// <summary>Narrow Vietnamese tube house seen from above: painted walls, lit windows, balcony, things on the roof.</summary>
-        private static void House(float x, float z, float w, float d, float h)
+        private static void House(float x, float z, float w, float d, float h, bool firstRow = false)
         {
             PropKit k = Put(x, z);
             Material wall = Pick(_ochre, _mint, _rose, _sea, _plaster, _brick);
@@ -738,7 +765,7 @@ namespace Scrappaw.Editor
                     k.Box(_dark, new Vector3(0f, y - 0.18f, front - 0.95f), new Vector3(w - 0.6f, 0.06f, 0.06f), 0.01f);
                 }
             }
-            if (Mathf.Abs(x) > 90f && Mathf.Abs(x) < 100f) // wall towards the street
+            if (firstRow || (Mathf.Abs(x) > 90f && Mathf.Abs(x) < 100f)) // wall towards the street
             {
                 PropKit side = Put(x - Mathf.Sign(x) * w * 0.5f, z, Mathf.Sign(x) * 90f);
                 for (int f = 0; f < floors; f++)
@@ -776,28 +803,40 @@ namespace Scrappaw.Editor
                 foreach (var (x, z) in new[] { (26.6f, -39.5f), (28.4f, -12.5f), (28.2f, 14f), (26.4f, 40f), (26.4f, 60f), (26.4f, 82f) })
                 {
                     float px = side * x;
-                    PropKit k = Put(px, z);
-                    k.Cyl(_wall, Vector3.zero, new Vector3(0f, 7.6f, 0f), 0.2f, 0.13f, 12);
-                    foreach (float y in new[] { 6.6f, 7.3f })
-                    {
-                        k.Box(_woodDark, new Vector3(0f, y, 0f), new Vector3(1.7f, 0.12f, 0.14f), 0.02f);
-                        for (int i = -1; i <= 1; i += 2) k.Cyl(_ice, new Vector3(i * 0.72f, y + 0.05f, 0f), new Vector3(i * 0.72f, y + 0.24f, 0f), 0.06f, 0.04f, 8);
-                    }
-                    k.Box(_steel, new Vector3(0.3f * -side, 5.4f, 0f), new Vector3(0.4f, 0.7f, 0.5f), 0.04f);
-                    k.Ring(_black, new Vector3(0f, 5.9f, -0.22f), Vector3.forward, 0.32f, 0.05f, 16); // the famous tangle of cables
-                    k.Ring(_black, new Vector3(0.08f, 5.75f, -0.26f), Vector3.forward, 0.4f, 0.035f, 16);
-                    k.Picture(_posters[Mathf.Abs((int)z) % 3], new Vector3(0f, 1.6f, -0.21f), 0.36f, 0.5f);
-                    Block(px, z, 0.4f, 4f, 0.4f);
+                    PowerPole(px, z, side);
                     var at = new Vector3(px, 0f, z);
-                    if (prev.HasValue)
-                        foreach (var (ox, y, sag) in new[] { (-0.72f, 6.85f, 0.7f), (0.72f, 6.85f, 0.8f), (-0.72f, 7.55f, 0.6f), (0.72f, 7.55f, 0.65f), (0f, 5.9f, 1.1f) })
-                            Wire(prev.Value + new Vector3(ox, y, 0f), at + new Vector3(ox, y, 0f), sag);
+                    if (prev.HasValue) PowerWires(prev.Value, 0f, at, 0f);
                     prev = at;
                 }
             }
             Wire(new Vector3(-28.4f, 6.6f, -12.5f), new Vector3(-43f, 3.6f, -4f), 0.6f);
             Wire(new Vector3(28.2f, 6.6f, 14f), new Vector3(38.2f, 3.4f, 23f), 0.7f);
             Wire(new Vector3(26.4f, 6.6f, 40f), new Vector3(41f, 3.6f, 38f), 0.6f);
+        }
+
+        /// <summary>Concrete pole; with yaw 0 its arms are for a line that runs north and south.</summary>
+        private static void PowerPole(float x, float z, float side, float yaw = 0f)
+        {
+            PropKit k = Put(x, z, yaw);
+            k.Cyl(_wall, Vector3.zero, new Vector3(0f, 7.6f, 0f), 0.2f, 0.13f, 12);
+            foreach (float y in new[] { 6.6f, 7.3f })
+            {
+                k.Box(_woodDark, new Vector3(0f, y, 0f), new Vector3(1.7f, 0.12f, 0.14f), 0.02f);
+                for (int i = -1; i <= 1; i += 2) k.Cyl(_ice, new Vector3(i * 0.72f, y + 0.05f, 0f), new Vector3(i * 0.72f, y + 0.24f, 0f), 0.06f, 0.04f, 8);
+            }
+            k = Put(x, z);
+            k.Box(_steel, new Vector3(0.3f * -side, 5.4f, 0f), new Vector3(0.4f, 0.7f, 0.5f), 0.04f);
+            k.Ring(_black, new Vector3(0f, 5.9f, -0.22f), Vector3.forward, 0.32f, 0.05f, 16); // the famous tangle of cables
+            k.Ring(_black, new Vector3(0.08f, 5.75f, -0.26f), Vector3.forward, 0.4f, 0.035f, 16);
+            k.Picture(_posters[Mathf.Abs((int)z) % 3], new Vector3(0f, 1.6f, -0.21f), 0.36f, 0.5f);
+            Block(x, z, 0.4f, 4f, 0.4f);
+        }
+
+        private static void PowerWires(Vector3 a, float yawA, Vector3 b, float yawB)
+        {
+            Quaternion qa = Quaternion.Euler(0f, yawA, 0f), qb = Quaternion.Euler(0f, yawB, 0f);
+            foreach (var (ox, y, sag) in new[] { (-0.72f, 6.85f, 0.7f), (0.72f, 6.85f, 0.8f), (-0.72f, 7.55f, 0.6f), (0.72f, 7.55f, 0.65f), (0f, 5.9f, 1.1f) })
+                Wire(a + qa * new Vector3(ox, y, 0f), b + qb * new Vector3(ox, y, 0f), sag);
         }
 
         internal static void Wire(Vector3 a, Vector3 b, float sag)

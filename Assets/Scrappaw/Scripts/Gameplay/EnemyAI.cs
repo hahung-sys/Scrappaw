@@ -7,7 +7,7 @@ using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
-    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter }
+    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter, Blacksmith }
     public enum AiState { Patrol, Suspicious, Combat, Search, Retreat, Stunned, Catnip }
 
     /// <summary>
@@ -51,7 +51,7 @@ namespace Scrappaw.Gameplay
         public bool Unnoticed => _noticedAt < 0f || Time.time - _noticedAt < 0.9f;
         public bool IsRobotic => archetype == EnemyArchetype.RoboVacuum;
         /// <summary>Bosses shrug off stuns and catnip, have a health bar on top of the screen and drop the best loot.</summary>
-        public bool IsBoss => archetype == EnemyArchetype.BossScar || archetype == EnemyArchetype.BossHunter;
+        public bool IsBoss => archetype == EnemyArchetype.BossScar || archetype == EnemyArchetype.BossHunter || archetype == EnemyArchetype.Blacksmith;
         private bool IsSniper => archetype == EnemyArchetype.Sniper || archetype == EnemyArchetype.ForestScout;
 
         private CharacterController _cc;
@@ -155,6 +155,9 @@ namespace Scrappaw.Gameplay
                 case EnemyArchetype.BossHunter:
                     maxHp = 420f; armorTier = 3; moveSpeed = 3.1f; sightRange = 17f; displayName = "Thợ Săn Chột";
                     break;
+                case EnemyArchetype.Blacksmith:
+                    maxHp = 300f; armorTier = 2; moveSpeed = 4.2f; sightRange = 14f; sightAngle = 110f; displayName = "Lão Thợ Rèn";
+                    break;
             }
             hp = maxHp;
 
@@ -171,6 +174,12 @@ namespace Scrappaw.Gameplay
                 else if (archetype == EnemyArchetype.BossHunter)
                 {
                     ForestFoeModels.DressHunter(CatModelBuilder.BuildCat(transform, Palette.EnemyTabby, Palette.HeroCream, Palette.PropCrateWood, 1.34f, false));
+                }
+                else if (archetype == EnemyArchetype.Blacksmith)
+                {
+                    CatRigRefs smith = CatModelBuilder.BuildCat(transform, Palette.WallTrim, Palette.SmokeGray, Palette.PropContainer2, 1.32f, false);
+                    smith.RefreshLoadoutVisuals(null, null, SmithHammer, null, true);
+                    BlacksmithModel.Dress(smith);
                 }
                 else
                 {
@@ -246,6 +255,7 @@ namespace Scrappaw.Gameplay
                 _sniperLocking = false;
                 _burstLeft = 0;
                 _pounce = 0f;
+                if (_rig != null) _rig.Swing.CancelCharge();
                 _stunTimer -= Time.deltaTime;
                 transform.Rotate(Vector3.up, (state == AiState.Catnip ? 90f : 35f) * Time.deltaTime);
                 UpdateIndicator(state == AiState.Catnip ? Palette.CatnipPurple : (IsRobotic ? Palette.ArmorBlue : Palette.FlashlightWarm), true);
@@ -558,9 +568,17 @@ namespace Scrappaw.Gameplay
             }
 
             if (_corners == null || _corners.Length == 0) return target;
-            while (_cornerIdx < _corners.Length - 1 && FlatDistance(transform.position, _corners[_cornerIdx]) < 0.7f)
+            while (_cornerIdx < _corners.Length - 1 && CornerDone(_corners[_cornerIdx], _corners[_cornerIdx + 1]))
                 _cornerIdx++;
             return _corners[Mathf.Clamp(_cornerIdx, 0, _corners.Length - 1)];
+        }
+
+        /// <summary>A corner is cut only when the way on is clear from here; otherwise the enemy would push against the wall it goes around.</summary>
+        private bool CornerDone(Vector3 corner, Vector3 next)
+        {
+            float left = FlatDistance(transform.position, corner);
+            if (left >= 0.7f) return false;
+            return left < 0.3f || !NavMesh.SamplePosition(transform.position, out NavMeshHit here, 1f, NavMesh.AllAreas) || !NavMesh.Raycast(here.position, next, out _, NavMesh.AllAreas);
         }
 
         private static void Sound(string key, Vector3 at, float volume, float jitter = 0.06f)
@@ -694,11 +712,12 @@ namespace Scrappaw.Gameplay
             box.isTrigger = true; // lootable, but never blocks doorways for the player or AI
             var crate = dropGo.AddComponent<LootCrate>();
             crate.crateName = "Túi của " + displayName;
-            crate.lootPool = IsBoss ? "vip" : (IsRobotic ? "tech" : "general");
-            crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic ? "robo_core" : null);
+            bool smith = archetype == EnemyArchetype.Blacksmith;
+            crate.lootPool = smith ? "forge" : IsBoss ? "vip" : (IsRobotic ? "tech" : "general");
+            crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic || smith ? "robo_core" : null);
             crate.lootCount = IsBoss ? 4 : archetype == EnemyArchetype.Feral ? 1 : 2;
             crate.ammoChance = IsBoss ? 1f : IsRobotic ? 0.2f : archetype == EnemyArchetype.Feral ? 0f : 0.65f;
-            crate.feathers = IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
+            crate.feathers = smith ? 1 : IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
             if (_gun != null) crate.ammoId = archetype == EnemyArchetype.BossHunter ? EnemyGun.Get("gun_pkm").Model.AmmoId : _gun.Model.AmmoId;
             if (archetype == EnemyArchetype.BossHunter)
             {

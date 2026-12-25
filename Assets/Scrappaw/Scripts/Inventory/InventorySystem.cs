@@ -113,6 +113,11 @@ namespace Scrappaw.Inventory
             quests.Add(new QuestState { id = "q14_tower", after = first, npcName = "Tí (Kỹ thuật)", title = "14. Bắt sóng", description = "Bật Tháp Viễn Thông ở Rừng Cấm bằng 1 trong", itemIds = new[] { "fuse", "car_battery" }, target = 1, rewardCash = 400 });
             quests.Add(new QuestState { id = "q15_sawvault", after = first, npcName = "Sói (Vũ khí)", title = "15. Két quân nhu", description = "Mở Phòng Két ở Xưởng Cưa Hoang, Rừng Cấm", itemIds = new[] { "key_sawmill" }, target = 1, rewardCash = 500 });
             quests.Add(new QuestState { id = "q16_hunter", after = first, npcName = "Sói (Vũ khí)", title = "16. Thợ săn bị săn", description = "Hạ Thợ Săn Chột ở Xưởng Cưa Hoang, Rừng Cấm", target = 1, rewardCash = 1200 });
+            quests.Add(new QuestState { id = "q17_wall", after = first, npcName = "Sói (Vũ khí)", title = "17. Sau lớp gạch nứt", description = "Phá 1 tường nứt ở Hẻm Chợ Cũ. Lấy lựu đạn từ hộp M67 sau quầy lễ tân Nhà Trọ", itemIds = new[] { "thr_frag", "gun_m32" }, target = 1, rewardCash = 450 });
+            quests.Add(new QuestState { id = "q18_dig", after = first, npcName = "Tí (Kỹ thuật)", title = "18. Của giấu dưới đất", description = "Đào 2 chỗ giấu đồ ở Hẻm Chợ Cũ", itemIds = new[] { "melee_crowbar", "melee_axe" }, target = 2, rewardCash = 360 });
+            quests.Add(new QuestState { id = "q19_canal", after = first, npcName = "Tí (Kỹ thuật)", title = "19. Nối nhịp qua kênh", description = "Sửa 1 trong 2 cây cầu sang Hầm Kho Ngầm ở Hẻm Chợ Cũ", itemIds = new[] { "wood", "metal_pipe" }, target = 1, rewardCash = 420 });
+            quests.Add(new QuestState { id = "q20_smith", after = first, npcName = "Sói (Vũ khí)", title = "20. Búa ở Bãi Phế Liệu", description = "Hạ Lão Thợ Rèn trên gò Bãi Phế Liệu, Hẻm Chợ Cũ", target = 1, rewardCash = 1200 });
+            quests.Add(new QuestState { id = "q21_drain", after = first, npcName = "Tí (Kỹ thuật)", title = "21. Đường về qua kênh", description = "Rút lui qua cửa cống E5 ở Hẻm Chợ Cũ", target = 1, rewardCash = 500 });
         }
 
         /// <summary>Quests that have been offered; the others are not shown and do not count yet.</summary>
@@ -797,6 +802,8 @@ namespace Scrappaw.Inventory
 
         public void AddQuestProgress(string questId, int amount = 1)
         {
+            if ((questId == "q17_wall" || questId == "q18_dig" || questId == "q19_canal" || questId == "q20_smith" || questId == "q21_drain")
+                && RaidMaps.Here.id != RaidMapId.HemChoCu) return;
             foreach (var q in quests)
             {
                 if (q.id == questId && !q.completed && IsOffered(q))

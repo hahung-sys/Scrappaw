@@ -734,6 +734,45 @@ namespace Scrappaw.Editor
                 P(Gold, 0f, 0.13f, 0.05f, -1f, 0.5f, -1f, 0.5f, -0.78f, 0.34f, -0.78f, 0.34f, -0.68f, 0.5f, -0.68f, 0.5f, -0.46f, 0.05f, -0.46f);
                 return new View { yaw = -16f, pitch = 14f, roll = -36f };
             };
+            _makers["key_station"] = k =>
+            {
+                // Old steel key on a ring, with a red tag shaped like a drop of petrol
+                k.Ring(Steel, new Vector3(0f, 0.72f, 0f), Vector3.forward, 0.27f, 0.09f, 36);
+                C(Steel, 0f, -1.05f, 0f, 0f, 0.44f, 0f, 0.1f);
+                C(Gunmetal, 0f, 0.24f, 0f, 0f, 0.38f, 0f, 0.16f);
+                P(Steel, 0f, 0.12f, 0.05f, -1f, 0.42f, -1f, 0.42f, -0.88f, 0.26f, -0.88f, 0.26f, -0.78f, 0.36f, -0.78f, 0.36f, -0.64f, 0.05f, -0.64f);
+                k.Ring(Brass, new Vector3(0.2f, 0.98f, 0f), Vector3.forward, 0.2f, 0.035f, 28);
+                P(Red, 0f, 0.12f, 0.42f, 1.02f, 0.2f, 0.62f, 0.2f, 0.38f, 0.38f, 0.18f, 0.62f, 0.16f, 0.82f, 0.32f, 0.86f, 0.56f, 0.72f, 0.8f);
+                P(Cream, -0.075f, 0.02f, 0.46f, 0.66f, 0.4f, 0.46f, 0.52f, 0.34f, 0.66f, 0.4f, 0.68f, 0.54f);
+                return new View { yaw = -16f, pitch = 14f, roll = -36f };
+            };
+            _makers["key_motel"] = k =>
+            {
+                // Small brass key on the big teal tag of a boarding house, with the room number
+                P(Teal, 0f, 0.16f, RoundRect(-0.28f, -0.18f, 1.02f, 1.5f, 0.2f), 0.02f);
+                P(Cream, -0.09f, 0.02f, RoundRect(-0.28f, -0.3f, 0.82f, 0.62f, 0.08f), 0f);
+                void Digit(float x, string on) // seven bars: top, upper left, upper right, middle, lower left, lower right, bottom
+                {
+                    const float w = 0.17f, h = 0.2f, t = 0.05f;
+                    if (on[0] == '1') B(Black, x, -0.3f + h, -0.11f, w + t, t, 0.02f, 0f);
+                    if (on[1] == '1') B(Black, x - w * 0.5f, -0.3f + h * 0.5f, -0.11f, t, h, 0.02f, 0f);
+                    if (on[2] == '1') B(Black, x + w * 0.5f, -0.3f + h * 0.5f, -0.11f, t, h, 0.02f, 0f);
+                    if (on[3] == '1') B(Black, x, -0.3f, -0.11f, w + t, t, 0.02f, 0f);
+                    if (on[4] == '1') B(Black, x - w * 0.5f, -0.3f - h * 0.5f, -0.11f, t, h, 0.02f, 0f);
+                    if (on[5] == '1') B(Black, x + w * 0.5f, -0.3f - h * 0.5f, -0.11f, t, h, 0.02f, 0f);
+                    if (on[6] == '1') B(Black, x, -0.3f - h, -0.11f, w + t, t, 0.02f, 0f);
+                }
+                Digit(-0.53f, "1011101");
+                Digit(-0.28f, "1110111");
+                Digit(-0.03f, "0111010");
+                k.Ring(Steel, new Vector3(0.06f, 0.6f, -0.04f), Vector3.forward, 0.3f, 0.045f, 32);
+                k.At(new Vector3(0.62f, 0.16f, -0.06f), Quaternion.Euler(0f, 0f, 16f));
+                k.Ring(Brass, new Vector3(0f, 0.5f, 0f), Vector3.forward, 0.2f, 0.075f, 30);
+                C(Brass, 0f, -0.75f, 0f, 0f, 0.3f, 0f, 0.075f);
+                P(Brass, 0f, 0.1f, 0.03f, -0.72f, 0.32f, -0.72f, 0.32f, -0.6f, 0.2f, -0.6f, 0.2f, -0.5f, 0.28f, -0.5f, 0.28f, -0.36f, 0.03f, -0.36f);
+                k.At(0f, 0f, 0f);
+                return new View { yaw = -16f, pitch = 14f, roll = -14f };
+            };
             _makers["key_tech"] = k =>
             {
                 P(Navy, 0f, 0.07f, RoundRect(0f, 0f, 1.8f, 1.16f, 0.12f), 0.015f);

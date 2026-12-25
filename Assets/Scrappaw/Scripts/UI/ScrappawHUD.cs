@@ -19,6 +19,9 @@ namespace Scrappaw.UI
         private GroundPickup[] _cachedPickups;
         private LockedDoor[] _cachedDoors;
         private PowerGenerator[] _cachedGenerators;
+        private DigSpot[] _cachedDigSpots;
+        private CrackedWall[] _cachedCrackedWalls;
+        private LoreNote[] _cachedNotes;
         private TurtleCompanion _cachedTurtle;
         private float _cacheRefreshTimer;
 
@@ -52,7 +55,11 @@ namespace Scrappaw.UI
             _cachedCrates     = FindObjectsByType<LootCrate>(FindObjectsSortMode.None);
             _cachedPickups    = FindObjectsByType<GroundPickup>(FindObjectsSortMode.None);
             _cachedDoors      = FindObjectsByType<LockedDoor>(FindObjectsSortMode.None);
+            System.Array.Sort(_cachedDoors, (a, b) => string.CompareOrdinal(a.requiredKeyId, b.requiredKeyId));
             _cachedGenerators = FindObjectsByType<PowerGenerator>(FindObjectsSortMode.None);
+            _cachedDigSpots = FindObjectsByType<DigSpot>(FindObjectsSortMode.None);
+            _cachedCrackedWalls = FindObjectsByType<CrackedWall>(FindObjectsSortMode.None);
+            _cachedNotes = FindObjectsByType<LoreNote>(FindObjectsSortMode.None);
             if (_cachedTurtle == null) _cachedTurtle = FindFirstObjectByType<TurtleCompanion>();
         }
 
@@ -109,6 +116,7 @@ namespace Scrappaw.UI
                 if (!gm.InBunker) DrawMiniMap(p, gm);
                 DrawQuestTracker(inv, gm.InBunker ? 12f : MiniMapBottom + 8f);
                 DrawHotbar(p, inv);
+                DrawNote();
                 DrawPrompt(p);
                 DrawLootFeed();
                 if (!gm.IsUiBlocking) DrawReticle(p);
@@ -178,6 +186,9 @@ namespace Scrappaw.UI
         }
 
         // ---------------------------------------------------------------- top centre: a stack that never overlaps
+        private static bool NearBrokenBridge(PlayerController p) =>
+            p != null && BrokenBridge.All.Exists(b => !b.IsMended && (b.transform.position - p.transform.position).sqrMagnitude < 20f * 20f);
+
         private void DrawTopCenter(PlayerController p, GameManager gm)
         {
             string place = gm.InBunker ? "CĂN CỨ AN TOÀN" : RaidMaps.Here.GetZoneAt(p.transform.position).shortLabel;
@@ -194,6 +205,15 @@ namespace Scrappaw.UI
             y = DrawToast(gm, y);
             y = DrawBossBar(y);
             y = DrawExtractProgress(gm, y);
+            if (!gm.InBunker && ExtractZone.DrainRouteBlocked && NearBrokenBridge(PlayerController.Instance)) // the map tells it everywhere else
+            {
+                float w = Ui.TextWidth(ExtractZone.DrainBlockedText, 13f, UiFont.Bold) + 54f;
+                var notice = new Rect((Ui.W - w) * 0.5f, y, w, 32f);
+                Ui.Panel(notice, 10f);
+                Ui.Glyph(new Rect(notice.x + 10f, notice.y + 7f, 18f, 18f), Glyph.Hammer, Palette.UiBad);
+                Ui.Text(new Rect(notice.x + 36f, notice.y, w - 46f, notice.height), ExtractZone.DrainBlockedText, 13f, Palette.UiTextLight, UiFont.Bold);
+                y = notice.yMax + 8f;
+            }
             DrawZoneBanner(y);
         }
 

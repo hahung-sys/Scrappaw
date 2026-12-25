@@ -247,6 +247,7 @@ namespace Scrappaw.Gameplay
     public class DangerTelegraphFx : MonoBehaviour
     {
         private float _life;
+        private static LineRenderer _last;
 
         public static void SpawnCone(Vector3 origin, Vector3 forward, float range, float halfAngleDeg, float duration)
         {
@@ -256,7 +257,7 @@ namespace Scrappaw.Gameplay
             var fx = go.AddComponent<DangerTelegraphFx>();
             fx._life = duration;
 
-            var lr = go.AddComponent<LineRenderer>();
+            var lr = _last = go.AddComponent<LineRenderer>();
             lr.useWorldSpace = false;
             lr.loop = true;
             int arcPts = 12;
@@ -275,6 +276,20 @@ namespace Scrappaw.Gameplay
                 float t = i / (float)(arcPts - 1);
                 float a = Mathf.Lerp(-halfAngleDeg, halfAngleDeg, t) * Mathf.Deg2Rad;
                 lr.SetPosition(i + 1, new Vector3(Mathf.Sin(a) * range, 0f, Mathf.Cos(a) * range));
+            }
+        }
+
+        /// <summary>Ring where something is about to come down.</summary>
+        public static void SpawnCircle(Vector3 middle, float radius, float duration)
+        {
+            const int points = 32;
+            SpawnCone(middle, Vector3.forward, radius, 180f, duration);
+            LineRenderer lr = _last;
+            lr.positionCount = points;
+            for (int i = 0; i < points; i++)
+            {
+                float a = i / (float)points * Mathf.PI * 2f;
+                lr.SetPosition(i, new Vector3(Mathf.Sin(a) * radius, 0f, Mathf.Cos(a) * radius));
             }
         }
 
@@ -550,7 +565,7 @@ namespace Scrappaw.Gameplay
             {
                 case ThrowableType.Frag:
                     Blast.Explosive(pos, _def.radius, false);
-                    Blast.Hurt(pos, _def.radius, _def.damage, 3, 7f, _owner, new DamageSource(null, true, pos));
+                    Blast.Hurt(pos, _def.radius, _def.damage, 3, 7f, _owner, new DamageSource(null, true, pos, breaches: true));
                     break;
 
                 case ThrowableType.Smoke:

@@ -1,9 +1,5 @@
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.AI;
+using System.Linq;
 using Scrappaw.Core;
-using Scrappaw.Data;
-using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
@@ -16,9 +12,13 @@ namespace Scrappaw.Gameplay
         {
             var gm = GameManager.Instance;
             if (gm == null) return "";
-            return gm.InBunker
-                ? "[E] Mở Cửa Hầm — XUẤT KÍCH"
-                : "[Cửa Hầm khóa từ bên trong] Hãy rút lui qua E1–E4 (xem Bản đồ [M])";
+            if (gm.InBunker) return "[E] Mở Cửa Hầm — XUẤT KÍCH";
+            var exits = ExtractZone.All.Where(e => e.gameObject.scene == gameObject.scene)
+                .Select(e => e.extractId).Distinct().OrderBy(id => id, System.StringComparer.Ordinal).ToArray();
+            bool consecutive = exits.Length >= 3 && exits.Select((id, i) => id == $"E{i + 1}").All(match => match);
+            string names = consecutive ? $"{exits[0]}–{exits[exits.Length - 1]}" : string.Join(", ", exits);
+            string via = exits.Length == 0 ? "" : $" qua {names}";
+            return $"[Cửa Hầm khóa từ bên trong] Hãy rút lui{via} (xem Bản đồ [M])";
         }
 
         public override bool CanInteract(PlayerController p) => GameManager.Instance != null && GameManager.Instance.InBunker;

@@ -11,9 +11,12 @@ namespace Scrappaw.Gameplay
         public readonly Vector3 from;
         /// <summary>The same for all pellets of one shot, different for the next one. 0: not a bullet.</summary>
         public readonly int shot;
+        /// <summary>A hand grenade or a launcher shell: strong enough for a cracked wall.</summary>
+        public readonly bool breaches;
 
-        public DamageSource(GunDef gun, bool explosive, Vector3 from, int shot = 0)
+        public DamageSource(GunDef gun, bool explosive, Vector3 from, int shot = 0, bool breaches = false)
         {
+            this.breaches = breaches;
             this.gun = gun;
             this.explosive = explosive;
             this.from = from;

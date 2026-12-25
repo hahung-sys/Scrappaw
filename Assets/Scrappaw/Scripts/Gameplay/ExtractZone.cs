@@ -14,6 +14,15 @@ namespace Scrappaw.Gameplay
     {
         public static readonly List<ExtractZone> All = new List<ExtractZone>();
 
+        public const string DrainId = "E5";
+        public const string DrainBlockedText = "Đường tới E5 đang bị chặn: sửa cầu";
+
+        public static bool DrainRouteBlocked => All.Exists(e => e.RouteBlocked);
+
+        public bool RouteBlocked => extractId == DrainId && gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene()
+            && !BrokenBridge.All.Exists(b => b.map == RaidMaps.Here.id && b.gameObject.scene == gameObject.scene
+                && b.IsMended && b.piece != null && b.piece.StartsWith("Bridge", System.StringComparison.Ordinal));
+
         public string extractId = "E1";
         public string zoneName = "E1: Nắp Cống Phía Bắc";
         public float extractTime = 10f;
@@ -94,6 +103,7 @@ namespace Scrappaw.Gameplay
         {
             get
             {
+                if (RouteBlocked) return DrainBlockedText;
                 if (!isOpenThisRaid) return "ĐÓNG lượt này";
                 if (requiresPower && !isPowered) return "Cần điện (Máy Phát)";
                 if (requiresCrowbar) return "Mở • phải cạy nắp";
@@ -141,7 +151,7 @@ namespace Scrappaw.Gameplay
         {
             var p = other.GetComponentInParent<PlayerController>();
             if (p == null || !p.IsAlive || GameManager.Instance == null || GameManager.Instance.InBunker) return;
-            if (GameManager.Instance.phase != GamePhase.Playing) return;
+            if (!GameManager.Instance.IsRaidActive) return;
 
             if (!isOpenThisRaid)
             {
@@ -174,6 +184,8 @@ namespace Scrappaw.Gameplay
                 currentTimer = 0f;
                 isPlayerInside = false;
                 AudioSynth.Play("extract", 0.85f);
+                if (extractId == DrainId && RaidMaps.Here.id == RaidMapId.HemChoCu)
+                    InventorySystem.Instance?.AddQuestProgress("q21_drain", 1);
                 GameManager.Instance.OnPlayerExtracted(this);
             }
         }

@@ -15,11 +15,11 @@ using Scrappaw.UI;
 namespace Scrappaw.Editor
 {
     /// <summary>
-    /// Upgraded Map 1 Builder ("Khu Hẻm Chợ Cũ Hoàn Thiện" — 180 x 180m):
-    /// 8 detailed architectural districts, full cross-avenue street network & tactical street cover,
+    /// Map 1 Builder ("Khu Hẻm Chợ Cũ" — 250 x 215m, edges in HemChoCuLayout):
+    /// 9 detailed architectural districts, full cross-avenue street network & tactical street cover,
     /// sealed Bunker Blast Door, Locked VIP Vault Door, Substation Power Generator wired to E4,
     /// enterable open-top buildings & cargo container, 7 vehicles + forklift + hydraulic lift,
-    /// 28 specialized loot containers + 36 district-aware loose pickups, 4 dynamic beacon extracts,
+    /// 35 specialized loot containers + 45 district-aware loose pickups, 4 dynamic beacon extracts,
     /// and automatic NavMeshSurface baking for smart AI patrol & combat pathfinding!
     /// </summary>
     public static class ScrappawSetupEditor
@@ -62,7 +62,7 @@ namespace Scrappaw.Editor
             EditorSceneManager.SaveScene(scene, path);
             RaidScenes.Register();
             AssetDatabase.SaveAssets();
-            Debug.Log("[SCRAPPAW] Built Upgraded 180x180m Map 1 + Baked NavMesh at " + path + " — Press PLAY!");
+            Debug.Log("[SCRAPPAW] Built Map 1 + Baked NavMesh at " + path + " — Press PLAY!");
         }
 
         private static Light SetupLightingAndVolume()
@@ -177,7 +177,7 @@ namespace Scrappaw.Editor
 
         private static GameObject BuildExpandedDistrictGeometry(out GameObject doorBlockers)
         {
-            var mapGo = new GameObject("Map_HemChoCu_180x180");
+            var mapGo = new GameObject("Map_HemChoCu");
             var map = mapGo.transform;
             var hazards = new GameObject("Dynamic_Hazards").transform;
 
@@ -198,8 +198,10 @@ namespace Scrappaw.Editor
             Material matStripe  = Palette.MakeToyMaterial(Palette.LanternAmber, 0.25f, 0f);
             Material matZebra   = Palette.MakeToyMaterial(Palette.HeroCream, 0.22f, 0f);
 
-            // 1. Base Grounds & District Pavements (180 x 180m)
-            MakeBox("Ground_Asphalt_180", map, new Vector3(0f, -0.5f, 0f), new Vector3(184f, 1f, 184f), matAsphalt);
+            // 1. Base Grounds & District Pavements
+            MakeBox("Ground_Asphalt", map, new Vector3(-1f, -0.5f, 0f), new Vector3(182f, 1f, 184f), matAsphalt); // ends at the canal
+            MakeBox("Ground_AsphaltWest", map, new Vector3(-109f, -0.5f, -9.5f), new Vector3(34f, 1f, 75f), matAsphalt);
+            foreach (float side in new[] { -1f, 1f }) MakeBox("Ground_AsphaltNorth", map, new Vector3(side * 56f, -0.5f, 108.5f), new Vector3(68f, 1f, 33f), matAsphalt); // houses stand between the two
             MakeBox("Floor_SouthBunker", map, new Vector3(0f, 0.02f, -75f), new Vector3(40f, 0.06f, 22f), matBunker);
             MakeBox("Floor_EntryPlaza", map, new Vector3(0f, 0.01f, -46f), new Vector3(36f, 0.04f, 24f), matTile);
             MakeBox("Floor_CentralMarket", map, new Vector3(0f, 0.015f, -6f), new Vector3(56f, 0.05f, 44f), matTile);
@@ -210,15 +212,15 @@ namespace Scrappaw.Editor
             MakeBox("Floor_ContainerYard", map, new Vector3(56f, 0.015f, -14f), new Vector3(42f, 0.05f, 48f), matBunker);
 
             // Road lane markings (North-South & East-West avenues) + Zebra Crosswalks
-            for (int i = -60; i <= 72; i += 12)
+            for (int i = -60; i <= 108; i += 12)
             {
                 MakeNoColBox("RoadDash_W", map, new Vector3(-31f, 0.02f, i), new Vector3(0.35f, 0.02f, 4.5f), matStripe);
                 MakeNoColBox("RoadDash_E", map, new Vector3(31f, 0.02f, i), new Vector3(0.35f, 0.02f, 4.5f), matStripe);
             }
-            for (int i = -72; i <= 72; i += 12)
+            for (int i = -108; i <= 72; i += 12)
             {
-                MakeNoColBox("RoadDash_S", map, new Vector3(i, 0.02f, -31f), new Vector3(4.5f, 0.02f, 0.35f), matStripe);
-                MakeNoColBox("RoadDash_N", map, new Vector3(i, 0.02f, 19f), new Vector3(4.5f, 0.02f, 0.35f), matStripe);
+                MakeNoColBox("RoadDash_S", map, new Vector3(i, 0.02f, HemChoCuLayout.StreetSouth), new Vector3(4.5f, 0.02f, 0.35f), matStripe);
+                MakeNoColBox("RoadDash_N", map, new Vector3(i, 0.02f, HemChoCuLayout.StreetNorth), new Vector3(4.5f, 0.02f, 0.35f), matStripe);
             }
             MakeCrosswalk(map, new Vector3(-31f, 0.022f, -26f), true, matZebra);
             MakeCrosswalk(map, new Vector3(31f, 0.022f, -26f), true, matZebra);
@@ -235,11 +237,12 @@ namespace Scrappaw.Editor
             MakeJerseyBarrier(map, new Vector3(-28f, 0f, 22f), -12f, matBunker, matStripe);
             MakeJerseyBarrier(map, new Vector3(29f, 0f, 21f), 15f, matBunker, matStripe);
 
-            // Outer Perimeter Walls (X/Z = +-88)
-            MakeBox("Perimeter_N", map, new Vector3(0f, 2.2f, 88f), new Vector3(180f, 4.4f, 2f), matWall);
-            MakeBox("Perimeter_S", map, new Vector3(0f, 2.2f, -88f), new Vector3(180f, 4.4f, 2f), matWall);
-            MakeBox("Perimeter_E", map, new Vector3(88f, 2.2f, 0f), new Vector3(2f, 4.4f, 180f), matWall);
-            MakeBox("Perimeter_W", map, new Vector3(-88f, 2.2f, 0f), new Vector3(2f, 4.4f, 180f), matWall);
+            // Walls around the map and between the old quarter and the station
+            foreach (MapLineDef w in HemChoCuLayout.Walls)
+            {
+                Vector2 mid = (w.from + w.to) * 0.5f, run = w.to - w.from;
+                MakeBox("Perimeter_" + w.name, map, new Vector3(mid.x, 2.2f, mid.y), new Vector3(Mathf.Max(2f, Mathf.Abs(run.x)), 4.4f, Mathf.Max(2f, Mathf.Abs(run.y))), matWall);
+            }
 
             // 2. South Bunker Walls & Sealed Blast Door Frame (Z = -64)
             MakeBox("Bunker_WallL", map, new Vector3(-12.5f, 1.8f, -64f), new Vector3(17f, 3.6f, 1.4f), matTrim);
@@ -373,7 +376,16 @@ namespace Scrappaw.Editor
             MakePalletStack(map, new Vector3(54f, 0f, -12f), matWood);
             MakePalletStack(map, new Vector3(37f, 0f, 0f), matWood);
 
-            // 10. Explosive Propane Gas Barrels (parented outside NavMesh root + NavMeshObstacle so destroyed barrels free paths)
+            // 10. Petrol station and bus yard: only the ground here, DistrictBuilder.BuildStation puts up the rest
+            MakeBox("Floor_StationForecourt", map, new Vector3(-107f, 0.015f, -5.75f), new Vector3(29f, 0.05f, 39.5f), matBunker);
+            MakeBox("Floor_StationSouthYard", map, new Vector3(-105.5f, 0.015f, -39.9f), new Vector3(32f, 0.05f, 7.8f), matBunker);
+
+            // The north: grounds of the boarding house and of the scrapyard, see BuildMotel and BuildScrapHill
+            MakeBox("Floor_MotelYard", map, new Vector3(-62.5f, 0.015f, 105.5f), new Vector3(49f, 0.05f, 32.8f), matTile);
+            MakeBox("Floor_ScrapHill", map, new Vector3(62.5f, 0.015f, 105.5f), new Vector3(49f, 0.05f, 32.8f), matBunker);
+            DistrictBuilder.BuildEastGround(map);
+
+            // 11. Explosive Propane Gas Barrels (parented outside NavMesh root + NavMeshObstacle so destroyed barrels free paths)
             Vector3[] barrels = {
                 new Vector3(-5f, 0.65f, -12f), new Vector3(9f, 0.65f, 4f),
                 new Vector3(-44f, 0.65f, -14f), new Vector3(-56f, 0.65f, 44f),
@@ -395,6 +407,16 @@ namespace Scrappaw.Editor
                 obs.shape = NavMeshObstacleShape.Capsule;
                 obs.radius = 0.52f;
                 obs.height = 1.3f;
+                obs.carving = true;
+            }
+            // Petrol pumps blow up the same way, and take the other one on their island with them
+            foreach (Vector3 pos in HemChoCuLayout.FuelPumps)
+            {
+                var pump = MakeBox("FuelPump", hazards, pos + Vector3.up * 0.95f, new Vector3(0.9f, 1.9f, 0.7f), gasMat);
+                pump.AddComponent<GasBarrel>();
+                var obs = pump.AddComponent<NavMeshObstacle>();
+                obs.shape = NavMeshObstacleShape.Box;
+                obs.size = Vector3.one;
                 obs.carving = true;
             }
 
@@ -807,7 +829,7 @@ namespace Scrappaw.Editor
             BuildVipVaultDoor(root, new Vector3(0f, 0f, 55f));
             BuildSubstationGenerator<PowerGenerator>(root, new Vector3(41.8f, 0f, 26.8f));
 
-            // --- 28 Specialized Loot Containers across all 8 Zones ---
+            // --- Specialized loot containers in every zone ---
             // Entry Courtyard & Streets
             MakeStyledCrate(root, "Thùng Gỗ Trạm Gác", new Vector3(-8f, 0f, -44f), "general", 2, false, Palette.PropCrateWood, false);
             MakeStyledCrate(root, "Túi Y Tế Cổng Chợ", new Vector3(11f, 0f, -42f), "meds", 2, false, Palette.HeroCream, false);
@@ -846,13 +868,42 @@ namespace Scrappaw.Editor
             MakeStyledCrate(root, "Hòm Máy Chủ Bảo Mật (Khóa)", new Vector3(56f, 0f, 54f), "vip", 4, true, Palette.BossGold, false, "tech_room");
             MakeStyledCrate(root, "Thùng Kỹ Thuật Trạm Biến Áp", new Vector3(36.5f, 0f, 26.5f), "tech", 3, false, Palette.PropContainer, false);
 
+            // Petrol Station & Bus Yard (tools and fuel; the store behind the cashier is locked)
+            BuildStationDoor(root, new Vector3(-101.9f, 0f, 6.85f));
+            MakeStyledCrate(root, "Tủ Phụ Tùng Kho Trạm Xăng #1", new Vector3(-103.7f, 0f, 11.9f), "garage", 3, false, Palette.PropGasRed, false);
+            MakeStyledCrate(root, "Tủ Phụ Tùng Kho Trạm Xăng #2", new Vector3(-101.9f, 0f, 11.9f), "garage", 3, false, Palette.PropGasRed, false);
+            MakeStyledCrate(root, "Thùng Hàng Kho Trạm Xăng", new Vector3(-99.6f, 0f, 9.8f), "general", 3, false, Palette.PropCrateWood, false);
+            MakeStyledCrate(root, "Tủ Đồ Ăn Quầy Trạm Xăng", new Vector3(-114.6f, 0f, 10.7f), "food", 2, false, Palette.PropAwningSage, false);
+            MakeStyledCrate(root, "Ba Lô Bỏ Quên Bến Xe", new Vector3(-106.6f, 0f, -15.6f), "general", 2, false, Palette.PropAwningWarm, false);
+            MakeStyledCrate(root, "Túi Y Tế Phòng Vé", new Vector3(-99f, 0f, -39.9f), "meds", 2, false, Palette.HeroCream, false);
+
+            // Boarding house: clothes and what guests hid. Behind the key of 204 and behind two cracked walls lies the better half
+            BuildRoomDoor(root, new Vector3(HemChoCuLayout.CorridorE, 0f, 117.7f));
+            MakeStyledCrate(root, "Tủ Áo Phòng 201", new Vector3(-77.3f, 0f, 105.35f), "motel", 2, false, Palette.PropCrateWood, false);
+            MakeStyledCrate(root, "Ba Lô Bỏ Quên Phòng 202", new Vector3(-80.8f, 0f, 112.8f), "general", 2, false, Palette.PropAwningWarm, false);
+            MakeStyledCrate(root, "Tủ Áo Phòng 203", new Vector3(-77.5f, 0f, 120.3f), "motel", 2, false, Palette.PropCrateWood, false);
+            MakeStyledCrate(root, "Tủ Thuốc Lễ Tân", new Vector3(-51.4f, 0f, 112.6f), "meds", 2, false, Palette.HeroCream, false);
+            MakeStyledCrate(root, "Két Nhỏ Phòng 204", new Vector3(-62.2f, 0f, 120.2f), "motel_safe", 2, false, Palette.BossGold, false);
+            MakeStyledCrate(root, "Tủ Áo Phòng 204", new Vector3(-64.2f, 0f, 120.2f), "motel", 2, false, Palette.PropCrateWood, false);
+            MakeStyledCrate(root, "Thùng Hàng Kho Kín 205", new Vector3(-67.6f, 0f, 112.6f), "motel", 2, false, Palette.PropCrateWood, false);
+            MakeStyledCrate(root, "Hòm Vũ Khí Kho Kín", new Vector3(-56.6f, 0f, 119.9f), "weapon", 1, false, Palette.GearOlive, true);
+            MakeStyledCrate(root, "Thùng Đồ Cũ Kho Kín", new Vector3(-53.6f, 0f, 119.9f), "motel", 2, false, Palette.PropCrateWood, false);
+            BuildGrenadeBox(root, new Vector3(-60.1f, 0f, 105.4f));
+
+            // Scrapyard: parts below, the better heap and the guns up on the mound
+            const float hill = HemChoCuLayout.MoundHeight;
+            MakeStyledCrate(root, "Thùng Phế Liệu Trên Gò", new Vector3(67.6f, hill, 120.2f), "scrap", 3, false, Palette.PropContainer2, false);
+            MakeStyledCrate(root, "Thùng Phế Liệu Bãi Dưới", new Vector3(48.6f, 0f, 120.2f), "scrap", 2, false, Palette.PropContainer2, false);
+            MakeStyledCrate(root, "Cốp Xe Nát Bãi Phế Liệu", new Vector3(49.9f, 0f, 99.6f), "garage", 2, false, Palette.PropContainer, false);
+            MakeStyledCrate(root, "Hòm Vũ Khí Chốt Đồi", new Vector3(78.6f, HemChoCuLayout.LookoutHeight, 119.8f), "weapon", 2, false, Palette.GearOlive, true);
+
             // SE Container Yard
             MakeStyledCrate(root, "Hòm Vũ Khí Bãi Container #1", new Vector3(50f, 0f, -25f), "weapon", 3, false, Palette.GearOlive, true);
             MakeStyledCrate(root, "Hòm Hàng Lậu Trong Container Mở", new Vector3(56f, 0.2f, -24f), "vip", 3, false, Palette.PropContainer2, true);
             MakeStyledCrate(root, "Hòm Vũ Khí Bãi Container #2", new Vector3(62f, 0f, 4f), "weapon", 3, false, Palette.GearOlive, true);
             MakeStyledCrate(root, "Thùng Tiếp Tế Cảng Cạn", new Vector3(41f, 0f, -14f), "general", 3, false, Palette.PropCrateWood, false);
 
-            // --- 36 District-Aware Loose World Pickups on tables, stalls, workbenches & floors ---
+            // --- District-aware loose pickups on tables, stalls, workbenches & floors ---
             MakeLoosePickup(root, new Vector3(-3f, 0.2f, -39f), "bandage", "meds");
             MakeLoosePickup(root, new Vector3(-9.5f, 0.2f, -48f), "cloth", "general");
             MakeLoosePickup(root, new Vector3(-16f, 1.30f, -20f), "fish_can", "food");
@@ -881,6 +932,37 @@ namespace Scrappaw.Editor
             MakeLoosePickup(root, new Vector3(-55f, 0.2f, 47f), "fuel_can", "garage", spawnChance: 0.90f, rerollChance: 0.20f);
             MakeLoosePickup(root, new Vector3(-39f, 0.2f, 34f), "metal_pipe", "garage");
 
+            // Petrol station & bus yard
+            MakeLoosePickup(root, new Vector3(-104.72f, 0.75f, -20.9f), "key_station", "garage", spawnChance: 0.70f, rerollChance: 0f);
+            MakeLoosePickup(root, new Vector3(-118.7f, 0.2f, 6.4f), "fuel_can", "garage", spawnChance: 0.90f, rerollChance: 0.20f);
+            MakeLoosePickup(root, new Vector3(-96.7f, 0.2f, -6f), "car_battery", "garage", spawnChance: 0.60f, rerollChance: 0.35f);
+            MakeLoosePickup(root, new Vector3(-107.4f, 0.2f, -18.6f), "wrench", "garage");
+            MakeLoosePickup(root, new Vector3(-106.4f, 1.22f, 9.7f), "spark_plug", "garage");
+            MakeLoosePickup(root, new Vector3(-111.6f, 0.2f, 10.6f), "energy_drink", "food");
+            MakeLoosePickup(root, new Vector3(-99.4f, 0.2f, 12.2f), "metal_pipe", "garage");
+            MakeLoosePickup(root, new Vector3(-108.8f, 0.2f, -39.4f), "wood", "general");
+            MakeLoosePickup(root, new Vector3(-117.4f, 0.2f, -13.2f), "tape", "general");
+
+            // Boarding house: the key of 204 is somewhere in the open rooms
+            MakeLoosePickup(root, new Vector3(-76.7f, 0.72f, 113.1f), "key_motel", "motel", spawnChance: 0.55f, rerollChance: 0f);
+            MakeLoosePickup(root, new Vector3(-75.4f, 0.98f, 107.4f), "old_watch", "motel", spawnChance: 0.40f, rerollChance: 0.50f);
+            MakeLoosePickup(root, new Vector3(-66.2f, 0.82f, 100.7f), "warm_milk", "food");
+            MakeLoosePickup(root, new Vector3(-79f, 0.2f, 101.2f), "cloth", "motel");
+            MakeLoosePickup(root, new Vector3(-62.6f, 0.98f, 115f), "gold_ring", "motel_safe", spawnChance: 0.40f, rerollChance: 0.40f);
+            MakeLoosePickup(root, new Vector3(-63.4f, 0.2f, 109f), "vintage_cam", "motel", spawnChance: 0.35f, rerollChance: 0.60f);
+            MakeLoosePickup(root, new Vector3(-84.6f, 0.2f, 109.4f), "tape", "general");
+            MakeLoosePickup(root, new Vector3(-45.6f, 0.2f, 117.4f), "wood", "general");
+
+            // Scrapyard and forge
+            MakeLoosePickup(root, new Vector3(62.3f, hill + 1.05f, 118.3f), "robo_core", "scrap", spawnChance: 0.50f, rerollChance: 0.30f);
+            MakeLoosePickup(root, new Vector3(56.8f, hill + 0.2f, 116f), "metal_pipe", "scrap");
+            MakeLoosePickup(root, new Vector3(68.6f, hill + 0.2f, 116.6f), "wrench", "garage");
+            MakeLoosePickup(root, new Vector3(84.6f, hill + 0.2f, 110.6f), "gunpowder", "scrap");
+            MakeLoosePickup(root, new Vector3(82.4f, HemChoCuLayout.LookoutHeight + 0.2f, 114.2f), "energy_drink", "food");
+            MakeLoosePickup(root, new Vector3(74f, 0.2f, 100.6f), "metal_pipe", "scrap");
+            MakeLoosePickup(root, new Vector3(43.6f, 0.2f, 102.4f), "wood", "general");
+            MakeLoosePickup(root, new Vector3(65f, 0.2f, 98.4f), "wire", "scrap");
+
             // Tech shop & Substation
             MakeLoosePickup(root, new Vector3(58f, 1.25f, 36f), "pcb", "tech");
             MakeLoosePickup(root, new Vector3(61f, 1.25f, 36f), "ssd_drive", "tech");
@@ -898,7 +980,15 @@ namespace Scrappaw.Editor
             MakeLoosePickup(root, new Vector3(67f, 0.2f, -18f), "mil_radio", "tech");
             MakeLoosePickup(root, new Vector3(44f, 0.2f, 11f), "surv12", "meds");
 
-            // --- 4 extraction manholes with beacon poles ---
+            // --- Secrets, at the places the layout names ---
+            foreach (PlaceDef place in HemChoCuLayout.CrackedWalls) BuildCrackedWall(root, place);
+            foreach (PlaceDef place in HemChoCuLayout.DigSpots) BuildDigSpot(root, place);
+            foreach (PlaceDef place in HemChoCuLayout.Notes) BuildLoreNote(root, place);
+
+            // --- Canal and depot, with their bridges and E5 ---
+            DistrictBuilder.BuildEastLoot(root);
+
+            // --- The 4 old extraction manholes with beacon poles ---
             MakeExtract(root, "E1", "E1: Nắp Cống Phía Bắc", new Vector3(0f, 0.05f, 80f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
             MakeExtract(root, "E2", "E2: Nắp Cống Kỹ Thuật Đông Bắc", new Vector3(76f, 0.05f, 74f), 5f, needsCrowbar: true, needsPower: false, alwaysOpen: true);
             MakeExtract(root, "E3", "E3: Nắp Cống Bến Xe Tải Tây Bắc", new Vector3(-76f, 0.05f, 74f), 10f, needsCrowbar: false, needsPower: false, alwaysOpen: false);
@@ -952,6 +1042,124 @@ namespace Scrappaw.Editor
             ld.slideDistance = 3.2f;
             ld.questIdOnOpen = "q10_vault";
             return ld;
+        }
+
+        /// <summary>Steel door of the station's store.</summary>
+        private static void BuildStationDoor(Transform parent, Vector3 pos)
+        {
+            LockedDoor ld = MakeRoomDoor(parent, "LockedDoor_StationStore", pos, 0f);
+            ld.doorName = "Cửa Kho Trạm Xăng";
+            ld.requiredKeyId = LockedDoor.StationStore;
+            ld.room = HemChoCuLayout.StationStore;
+        }
+
+        /// <summary>Room 204: its key is the only way in.</summary>
+        private static void BuildRoomDoor(Transform parent, Vector3 pos)
+        {
+            LockedDoor ld = MakeRoomDoor(parent, "LockedDoor_Motel204", pos, 90f);
+            ld.doorName = "Phòng 204";
+            ld.requiredKeyId = LockedDoor.Motel204;
+            ld.room = HemChoCuLayout.Room204;
+            ld.allowAxeBreach = false;
+        }
+
+        /// <summary>Door of 2.2 m that slides into the wall on its right.</summary>
+        private static LockedDoor MakeRoomDoor(Transform parent, string name, Vector3 pos, float yaw)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent);
+            root.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+
+            var trig = root.AddComponent<BoxCollider>();
+            trig.isTrigger = true;
+            trig.center = new Vector3(0f, 1.5f, 0f);
+            trig.size = new Vector3(2.8f, 3f, 3f);
+
+            var obs = root.AddComponent<NavMeshObstacle>();
+            obs.shape = NavMeshObstacleShape.Box;
+            obs.center = new Vector3(0f, 1.4f, 0f);
+            obs.size = new Vector3(2.3f, 2.8f, 0.8f);
+            obs.carving = true;
+
+            MakeLocalBox("Panel", root.transform, new Vector3(0f, 1.4f, 0f), new Vector3(2.2f, 2.8f, 0.3f), Palette.MakeToyMaterial(Palette.PropGasRed, 0.4f, 0.4f));
+
+            var ld = root.AddComponent<LockedDoor>();
+            ld.breachTime = 4.2f;
+            ld.slideDistance = 2.1f;
+            ld.questIdOnOpen = "";
+            return ld;
+        }
+
+        // ------------------------------------------------------------------ secrets
+
+        /// <summary>Something with an id of the layout, standing on the floor there.</summary>
+        private static GameObject MakePlace(Transform parent, string kind, PlaceDef place)
+        {
+            var root = new GameObject($"{kind}_{place.id}");
+            root.transform.SetParent(parent);
+            root.transform.SetPositionAndRotation(new Vector3(place.x, HemChoCuLayout.Map.Top(place.x, place.z) + place.lift, place.z), Quaternion.Euler(0f, place.yaw, 0f));
+            return root;
+        }
+
+        private static GameObject MakeChild(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
+
+        /// <summary>Fills a gap in a wall. The looks come from DistrictBuilder.DressFinds, as for everything here.</summary>
+        private static void BuildCrackedWall(Transform parent, PlaceDef place)
+        {
+            GameObject root = MakePlace(parent, "CrackedWall", place);
+            var reach = root.AddComponent<BoxCollider>();
+            reach.isTrigger = true;
+            reach.center = new Vector3(0f, 1.2f, 0f);
+            reach.size = new Vector3(CrackedWall.Width, 2.4f, 2.4f);
+            AddBoxObstacle(root, new Vector3(0f, CrackedWall.Height * 0.5f, 0f), new Vector3(CrackedWall.Width, CrackedWall.Height, 0.8f));
+            var wall = root.AddComponent<CrackedWall>();
+            wall.placeId = place.id;
+            wall.room = place.id switch
+            {
+                "motel_store" => HemChoCuLayout.MotelStore,
+                "depot_store" => HemChoCuLayout.DepotStore,
+                _ => HemChoCuLayout.Room205
+            };
+            wall.whole = MakeLocalBox("Whole", root.transform, new Vector3(0f, CrackedWall.Height * 0.5f, 0f), new Vector3(CrackedWall.Width, CrackedWall.Height, 0.5f), Palette.MakeToyMaterial(Palette.WallCream, 0.24f, 0f));
+            wall.broken = MakeChild("Broken", root.transform);
+        }
+
+        private static void BuildDigSpot(Transform parent, PlaceDef place)
+        {
+            GameObject root = MakePlace(parent, "DigSpot", place);
+            var reach = root.AddComponent<SphereCollider>();
+            reach.isTrigger = true;
+            reach.radius = 1f;
+            var spot = root.AddComponent<DigSpot>();
+            spot.placeId = place.id;
+            spot.untouched = MakeChild("Untouched", root.transform);
+            spot.dug = MakeChild("Dug", root.transform);
+        }
+
+        private static void BuildLoreNote(Transform parent, PlaceDef place)
+        {
+            GameObject root = MakePlace(parent, "LoreNote", place);
+            var reach = root.AddComponent<SphereCollider>();
+            reach.isTrigger = true;
+            reach.radius = 0.6f;
+            root.AddComponent<LoreNote>().placeId = place.id;
+        }
+
+        private static void BuildGrenadeBox(Transform parent, Vector3 pos)
+        {
+            var root = new GameObject("GrenadeBox");
+            root.transform.SetParent(parent);
+            root.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 90f, 0f));
+            var body = root.AddComponent<BoxCollider>();
+            body.center = new Vector3(0f, 0.22f, 0f);
+            body.size = new Vector3(0.95f, 0.44f, 0.62f);
+            AddBoxObstacle(root, body.center, body.size);
+            root.AddComponent<GrenadeBox>().content = MakeChild("Content", root.transform);
         }
 
         internal static T BuildSubstationGenerator<T>(Transform parent, Vector3 pos) where T : PowerGenerator

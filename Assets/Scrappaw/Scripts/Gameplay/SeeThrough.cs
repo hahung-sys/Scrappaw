@@ -49,7 +49,7 @@ namespace Scrappaw.Gameplay
                 _covers.Add(new Cover
                 {
                     volume = volumes[i],
-                    skins = System.Array.ConvertAll(covers[i].GetComponentsInChildren<MeshRenderer>(), r =>
+                    skins = System.Array.ConvertAll(covers[i].GetComponentsInChildren<MeshRenderer>(true), r =>
                     {
                         Material[] own = r.sharedMaterials;
                         return new Skin { renderer = r, solid = own, veil = System.Array.ConvertAll(own, m => twins.TryGetValue(m, out Material v) ? v : m) };

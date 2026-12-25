@@ -18,25 +18,32 @@
 - **7 Vũ khí Cận chiến:** `Xà Beng Thép`, `Dao Găm M9 Bayonet`, `Gậy Bóng Chày Louisville`, `Chảo Gang Đúc` (đỡ đạn bắn sau lưng), `Rìu Cứu Hỏa`, `Dùi Cui Điện Stun Baton`, `Kiếm Katana Thép Rèn` (tụ lực lướt chém *Iai Dash*).
 - **7 Lựu đạn / Đồ ném:** `Lựu Đạn Nổ M67`, `Lựu Đạn Khói M18`, `Lựu Đạn Choáng M84`, `Bom Xăng Molotov`, `Pháo Đánh Lạc Hướng`, `Lựu Đạn Xung Điện EMP`, `Lựu Đạn Khí Gây Mê`.
 
-## 3. Bản đồ 1 Hoàn Thiện — Khu Hẻm Chợ Cũ (180 × 180m)
-Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống Nổ `BunkerGate`**) và **7 Phân khu chi tiết** nối bởi hệ thống đường đại lộ, vạch sang đường, trạm xe buýt & vật chắn chiến thuật:
+## 3. Bản đồ 1 — Hẻm Chợ Cũ (250 × 215 m)
+Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống Nổ `BunkerGate`**) và **11 phân khu** nối bởi hệ thống đường đại lộ, vạch sang đường, trạm xe buýt & vật chắn chiến thuật:
 1. **Sân Cổng & Trạm Gác Cũ:** Chốt barie, bốt gác có kính quan sát, bao cát đôi, biển chỉ dẫn phân khu, kiện gỗ tiếp tế.
 2. **Chợ Đêm Trung Tâm:** 10 sạp hàng mái bạt có khay trưng bày & bảng hiệu, tháp đồng hồ 2 mặt phát sáng, quầy thu ngân khóa, xe đẩy hàng, bình gas nổ.
 3. **Quán Ăn Đêm & Tạp Hóa Phía Tây:** Cổng biển hiệu Neon phát sáng, quầy bếp, quầy thu ngân, kệ hàng tạp hóa, bàn ăn trong nhà & ngoài hiên, máy bán nước tự động, tủ mát & tủ thuốc.
 4. **Bãi Đỗ Xe & Xưởng Cơ Khí Tây Bắc:** Xưởng mái tôn, cầu nâng thủy lực 2 trụ, chồng lốp xe chắn đạn, 7 phương tiện (ô tô, xe van, xe tải thùng lớn), bàn nguội cơ khí (nguồn Cầu chì, Can xăng, Ắc quy 12V).
-5. **Kho Hàng Sau Chợ & Phòng Két VIP:** Tổ hợp kho gạch nhiều lối tiếp cận, xe nâng hàng, kệ công nghiệp cao, Boss **Đại Ca Sẹo** + lính gác, và **Phòng Két VIP khóa bằng `LockedDoor`** (mở êm bằng Chìa khóa hoặc giữ `[E]` cạy bằng Xà Beng/Rìu gây tiếng động lớn).
+5. **Kho Hàng Sau Chợ & Phòng Két VIP:** Tổ hợp kho gạch nhiều lối tiếp cận, xe nâng hàng, kệ công nghiệp cao, Boss **Đại Ca Sẹo** + lính gác, và **Phòng Két VIP khóa bằng `LockedDoor`** (mở êm bằng Chìa khóa hoặc giữ `[E]` phá bằng Rìu Cứu Hỏa gây tiếng động lớn).
 6. **Phố Điện Tử & Phòng Máy Chủ Đông Bắc:** Tòa nhà kỹ thuật với 4 dãy Server phát sáng, bàn sửa mạch 2 màn hình, Robot tuần tra, và **Trạm Biến Áp + Máy Phát Điện (`PowerGenerator`)** cần lắp Cầu chì / Can xăng / Ắc quy và trụ vững qua 9 giây khởi động ồn ào để cấp điện cho cổng rút lui `E4`.
 7. **Bãi Container Đông Nam:** Mê cung container hàng hải chồng tầng, gồm cả **Container mở hai đầu đi xuyên vào trong** chứa hòm hàng lậu, kiện pallet và hành lang bắn tỉa.
+8. **Trạm Xăng & Bến Xe Cũ (Tây, nguy hiểm ☠☠):** Vào bằng hai lối rộng 12m trên tường tây cũ (`z = 19` và `z = -31`). Mái che 4 trụ bơm (nổ như bình gas, hai đảo cách nhau nên không nổ lây), quầy thu ngân, **kho khóa** (mở êm bằng `Chìa Khóa Kho Trạm Xăng` hay nằm ở ghế chờ bến xe, hoặc phá bằng Rìu Cứu Hỏa) chứa 2 tủ phụ tùng và 1 thùng hàng, xe khách hỏng và phòng vé có tủ thuốc.
+
+9. **Nhà Trọ Mèo Hoang:** Phòng 204 chỉ mở bằng chìa. Phòng 205 và kho sau quầy lễ tân có tường nứt. Hộp M67 sau quầy đầy lại ở mỗi lượt.
+10. **Bãi Phế Liệu & Chốt Đồi:** Hai dốc lên gò, cầu thang lên chốt quan sát. Lão Thợ Rèn báo đòn trước khi quét búa hoặc lao tới, rơi Vi Xử Lý Lidar AI và có thể rơi GPU.
+11. **Kênh Nước Đen & Hầm Kho Ngầm:** Bờ kè không cho lội xuống. Sửa Cầu công vụ bằng 2 Gỗ hoặc Cầu thép bằng 2 Gỗ và 2 Ống kim loại. Cầu đã sửa dùng được đến hết lượt. Hai dốc dẫn xuống kho, nơi có hòm linh kiện và hòm khóa có thể chứa Bitcoin.
 
 ### Cơ chế Chiến thuật & Sự kiện Động trên Map 1
-- **4 Điểm Rút Lui (`E1–E4`) có Cột Đèn Hiệu Đổi Màu:**
+- **5 Điểm Rút Lui (`E1–E5`) có Cột Đèn Hiệu Đổi Màu:**
   - `E1` (Cổng Bắc) & `E3` (Bến Xe Tải Tây Bắc): Luân phiên đóng/mở ngẫu nhiên mỗi lượt Raid (luôn đảm bảo ít nhất 1 cổng mở).
   - `E2` (Hầm Cống Đông Bắc - 5s): Luôn mở nhưng yêu cầu trang bị **Xà Beng / Rìu Cứu Hỏa**.
   - `E4` (Cổng Điện Bãi Container - 7s): Yêu cầu bật **Máy Phát Điện Trạm Biến Áp** để mở khóa.
-- **Sự kiện Thùng Tiếp Tế Quân Sự Thả Dù (`AirdropDirector`):** Giữa mỗi lượt Raid, máy bay thả 1 thùng quân nhu dù cam kèm cột khói & pháo sáng đỏ xuống 1 trong 6 bãi trống ngẫu nhiên, thu hút cả người chơi lẫn AI lân cận.
-- **AI Tuần Tra `NavMesh`:** 15 kẻ địch thuộc 6 chủng loại di chuyển theo lộ trình tuần tra trên `NavMesh` đã bake sẵn, biết vòng qua tường/container/xe cộ, gọi đồng đội gần đó cảnh giác và không vượt vào vùng Bunker.
-- **Bản đồ Chiến thuật `[M]` & Mini-Map:** Hiển thị toàn cảnh 8 phân khu, trạng thái `E1–E4`, vị trí Máy phát, Cửa két, Pháo sáng tiếp tế, Rùa Mai Két và cho phép click chuột trái đặt **Điểm đánh dấu đường đi `◆`** hiện khoảng cách trực tiếp trên màn hình.
-- **28 Hòm Đồ Chuyên Biệt + 36 Điểm Vật Phẩm Rời** (tự động thay đổi tỉ lệ xuất hiện & chủng loại theo phân khu ở các lượt xuất kích tiếp theo) cùng **11 Nhiệm Vụ Cư Dân Bunker**.
+  - `E5` (Cửa Cống Thoát Nước, 10 giây): Luôn mở. Bảng rút lui, bản đồ và HUD báo đường bị chặn cho tới khi sửa một trong hai cầu.
+- **Sự kiện Thùng Tiếp Tế Quân Sự Thả Dù (`AirdropDirector`):** Giữa mỗi lượt Raid, máy bay thả 1 thùng quân nhu dù cam kèm cột khói & pháo sáng đỏ xuống 1 trong 9 bãi trống ngẫu nhiên, thu hút cả người chơi lẫn AI lân cận.
+- **AI Tuần Tra `NavMesh`:** 23 kẻ địch (có Lão Thợ Rèn) di chuyển theo lộ trình tuần tra trên `NavMesh` đã bake sẵn, biết vòng qua tường/container/xe cộ, gọi đồng đội gần đó cảnh giác và không vượt vào vùng Bunker.
+- **Bản đồ Chiến thuật `[M]` & Mini-Map:** Hiển thị toàn cảnh các phân khu, bờ kênh, cầu và trạng thái `E1–E5`, vị trí Máy phát, Cửa két, Pháo sáng tiếp tế, Rùa Mai Két và cho phép click chuột trái đặt **Điểm đánh dấu đường đi `◆`** hiện khoảng cách trực tiếp trên màn hình.
+- **Khám phá:** M67 hoặc M32 phá được tường nứt. Giữ `[E]` với Xà Beng hoặc Rìu Cứu Hỏa để đào mỗi chỗ một lần trong lượt. Đồ chưa vừa ba lô vẫn nằm dưới hố. Ghi chú, chỗ đào và tường nứt đã tìm thấy được lưu và hiện trên bản đồ lớn `[M]`.
+- **Nhiệm vụ:** Sau khi hạ Đại Ca Sẹo, nhận thêm nhiệm vụ 17–21: phá 1 tường nứt, đào 2 chỗ giấu đồ, sửa 1 cầu sang Hầm Kho Ngầm, hạ Lão Thợ Rèn và rút lui qua E5. Tiền thưởng theo thứ tự là 450, 360, 420, 1.200 và 500 Xu.
 
 ## 4. Bản đồ 2 — Rừng Cấm Ngoại Ô (200 × 200m)
 Đi từ bảng Xuất Kích ở Căn cứ (`Q` đổi khu). Địa hình cao thấp: đồi 1.75m, đài quan sát 3.2m, lòng suối −1.1m; vách đất chắn đạn và tầm nhìn, nhảy xuống được nhưng không trèo ngược lên.

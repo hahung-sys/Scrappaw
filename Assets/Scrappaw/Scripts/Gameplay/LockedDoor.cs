@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using Scrappaw.Core;
@@ -10,7 +9,7 @@ namespace Scrappaw.Gameplay
     // -----------------------------------------------------------------------------------------
     // LOCKED DOOR — opened by key (registered or carried) or chopped open with the Fire Axe (loud!)
     // -----------------------------------------------------------------------------------------
-    public class LockedDoor : MapInteractable
+    public class LockedDoor : SealedRoom
     {
         public string doorName = "Cửa Phòng Két VIP";
         public string requiredKeyId = "backroom_vip";
@@ -18,7 +17,17 @@ namespace Scrappaw.Gameplay
         public float breachTime = 4.5f;
         public float slideDistance = 3.8f;
         public string questIdOnOpen = "q10_vault";
-        public bool IsOpen { get; private set; }
+
+        /// <summary>Short name for the map.</summary>
+        public string MapName => requiredKeyId switch
+        {
+            "backroom_vip" => "Phòng két VIP",
+            "sawmill_vault" => "Két quân nhu",
+            StationStore => "Kho trạm xăng",
+            Motel204 => "Phòng 204",
+            _ => "Cửa khóa"
+        };
+        public const string StationStore = "station_store", Motel204 = "motel_204";
 
         private Transform _panel;
         private Vector3 _closedLocal;
@@ -70,7 +79,7 @@ namespace Scrappaw.Gameplay
 
         public override void Interact(PlayerController p)
         {
-            if (IsOpen) return;
+            if (!CanInteract(p)) return;
             bool usedKey = HasKey();
             IsOpen = true;
             if (_obstacle != null) _obstacle.enabled = false;

@@ -16,7 +16,7 @@ namespace Scrappaw.UI
             var r = new Rect(Ui.W - 14f - MiniMapSize - 12f, 12f, MiniMapSize + 12f, MiniMapSize + 40f);
             Ui.Panel(r);
             DrawMapCanvas(new Rect(r.x + 6f, r.y + 6f, MiniMapSize, MiniMapSize), p, gm, false);
-            float w = MiniMapSize / 4f;
+            float w = MiniMapSize / Mathf.Max(4, _cachedExtracts.Length);
             for (int i = 0; i < _cachedExtracts.Length; i++)
             {
                 ExtractZone ez = _cachedExtracts[i];
@@ -27,8 +27,9 @@ namespace Scrappaw.UI
         /// <summary>Extract name on its state colour: green open, amber needs a tool, blue needs power, red shut.</summary>
         private static void ExtractPill(Rect r, ExtractZone ez, float size)
         {
-            Ui.Fill(r, Ui.Fade(ez.StatusColor, ez.isOpenThisRaid ? 0.95f : 0.45f), r.height * 0.3f);
-            Ui.Text(r, ez.extractId, size, ez.isOpenThisRaid ? Palette.UiInk : Palette.UiTextLight, UiFont.Bold, TextAnchor.MiddleCenter);
+            bool blocked = ez.RouteBlocked, open = ez.isOpenThisRaid && !blocked;
+            Ui.Fill(r, Ui.Fade(blocked ? Palette.UiBad : ez.StatusColor, open ? 0.95f : 0.45f), r.height * 0.3f);
+            Ui.Text(r, ez.extractId, size, open ? Palette.UiInk : Palette.UiTextLight, UiFont.Bold, TextAnchor.MiddleCenter);
         }
 
         private static readonly string[] CrowbarIcons = { "melee_crowbar", "melee_axe" };
@@ -110,29 +111,45 @@ namespace Scrappaw.UI
             Ui.Fill(r, Palette.UiInk, size * 0.5f);
             Ui.Border(r, c, 1.5f, size * 0.5f);
             Ui.Glyph(Ui.Inset(r, size * 0.2f), glyph, c);
-            if (label != null) Ui.Outlined(new Rect(Mathf.Clamp(at.x, map.x + LabelHalf(label), map.xMax - LabelHalf(label)) - 70f, r.yMax - 1f, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
+            _mapTaken.Add(r);
+            if (label == null) return;
+            float half = LabelHalf(label), x = Mathf.Clamp(at.x, map.x + half, map.xMax - half);
+            Ui.Outlined(new Rect(x - 70f, r.yMax - 1f, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
+            _mapTaken.Add(new Rect(x - half, r.yMax, half * 2f, 13f));
+        }
+
+        private static readonly Color WallColor = Color.Lerp(Palette.HouseOchre, Palette.UiInk, 0.3f);
+
+        /// <summary>Rectangle between two corners on the ground, wider by a margin across a line.</summary>
+        private static void MapArea(Rect map, Vector2 min, Vector2 max, float margin, Color c)
+        {
+            var wide = new Vector2(min.x == max.x ? margin : 0f, min.y == max.y ? margin : 0f);
+            Vector2 a = MapPoint(map, new Vector3(min.x - wide.x, 0f, max.y + wide.y)), b = MapPoint(map, new Vector3(max.x + wide.x, 0f, min.y - wide.y));
+            Ui.Fill(Rect.MinMaxRect(a.x, a.y, b.x, b.y), c);
         }
 
         private void DrawMapCanvas(Rect map, PlayerController p, GameManager gm, bool big)
         {
             if (!Ui.Repainting) return;
-            Ui.Fill(map, Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.55f));
-            Color road = Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.15f);
+            Color ground = Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.55f), road = Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.15f);
             RaidMapDef here = RaidMaps.Here;
             float unit = map.width / here.Span;
-            foreach (float x in here.roadsX) Ui.Fill(new Rect(MapPoint(map, new Vector3(x, 0f, 0f)).x - 3.5f * unit, map.y, 7f * unit, map.height), road);
-            foreach (float z in here.roadsZ) Ui.Fill(new Rect(map.x, MapPoint(map, new Vector3(0f, 0f, z)).y - 3.5f * unit, map.width, 7f * unit), road);
+            Ui.Fill(map, here.open.Length == 0 ? ground : Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.86f));
+            foreach (Rect o in here.open) MapArea(map, o.min, o.max, 0f, ground);
+            foreach (MapLineDef r in here.roads) MapArea(map, r.from, r.to, 3.5f, road);
 
-            DrawGround(map, here, unit, big);
+            if (!here.builtUp) DrawGround(map, here, unit, big);
             foreach (var z in here.zones)
             {
                 Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
                 var r = new Rect(at.x - z.size.x * unit * 0.5f, at.y - z.size.y * unit * 0.5f, z.size.x * unit, z.size.y * unit);
-                Ui.Fill(r, Ui.Fade(z.color, here.Flat ? 0.62f : 0.2f), big ? 6f : 3f); // hills, water and paths stay readable
+                Ui.Fill(r, Ui.Fade(z.color, here.Flat || here.builtUp ? 0.62f : 0.2f), big ? 6f : 3f); // hills, water and paths stay readable
                 Ui.Border(r, Ui.Fade(Color.Lerp(z.color, Palette.UiTextLight, 0.35f), 0.7f), 1f, big ? 6f : 3f);
-                if (!big) continue;
-                for (int i = 0; i < z.danger; i++) Ui.Glyph(new Rect(r.center.x - z.danger * 7f + i * 14f, r.y + 20f, 13f, 13f), Glyph.Skull, Ui.Fade(Palette.UiTextLight, 0.75f));
             }
+
+            if (here.builtUp) DrawGround(map, here, unit, big);
+
+            foreach (MapLineDef w in here.walls) MapArea(map, w.from, w.to, big ? 0.7f : 1f, WallColor);
 
             Vector3 me = p.transform.position;
             foreach (var c in _cachedCrates)
@@ -142,21 +159,15 @@ namespace Scrappaw.UI
                 if (g != null && !g.IsPickedUp && Vector3.Distance(me, g.transform.position) < (big ? 90f : 38f))
                     MapDot(map, g.transform.position, big ? 5f : 3f, Palette.HeroCream);
 
-            if (big)
-                foreach (var z in here.zones)
-                {
-                    Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
-                    float w = z.size.x * unit - 6f, size = 12.5f;
-                    while (size > 8.5f && Ui.TextWidth(z.name, size, UiFont.Bold) > w) size -= 0.5f;
-                    Ui.Outlined(new Rect(at.x - w * 0.5f, at.y - z.size.y * unit * 0.5f + 3f, w, 17f), z.name, size, Palette.UiTextLight);
-                }
-
+            _mapTaken.Clear();
             foreach (var gen in _cachedGenerators)
                 if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? (gen is SignalTower ? "Tháp sóng" : "Máy phát") : null);
             foreach (RelayDef relay in here.relays)
                 if (InventorySystem.Instance.RelayActive(relay.id)) MapSymbol(map, relay.pos, big ? 24f : 13f, Glyph.Target, Palette.ArmorBlue, big ? "Cột Tín Hiệu" : null);
             foreach (var door in _cachedDoors)
-                if (door != null && !door.IsOpen) MapSymbol(map, door.transform.position, big ? 24f : 13f, Glyph.Vault, Palette.BossGold, big ? "Cửa két" : null);
+                if (door != null && !door.IsOpen) MapSymbol(map, door.transform.position, big ? 24f : 13f, Glyph.Vault, Palette.BossGold, big ? door.MapName : null);
+
+            if (big) DrawSecrets(map);
 
             var drop = AirdropDirector.Instance;
             if (drop != null)
@@ -173,7 +184,11 @@ namespace Scrappaw.UI
                 var pill = new Rect(at.x - w * 0.5f, at.y - h * 0.5f, w, h);
                 Ui.Fill(Ui.Inset(pill, -1.5f), Palette.UiInk, h * 0.4f);
                 ExtractPill(pill, ez, big ? 14f : 9.5f);
+                _mapTaken.Add(pill);
             }
+
+            if (big)
+                foreach (var z in here.zones) DrawZoneName(map, z, unit);
 
             if (gm.HasMapPing)
             {
@@ -196,6 +211,41 @@ namespace Scrappaw.UI
             Ui.Glyph(new Rect(cat.x - side * 0.62f, cat.y - side * 0.62f, side * 1.24f, side * 1.24f), Glyph.Heading, Palette.UiInk);
             Ui.Glyph(new Rect(cat.x - side * 0.5f, cat.y - side * 0.5f, side, side), Glyph.Heading, Palette.UiAccent);
             GUI.matrix = before;
+        }
+
+        /// <summary>Boxes of the symbols, labels and names on the map so far, which the next zone name keeps clear of.</summary>
+        private static readonly System.Collections.Generic.List<Rect> _mapTaken = new System.Collections.Generic.List<Rect>();
+
+        /// <summary>Name and danger of a zone at the top of its box, or lower down where symbols would cover them.</summary>
+        private static void DrawZoneName(Rect map, MapZoneDef z, float unit)
+        {
+            Vector2 at = MapPoint(map, new Vector3(z.center.x, 0f, z.center.y));
+            float w = z.size.x * unit - 6f, h = z.size.y * unit, size = 12.5f;
+            while (size > 8.5f && Ui.TextWidth(z.name, size, UiFont.Bold) > w) size -= 0.5f;
+            float half = Ui.TextWidth(z.name, size, UiFont.Bold) * 0.5f + 5f, tall = z.danger > 0 ? 30f : 17f;
+            at.x = Mathf.Clamp(at.x, map.x + half, map.xMax - half); // a zone at the edge is narrower than its name
+            float top = at.y - h * 0.5f + 3f, best = top, least = float.MaxValue;
+            for (float y = top; y <= Mathf.Max(top, top + h - tall - 5f) && least > 0f; y += 3f)
+            {
+                float covered = 0f;
+                foreach (Rect r in _mapTaken)
+                    covered += Mathf.Max(0f, Mathf.Min(r.xMax, at.x + half) - Mathf.Max(r.x, at.x - half)) * Mathf.Max(0f, Mathf.Min(r.yMax, y + tall) - Mathf.Max(r.y, y));
+                if (covered < least) { least = covered; best = y; }
+            }
+            Ui.Outlined(new Rect(at.x - half, best, half * 2f, 17f), z.name, size, Palette.UiTextLight);
+            for (int i = 0; i < z.danger; i++) Ui.Glyph(new Rect(at.x - z.danger * 7f + i * 14f, best + 17f, 13f, 13f), Glyph.Skull, Ui.Fade(Palette.UiTextLight, 0.75f));
+            _mapTaken.Add(new Rect(at.x - half, best, half * 2f, tall));
+        }
+
+        /// <summary>Loose ground, cracked walls and letters: only what the cat has been close to, and only on the big map. The legend names them.</summary>
+        private void DrawSecrets(Rect map)
+        {
+            foreach (LoreNote note in _cachedNotes)
+                if (note != null && note.IsFound) MapSymbol(map, note.transform.position, 17f, Glyph.Scroll, Palette.HeroCream);
+            foreach (DigSpot spot in _cachedDigSpots)
+                if (spot != null && spot.IsFound) MapSymbol(map, spot.transform.position, 20f, Glyph.Hammer, spot.IsDug ? Palette.UiTextMuted : Palette.HouseOchre);
+            foreach (CrackedWall wall in _cachedCrackedWalls)
+                if (wall != null && wall.IsFound) MapSymbol(map, wall.transform.position, 20f, Glyph.Bomb, wall.IsOpen ? Palette.UiGood : Palette.UiBad);
         }
 
         /// <summary>
@@ -225,6 +275,15 @@ namespace Scrappaw.UI
                 MapLine(map, new Vector2(p.x, p.y), new Vector2(q.x, q.y), line, Ui.Fade(shore, 0.6f));
                 MapLine(map, new Vector2(p.x, p.z), new Vector2(q.x, q.z), line, Ui.Fade(shore, 0.6f));
             }
+            if (here.builtUp)
+                foreach (TerrainPiece floor in here.sunken)
+                {
+                    if (floor.name != "CanalBed") continue;
+                    Vector2 min = floor.center - floor.size * 0.5f, max = floor.center + floor.size * 0.5f;
+                    MapArea(map, min, max, 0f, water);
+                    MapLine(map, min, new Vector2(min.x, max.y), line, LedgeColor);
+                    MapLine(map, new Vector2(max.x, min.y), max, line, LedgeColor);
+                }
             foreach (Vector2[] trail in here.trails)
                 for (int i = 1; i < trail.Length; i++) MapLine(map, trail[i - 1], trail[i], big ? 3.4f : 1.6f, Ui.Fade(TrailColor, 0.75f));
 
@@ -240,7 +299,7 @@ namespace Scrappaw.UI
                     float over = big ? 2f : 1f; // planks between two rails
                     Ui.Fill(Ui.Inset(r, -over), Palette.UiInk);
                     bool broken = p.gap > 0f;
-                    Ui.Fill(r, BrokenBridge.All.Exists(b => b.piece == p.name && b.IsMended) ? Palette.UiGood : broken ? Palette.UiBad : BridgeColor);
+                    Ui.Fill(r, BrokenBridge.All.Exists(b => b.map == here.id && b.piece == p.name && b.IsMended) ? Palette.UiGood : broken ? Palette.UiBad : BridgeColor);
                     if (big)
                         for (float y = r.y + 3f; y < r.yMax - 1f; y += 4f) Ui.Fill(new Rect(r.x, y, r.width, 1f), Ui.Fade(Palette.UiInk, 0.7f));
                     if (broken) Ui.Fill(new Rect(r.x - 2f, r.center.y - p.gap * unit, r.width + 4f, p.gap * 2f * unit), water);
@@ -302,91 +361,119 @@ namespace Scrappaw.UI
             if (click == UiClick.Left)
             {
                 Vector2 n = (Ui.Mouse - map.position) / mapSize;
-                gm.SetMapPing(new Vector3((n.x - 0.5f) * RaidMaps.Here.Span, 0f, (0.5f - n.y) * RaidMaps.Here.Span));
+                Vector3 at = RaidMaps.Here.MapToWorld(new Vector2(n.x, 1f - n.y));
+                if (RaidMaps.Here.IsPlayable(at)) gm.SetMapPing(at);
             }
             else if (click == UiClick.Right) gm.ClearMapPing();
 
             float x = map.xMax + 14f, y = map.y - 2f;
+            bool tight = _cachedExtracts.Length + _cachedDoors.Length > 6; // many exits and doors: lower rows, so that all of it fits
+            float card = tight ? 37f : 46f, info1 = tight ? 22f : 25f;
             y = SectionTitle(x, y, sideW, Glyph.Exit, "Điểm rút lui lượt này");
             foreach (var ez in _cachedExtracts)
             {
                 if (ez == null) continue;
-                var r = new Rect(x, y, sideW, 46f);
+                var r = new Rect(x, y, sideW, card);
                 Ui.Card(r);
-                ExtractPill(new Rect(r.x + 8f, r.y + 10f, 40f, 26f), ez, 15f);
+                ExtractPill(new Rect(r.x + 8f, r.center.y - 13f, 40f, 26f), ez, 15f);
                 int cut = ez.zoneName.IndexOf(": ");
                 string[] tools = !ez.isOpenThisRaid ? null : ez.requiresCrowbar ? CrowbarIcons : ez.requiresPower && !ez.isPowered ? (_cachedGenerators.Length > 0 && _cachedGenerators[0] != null ? _cachedGenerators[0].Fuels : FuelIcons) : null;
                 float toolW = tools != null ? tools.Length * 32f : 0f;
-                Ui.FitText(new Rect(r.x + 58f, r.y + 4f, sideW - 100f - toolW, 20f), cut > 0 ? ez.zoneName.Substring(cut + 2) : ez.zoneName, 13f, Palette.UiTextLight, UiFont.Bold);
-                for (int i = 0; tools != null && i < tools.Length; i++) Ui.Badge(new Rect(r.xMax - 42f - toolW + i * 32f, r.y + 8f, 30f, 30f), tools[i]);
-                Ui.FitText(new Rect(r.x + 58f, r.y + 23f, sideW - 100f - toolW, 18f), $"{ez.StatusText}  •  chờ {ez.extractTime:0} giây", 12f, Color.Lerp(ez.StatusColor, Palette.UiTextLight, 0.4f));
-                Glyph g = !ez.isOpenThisRaid ? Glyph.Close : ez.requiresPower && !ez.isPowered ? Glyph.Lightning : ez.requiresCrowbar ? Glyph.Hammer : Glyph.Check;
-                Ui.Glyph(new Rect(r.xMax - 34f, r.y + 11f, 24f, 24f), g, ez.StatusColor);
-                y += 50f;
+                Ui.FitText(new Rect(r.x + 58f, r.y + (tight ? 1f : 4f), sideW - 100f - toolW, 20f), cut > 0 ? ez.zoneName.Substring(cut + 2) : ez.zoneName, 13f, Palette.UiTextLight, UiFont.Bold);
+                for (int i = 0; tools != null && i < tools.Length; i++) Ui.Badge(new Rect(r.xMax - 42f - toolW + i * 32f, r.center.y - 15f, 30f, 30f), tools[i]);
+                bool blocked = ez.RouteBlocked;
+                string status = blocked ? ez.StatusText : $"{ez.StatusText}  •  chờ {ez.extractTime:0} giây";
+                Color statusColor = blocked ? Palette.UiBad : ez.StatusColor;
+                Ui.FitText(new Rect(r.x + 58f, r.y + (tight ? 18f : 23f), sideW - 100f - toolW, 18f), status, 12f, Color.Lerp(statusColor, Palette.UiTextLight, 0.4f));
+                Glyph g = blocked || !ez.isOpenThisRaid ? Glyph.Close : ez.requiresPower && !ez.isPowered ? Glyph.Lightning : ez.requiresCrowbar ? Glyph.Hammer : Glyph.Check;
+                Ui.Glyph(new Rect(r.xMax - 34f, r.center.y - 12f, 24f, 24f), g, statusColor);
+                y += card + (tight ? 3f : 4f);
             }
 
-            y = SectionTitle(x, y + 6f, sideW, Glyph.Target, "Tình hình");
-            var info = new Rect(x, y, sideW, 112f);
+            y = SectionTitle(x, y + (tight ? 2f : 6f), sideW, Glyph.Target, "Tình hình");
+            var info = new Rect(x, y, sideW, 12f + (3 + _cachedDoors.Length) * info1);
             Ui.Card(info);
             float row = info.y + 6f;
             if (_cachedGenerators.Length > 0 && _cachedGenerators[0] != null)
             {
                 PowerGenerator g = _cachedGenerators[0];
                 bool on = g.State == PowerGenerator.GenState.Running, off = g.State == PowerGenerator.GenState.Off;
-                MapInfoRow(x, ref row, sideW, Glyph.Lightning, g.MapLabel, on ? $"Đang chạy, {g.linkedExtractId} có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? g.Fuels : null);
+                MapInfoRow(x, ref row, info1, sideW, Glyph.Lightning, g.MapLabel, on ? $"Đang chạy, {g.linkedExtractId} có điện" : off ? "Chưa bật, cần" : $"Đang khởi động {g.SpinUpProgress * 100f:0}%", on ? Palette.UiGood : Palette.UiTextLight, off ? g.Fuels : null);
             }
-            if (_cachedDoors.Length > 0 && _cachedDoors[0] != null)
-            {
-                bool open = _cachedDoors[0].IsOpen;
-                MapInfoRow(x, ref row, sideW, Glyph.Vault, RaidMaps.Here.Flat ? "Phòng két VIP" : "Két quân nhu", open ? "Đã mở" : "Đang khóa, cần", open ? Palette.UiGood : Palette.UiTextLight, open ? null : _cachedDoors[0].Needs);
-            }
+            foreach (LockedDoor door in _cachedDoors)
+                if (door != null) MapInfoRow(x, ref row, info1, sideW, Glyph.Vault, door.MapName, door.IsOpen ? "Đã mở" : "Đang khóa, cần", door.IsOpen ? Palette.UiGood : Palette.UiTextLight, door.IsOpen ? null : door.Needs);
             var ad = AirdropDirector.Instance;
             if (ad != null)
             {
                 string ds = !ad.HasDrop ? (ad.Scheduled ? $"Khoảng {Mathf.CeilToInt(ad.TimeUntilDrop)} giây nữa" : "Không có") : ad.Looted ? "Đã lục xong" : ad.Landed ? "Đã chạm đất!" : "Đang hạ dù!";
-                MapInfoRow(x, ref row, sideW, Glyph.Parachute, "Thùng tiếp tế", ds, ad.HasDrop && !ad.Looted ? Palette.UiBad : Palette.UiTextLight, null);
+                MapInfoRow(x, ref row, info1, sideW, Glyph.Parachute, "Thùng tiếp tế", ds, ad.HasDrop && !ad.Looted ? Palette.UiBad : Palette.UiTextLight, null);
             }
-            MapInfoRow(x, ref row, sideW, Glyph.Skull, "Kẻ địch còn lại", EnemyAI.ActiveEnemies.Count.ToString(), Palette.UiTextLight, null);
+            MapInfoRow(x, ref row, info1, sideW, Glyph.Skull, "Kẻ địch còn lại", EnemyAI.ActiveEnemies.Count.ToString(), Palette.UiTextLight, null);
 
-            y = SectionTitle(x, info.yMax + 10f, sideW, Glyph.Pin, "Chú giải");
+            y = SectionTitle(x, info.yMax + (tight ? 4f : 10f), sideW, Glyph.Pin, "Chú giải");
+            float line = tight ? 21f : 24f;
             LegendDot(x + 4f, y, Palette.LanternAmber, "Hòm đồ");
             LegendDot(x + 104f, y, Palette.CatnipPurple, "Hòm khóa");
             LegendDot(x + 212f, y, Palette.HeroCream, "Đồ rơi");
             LegendDot(x + 296f, y, Palette.UiGood, "Rùa");
-            y += 24f;
+            y += line;
             Ui.Glyph(new Rect(x, y, 20f, 20f), Glyph.MouseLeft, Palette.UiTextMuted);
             Ui.Text(new Rect(x + 24f, y, 150f, 20f), "Đặt điểm đánh dấu", 12f, Palette.UiTextMuted);
             Ui.Glyph(new Rect(x + 176f, y, 20f, 20f), Glyph.MouseRight, Palette.UiTextMuted);
             Ui.Text(new Rect(x + 200f, y, 150f, 20f), "Xóa đánh dấu", 12f, Palette.UiTextMuted);
-            if (!RaidMaps.Here.Flat)
+            if (RaidMaps.Here.builtUp)
             {
-                y += 24f;
+                y += line;
+                LegendDot(x + 4f, y, LedgeColor, "Vách thấp");
+                LegendDot(x + 104f, y, HeightColor(0.7f), "Dốc");
+                if (BrokenBridge.All.Exists(b => b.map == RaidMaps.Here.id))
+                {
+                    LegendDot(x + 168f, y, Palette.UiBad, "Cầu gãy");
+                    LegendDot(x + 266f, y, Palette.UiGood, "Đã sửa");
+                }
+                if (_cachedDigSpots.Length + _cachedCrackedWalls.Length > 0)
+                {
+                    y += line;
+                    LegendGlyph(x, y, Glyph.Hammer, Palette.HouseOchre, "Chỗ đào");
+                    LegendGlyph(x + 100f, y, Glyph.Bomb, Palette.UiBad, "Tường nứt");
+                    LegendGlyph(x + 208f, y, Glyph.Scroll, Palette.HeroCream, "Ghi chú");
+                }
+            }
+            else if (!RaidMaps.Here.Flat)
+            {
+                y += line;
                 LegendDot(x + 4f, y, TrailColor, "Đường mòn");
                 LegendDot(x + 98f, y, Palette.UiBad, "Cầu gãy");
                 LegendDot(x + 172f, y, Palette.UiGood, "Đã sửa");
                 LegendDot(x + 238f, y, LedgeColor, "Vách thấp");
                 LegendDot(x + 330f, y, HeightColor(0.7f), "Dốc");
             }
-            y += 28f;
+            y += tight ? 23f : 28f;
             int done = CountCompletedQuests(inv);
             Ui.Bar(new Rect(x, y + 6f, sideW - 128f, 9f), done / (float)Mathf.Max(1, inv.OfferedQuests.Count), Palette.UiAccent);
             Ui.Text(new Rect(x + sideW - 124f, y, 124f, 20f), $"Nhiệm vụ {done}/{inv.OfferedQuests.Count}", 12f, Palette.UiTextLight, UiFont.Bold, TextAnchor.MiddleRight);
         }
 
-        private static void MapInfoRow(float x, ref float y, float w, Glyph g, string name, string state, Color c, string[] icons)
+        private static void MapInfoRow(float x, ref float y, float h, float w, Glyph g, string name, string state, Color c, string[] icons)
         {
-            Ui.Glyph(new Rect(x + 9f, y + 4f, 17f, 17f), g, Palette.UiAccent);
-            Ui.Text(new Rect(x + 34f, y, 120f, 25f), name, 12.5f, Palette.UiTextMuted);
+            Ui.Glyph(new Rect(x + 9f, y + h * 0.5f - 8.5f, 17f, 17f), g, Palette.UiAccent);
+            Ui.Text(new Rect(x + 34f, y, 120f, h), name, 12.5f, Palette.UiTextMuted);
             int n = icons != null ? icons.Length : 0;
-            for (int i = 0; i < n; i++) Ui.Badge(new Rect(x + w - 8f - (n - i) * 26f, y + 1f, 24f, 24f), icons[i]);
-            Ui.FitText(new Rect(x + 150f, y, w - 162f - n * 26f, 25f), state, 12.5f, c, UiFont.Bold, TextAnchor.MiddleRight);
-            y += 25f;
+            for (int i = 0; i < n; i++) Ui.Badge(new Rect(x + w - 8f - (n - i) * 26f, y + 0.5f, h - 1f, h - 1f), icons[i]);
+            Ui.FitText(new Rect(x + 150f, y, w - 162f - n * 26f, h), state, 12.5f, c, UiFont.Bold, TextAnchor.MiddleRight);
+            y += h;
         }
 
         private static void LegendDot(float x, float y, Color c, string text)
         {
             Ui.Fill(new Rect(x, y + 5f, 10f, 10f), c, 5f);
             Ui.Text(new Rect(x + 15f, y, 140f, 20f), text, 12f, Palette.UiTextLight);
+        }
+
+        private static void LegendGlyph(float x, float y, Glyph glyph, Color c, string text)
+        {
+            Ui.Glyph(new Rect(x + 1f, y + 2f, 16f, 16f), glyph, c);
+            Ui.Text(new Rect(x + 21f, y, 140f, 20f), text, 12f, Palette.UiTextLight);
         }
 
         private static int CountCompletedQuests(InventorySystem inv)

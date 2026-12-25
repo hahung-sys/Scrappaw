@@ -18,7 +18,7 @@ namespace Scrappaw.Core
 
         public GameDifficulty difficulty = GameDifficulty.Chill;
         public GamePhase phase = GamePhase.Playing;
-        public const float RaidSeconds = 960f;  // 16 minutes for expanded 180x180m district
+        public const float RaidSeconds = 960f;  // 16 minutes
         public const float ValidRaidSeconds = 180f; // shorter raids earn nothing in the bunker
         public float raidTimeRemaining = RaidSeconds;
         private bool _raidSettled;
@@ -435,8 +435,8 @@ namespace Scrappaw.Core
         public void SetMapPing(Vector3 worldPos)
         {
             HasMapPing = true;
-            float half = RaidMaps.Here.half, x = Mathf.Clamp(worldPos.x, -half, half), z = Mathf.Clamp(worldPos.z, -half, half);
-            MapPingWorld = new Vector3(x, RaidMaps.Here.Top(x, z), z);
+            Vector3 at = RaidMaps.Here.Inside(worldPos);
+            MapPingWorld = new Vector3(at.x, RaidMaps.Here.Top(at.x, at.z), at.z);
             AudioSynth.Play("reload", 0.4f, 0.2f);
         }
 
@@ -482,6 +482,8 @@ namespace Scrappaw.Core
                 InventorySystem.Instance?.AddQuestProgress("q8_boss", 1);
             if (enemy.archetype == EnemyArchetype.BossHunter)
                 InventorySystem.Instance?.AddQuestProgress("q16_hunter", 1);
+            if (enemy.archetype == EnemyArchetype.Blacksmith)
+                InventorySystem.Instance?.AddQuestProgress("q20_smith", 1);
         }
 
         public void RecordMeleeKillCheck(EnemyAI enemy)
@@ -643,7 +645,7 @@ namespace Scrappaw.Core
             var p = PlayerController.Instance;
             if (p != null)
             {
-                TeleportPlayer(p, bunkerSpawn);
+                TeleportPlayer(p, OnFloor(bunkerSpawn));
                 p.hp = p.maxHp;
                 if (p.equippedArmor != null) p.armorPoints = p.equippedArmor.maxArmorPoints;
                 p.stamina = p.maxStamina;
@@ -657,6 +659,9 @@ namespace Scrappaw.Core
         }
 
         /// <summary>Moves the player together with the camera and turtle, so neither glides across the map.</summary>
+        /// <summary>Arrives on its feet: a drop would end with a thud that others hear.</summary>
+        private static Vector3 OnFloor(Vector3 p) => new Vector3(p.x, RaidMaps.Here.GroundBelow(p) + 0.08f, p.z);
+
         private static void TeleportPlayer(PlayerController p, Vector3 position)
         {
             var cc = p.GetComponent<CharacterController>();
@@ -696,7 +701,7 @@ namespace Scrappaw.Core
             var p = PlayerController.Instance;
             if (p != null)
             {
-                TeleportPlayer(p, relay != null ? relay.spawn : raidSpawn);
+                TeleportPlayer(p, OnFloor(relay != null ? relay.spawn : raidSpawn));
                 p.hp = p.maxHp;
                 if (p.equippedArmor != null) p.armorPoints = p.equippedArmor.maxArmorPoints;
                 p.stamina = p.maxStamina;
@@ -770,6 +775,7 @@ namespace Scrappaw.Core
                 if (sb.Length > 0) sb.Append(", ");
                 sb.Append(ez.extractId);
                 if (ez.requiresPower) sb.Append(" (cần điện)");
+                if (ez.RouteBlocked) sb.Append(" (phải sửa cầu)");
             }
             return sb.ToString();
         }

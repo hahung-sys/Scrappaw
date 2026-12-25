@@ -75,6 +75,7 @@ namespace Scrappaw.Core
         public List<string> charmsWorn = new List<string>();
         public List<string> beacons = new List<string>();             // signal relays that are on
         public List<string> trophies = new List<string>();            // items that have been found
+        public List<string> foundPlaces = new List<string>();         // small secrets of the maps that have been seen
     }
 
     /// <summary>

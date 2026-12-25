@@ -24,9 +24,13 @@ namespace Scrappaw.Gameplay
             if (k > 0.02f) TopDownCameraRig.Shake(strength * k, time);
         }
 
+        /// <summary>Middle of the burst that is dealing damage right now.</summary>
+        public static Vector3 At { get; private set; }
+
         /// <summary>Damage around a burst, less towards the edge. It does not spare whoever fired it.</summary>
         public static void Hurt(Vector3 pos, float radius, float damage, int armorPen, float knockback, GameObject owner, DamageSource source)
         {
+            At = pos;
             var done = new HashSet<IDamageable>();
             foreach (var col in Physics.OverlapSphere(pos, radius))
             {

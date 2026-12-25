@@ -307,9 +307,12 @@ namespace Scrappaw.UI
             else
             {
                 Ui.Text(new Rect(r.x, r.yMax - 92f, r.width, 20f), "Đường về Căn cứ lượt này", 13f, Palette.UiTextLight, UiFont.Bold);
+                float step = Mathf.Min(58f, (r.width + 5f) / Mathf.Max(1, _cachedExtracts.Length));
                 for (int i = 0; i < _cachedExtracts.Length; i++)
-                    if (_cachedExtracts[i] != null) ExtractPill(new Rect(r.x + i * 58f, r.yMax - 68f, 53f, 26f), _cachedExtracts[i], 14f);
-                Ui.Text(new Rect(r.x, r.yMax - 38f, r.width, 38f), "Xem chỗ rút trên bản đồ [M]. Thoát game lúc này tính như gục ngã!", 11.5f, Palette.UiTextMuted, UiFont.Text, TextAnchor.UpperLeft, true);
+                    if (_cachedExtracts[i] != null) ExtractPill(new Rect(r.x + i * step, r.yMax - 68f, step - 5f, 26f), _cachedExtracts[i], 14f);
+                bool blocked = ExtractZone.DrainRouteBlocked;
+                if (blocked) Ui.FitText(new Rect(r.x, r.yMax - 40f, r.width, 15f), ExtractZone.DrainBlockedText, 11.5f, Palette.UiBad, UiFont.Bold);
+                Ui.Text(new Rect(r.x, r.yMax - (blocked ? 25f : 38f), r.width, blocked ? 31f : 38f), "Xem chỗ rút trên bản đồ [M]. Thoát game lúc này tính như gục ngã!", 11.5f, Palette.UiTextMuted, UiFont.Text, TextAnchor.UpperLeft, true);
             }
         }
 

@@ -8,7 +8,7 @@ namespace Scrappaw.Inventory
     /// <summary>What is noted down for good: finds for the trophy case, and signal relays that have been switched on.</summary>
     public partial class InventorySystem
     {
-        private readonly HashSet<string> _trophies = new HashSet<string>(), _relays = new HashSet<string>();
+        private readonly HashSet<string> _trophies = new HashSet<string>(), _relays = new HashSet<string>(), _places = new HashSet<string>();
 
         /// <summary>Goes up with every new trophy or relay, so that the things in the world know when to look again.</summary>
         public int Discoveries { get; private set; }
@@ -36,6 +36,16 @@ namespace Scrappaw.Inventory
             SaveSystem.Save();
         }
 
+        public bool HasFound(string placeId) => placeId != null && _places.Contains(placeId);
+
+        /// <summary>Loose ground, a cracked wall or a letter, for the big map. False: known already.</summary>
+        public bool NotePlace(string placeId)
+        {
+            if (string.IsNullOrEmpty(placeId) || !_places.Add(placeId)) return false;
+            SaveSystem.Save();
+            return true;
+        }
+
         // ---------------------------------------------------------------- saving
         private void SaveDiscoveries(SaveData d)
         {
@@ -43,6 +53,8 @@ namespace Scrappaw.Inventory
             d.trophies.Sort();
             d.beacons.AddRange(_relays);
             d.beacons.Sort();
+            d.foundPlaces.AddRange(_places);
+            d.foundPlaces.Sort();
         }
 
         /// <summary>Unknown ids are left out. Finds that are still in the bags of an older save count too.</summary>
@@ -50,6 +62,7 @@ namespace Scrappaw.Inventory
         {
             _trophies.Clear();
             _relays.Clear();
+            _places.Clear();
             foreach (string id in d.trophies ?? new List<string>())
                 if (TrophyCatalog.Has(id)) _trophies.Add(id);
             foreach (var bag in new[] { backpack, turtleSafe, bunkerStash })
@@ -57,6 +70,7 @@ namespace Scrappaw.Inventory
                     if (TrophyCatalog.Has(s.def.id)) _trophies.Add(s.def.id);
             foreach (string id in d.beacons ?? new List<string>())
                 if (RaidMaps.Relay(id) != null) _relays.Add(id);
+            foreach (string id in d.foundPlaces ?? new List<string>()) _places.Add(id);
             Discoveries++;
         }
     }

@@ -230,6 +230,7 @@ namespace Scrappaw.Gameplay
                 _throwArc.enabled = _blastRing.enabled = false;
                 _isChargingHeavy = false;
                 _burstLeft = 0;
+                LetGo();
                 if (_rig != null) { _rig.Swing.CancelCharge(); _rig.AimThrow(null); }
                 return;
             }
@@ -898,6 +899,14 @@ namespace Scrappaw.Gameplay
             }
         }
 
+        /// <summary>Whatever was being done by holding the key stops, with its noise.</summary>
+        private void LetGo()
+        {
+            _holdingTarget = null;
+            _holdTimer = 0f;
+            interactHoldProgress = 0f;
+        }
+
         private void HandleInteract(Keyboard kb)
         {
             _nearbyCrate = null;
@@ -915,14 +924,14 @@ namespace Scrappaw.Gameplay
             foreach (var col in Physics.OverlapSphere(transform.position, 3.3f))
             {
                 var pickup = col.GetComponentInParent<GroundPickup>();
-                if (pickup != null && !pickup.IsPickedUp)
+                if (pickup != null && !pickup.IsPickedUp && !SealedRoom.Bars(pickup.transform.position, transform.position))
                 {
                     float d = Vector3.Distance(transform.position, pickup.transform.position);
                     if (d < bestPickup) { bestPickup = d; _nearbyPickup = pickup; }
                 }
 
                 var crate = col.GetComponentInParent<LootCrate>();
-                if (crate != null && !crate.IsEmpty)
+                if (crate != null && !crate.IsEmpty && !SealedRoom.Bars(crate.transform.position, transform.position))
                 {
                     float d = Vector3.Distance(transform.position, crate.transform.position);
                     if (d < bestCrate) { bestCrate = d; _nearbyCrate = crate; }
@@ -943,12 +952,10 @@ namespace Scrappaw.Gameplay
                 }
             }
 
-            if (_nearbyMapInteractable != _holdingTarget)
-            {
-                _holdingTarget = null;
-                _holdTimer = 0f;
-                interactHoldProgress = 0f;
-            }
+            // A letter can always be read again and some things cannot be used yet: neither gets in the way of a crate that is nearer
+            if (_nearbyCrate != null && bestCrate < bestMapInt && _nearbyMapInteractable != null
+                && (_nearbyMapInteractable is LoreNote ? LoreNote.Reading != _nearbyMapInteractable : !_nearbyMapInteractable.CanInteract(this))) _nearbyMapInteractable = null;
+            if (_nearbyMapInteractable != _holdingTarget) LetGo();
 
             if (_nearbyPickup != null)
             {
@@ -984,18 +991,11 @@ namespace Scrappaw.Gameplay
                             interactHoldProgress = Mathf.Clamp01(_holdTimer / holdDur);
                             if (_holdTimer >= holdDur)
                             {
-                                _holdingTarget = null;
-                                _holdTimer = 0f;
-                                interactHoldProgress = 0f;
+                                LetGo();
                                 _nearbyMapInteractable.Interact(this);
                             }
                         }
-                        else
-                        {
-                            _holdingTarget = null;
-                            _holdTimer = 0f;
-                            interactHoldProgress = 0f;
-                        }
+                        else LetGo();
                     }
                 }
             }

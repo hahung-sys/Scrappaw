@@ -30,6 +30,7 @@ namespace Scrappaw.Gameplay
         {
             if (archetype == EnemyArchetype.Feral) { TickFeral(toP, dist); return true; }
             if (archetype == EnemyArchetype.BossHunter) { TickHunter(toP, dist); return true; }
+            if (archetype == EnemyArchetype.Blacksmith) { TickBlacksmith(toP, dist); return true; }
             if (_gun == null || IsSniper) return false;
 
             if (_burstLeft > 0) { TickBurst(0f); return true; }

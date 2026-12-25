@@ -36,13 +36,14 @@ namespace Scrappaw.Editor
             return this;
         }
 
-        public void Box(Material mat, Vector3 center, Vector3 size, float bevel = 0.03f, Quaternion? rot = null)
+        /// <param name="like">Middle of an older box that this one goes on from: the pattern runs through without a seam.</param>
+        public void Box(Material mat, Vector3 center, Vector3 size, float bevel = 0.03f, Quaternion? rot = null, Vector3? like = null)
         {
             Buffer b = Get(mat);
             Matrix4x4 m = _frame * Matrix4x4.TRS(center, rot ?? Quaternion.identity, Vector3.one);
-            Vector3 h = size * 0.5f;
+            Vector3 h = size * 0.5f, pattern = like ?? center, moved = center - pattern;
             bevel = Mathf.Min(bevel, Mathf.Min(h.x, Mathf.Min(h.y, h.z)) * 0.6f);
-            Vector2 shift = new Vector2(Hash(center.x + center.y * 3.1f), Hash(center.z + center.y * 1.7f));
+            Vector2 shift = new Vector2(Hash(pattern.x + pattern.y * 3.1f), Hash(pattern.z + pattern.y * 1.7f));
             bool grained = Grained.Contains(mat);
 
             // Four vertices per face, pulled in by the bevel. Strips between the faces blend their normals.
@@ -61,7 +62,8 @@ namespace Scrappaw.Editor
                         p[axis] = n[axis] * h[axis];
                         p[u] = ((c & 1) == 0 ? -1f : 1f) * (h[u] - bevel);
                         p[v] = ((c & 2) == 0 ? -1f : 1f) * (h[v] - bevel);
-                        Vector2 uv = swap ? new Vector2(p[v], p[u]) : new Vector2(p[u], p[v]);
+                        Vector3 q = p + moved;
+                        Vector2 uv = swap ? new Vector2(q[v], q[u]) : new Vector2(q[u], q[v]);
                         face[axis, side, c] = Add(b, m, p, n, uv + shift);
                     }
                     Quad(b, face[axis, side, 0], face[axis, side, 1], face[axis, side, 3], face[axis, side, 2]);

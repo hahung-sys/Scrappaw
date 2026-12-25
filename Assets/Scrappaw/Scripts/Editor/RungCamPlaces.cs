@@ -53,7 +53,7 @@ namespace Scrappaw.Editor
             var see = new GameObject("SeeThrough").AddComponent<SeeThrough>();
             see.covers = Covers.ToArray();
             see.volumes = Volumes.ToArray();
-            MakeVeils(see);
+            MakeVeils(see, MatPath);
         }
 
         private static void Flush(string name)
@@ -110,14 +110,14 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>See-through twins of all materials that covers use. As assets, so that builds contain their shader variants.</summary>
-        private static void MakeVeils(SeeThrough see)
+        internal static void MakeVeils(SeeThrough see, string folder)
         {
             var solid = new List<Material>();
-            foreach (Transform t in Covers)
+            foreach (Transform t in see.covers)
                 foreach (MeshRenderer r in t.GetComponentsInChildren<MeshRenderer>())
                     foreach (Material m in r.sharedMaterials)
                         if (m.renderQueue < (int)RenderQueue.Transparent && !solid.Contains(m)) solid.Add(m);
-            MatDir = MatPath;
+            MatDir = folder;
             see.solid = solid.ToArray();
             see.veil = solid.ConvertAll(m =>
             {

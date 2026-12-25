@@ -219,6 +219,8 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = CharmCatalog.FeatherId, displayName = "Lông Vũ Mờ Ảo", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, weight = 0.02f, maxStack = 99 });
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
+            Add(new ItemDef { id = "key_station", displayName = "Chìa Khóa Kho Trạm Xăng", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 220, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "station_store" });
+            Add(new ItemDef { id = "key_motel", displayName = "Chìa Khóa Phòng 204", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 200, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "motel_204" });
             Add(new ItemDef { id = "key_sawmill", displayName = "Chìa Khóa Két Quân Nhu Xưởng Cưa", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 460, weight = 0.12f, maxStack = 1, isKey = true, keyDoorId = "sawmill_vault" });
 
             // 5. Rounds: carried loose in the bags, reloading takes them from there
@@ -295,6 +297,13 @@ namespace Scrappaw.Data
                 "weapon" => r < 0.25f ? Get("gunpowder") : r < 0.45f ? Get("drop_m870") : r < 0.65f ? Get("drop_supp") : r < 0.82f ? Get("drop_ak74m") : r < 0.93f ? Get("drop_scope") : Get("drop_svd"),
                 "airdrop" => r < 0.16f ? Get("drop_m4a1") : r < 0.28f ? Get("drop_scope") : r < 0.40f ? Get("drop_supp") : r < 0.54f ? Get("mre_pack") : r < 0.68f ? Get("surv12") : r < 0.80f ? Get("mil_radio") : r < 0.90f ? Get("gold_ring") : r < 0.96f ? Get("gpu_card") : Get("bitcoin_coin"),
                 "vip" => r < 0.20f ? Get("gold_ring") : r < 0.38f ? Get("vintage_cam") : r < 0.55f ? Get("drop_m4a1") : r < 0.72f ? Get("key_backroom") : r < 0.88f ? Get("gpu_card") : Get("bitcoin_coin"),
+                "motel" => r < 0.16f ? Get("cloth") : r < 0.30f ? Get("warm_milk") : r < 0.42f ? Get("energy_drink") : r < 0.54f ? Get("aa_battery") : r < 0.64f ? Get("painkiller") : r < 0.72f ? Get("tape") : r < 0.83f ? Get("old_watch") : r < 0.90f ? Get("ssd_drive") : r < 0.94f ? Get("gold_ring") : Get("vintage_cam"),
+                "motel_safe" => r < 0.30f ? Get("gold_ring") : r < 0.55f ? Get("old_watch") : r < 0.80f ? Get("ssd_drive") : Get("vintage_cam"),
+                "scrap" => r < 0.18f ? Get("metal_pipe") : r < 0.32f ? Get("wrench") : r < 0.46f ? Get("screw") : r < 0.59f ? Get("wire") : r < 0.69f ? Get("spark_plug") : r < 0.79f ? Get("pcb") : r < 0.87f ? Get("epoxy") : r < 0.92f ? Get("car_battery") : r < 0.96f ? Get("robo_core") : Get("mil_radio"),
+                "forge" => r < 0.20f ? Get("metal_pipe") : r < 0.38f ? Get("screw") : r < 0.54f ? Get("gunpowder") : r < 0.68f ? Get("spark_plug") : r < 0.82f ? Get("wire") : r < 0.96f ? Get("pcb") : Get("gpu_card"),
+                "depot" => r < 0.22f ? Get("screw") : r < 0.42f ? Get("wire") : r < 0.72f ? Get("pcb") : r < 0.96f ? Get("ssd_drive") : Get("gpu_card"),
+                "depot_vip" => r < 0.12f ? Get("pcb") : r < 0.71f ? Get("ssd_drive") : r < 0.91f ? Get("gpu_card") : Get("bitcoin_coin"),
+                "buried" => r < 0.30f ? Get("screw") : r < 0.55f ? Get("cloth") : r < 0.75f ? Get("wire") : r < 0.90f ? Get("metal_pipe") : Get("old_watch"),
                 _ => r < 0.20f ? Get("wood") : r < 0.38f ? Get("screw") : r < 0.54f ? Get("cloth") : r < 0.68f ? Get("tape") : r < 0.80f ? Get("epoxy") : r < 0.92f ? Get("bandage") : Get("old_watch"),
             };
         }

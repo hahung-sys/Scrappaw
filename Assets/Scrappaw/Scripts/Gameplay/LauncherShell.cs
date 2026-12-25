@@ -78,7 +78,7 @@ namespace Scrappaw.Gameplay
             Vector3 pos = new Vector3(transform.position.x, Mathf.Max(RaidMaps.Here.GroundBelow(transform.position, 0.25f) + 0.18f, transform.position.y), transform.position.z);
             NoiseSystem.Emit(pos, 36f, _owner, true);
             Blast.Explosive(pos, _gun.blastRadius, false);
-            Blast.Hurt(pos, _gun.blastRadius, _damage, 3, 7f, _owner, new DamageSource(_gun, true, _from));
+            Blast.Hurt(pos, _gun.blastRadius, _damage, 3, 7f, _owner, new DamageSource(_gun, true, _from, breaches: true));
             Destroy(gameObject);
         }
     }

@@ -26,7 +26,7 @@ namespace Scrappaw.Editor
         internal static Material _zebra, _leaves, _rustStain, _wetPatch, _stencilCargo, _stencilP, _stencilSlow, _stencilPaw;
         internal static Material _winCat, _winWarm, _winDark, _screen, _vending, _server, _clock, _carGlass, _tail, _pond, _leafWarm, _ice, _void, _lanternRed, _leafSprite, _gas;
         internal static Material[] _posters, _boards;
-        internal static Material _boardMarket, _boardGarage, _boardBus;
+        internal static Material _boardMarket, _boardGarage, _boardBus, _boardFuel, _boardTickets, _boardCoach, _fuelPrices, _pumpDial;
 
         internal static readonly Dictionary<Vector2Int, PropKit> Cells = new Dictionary<Vector2Int, PropKit>();
         internal static System.Random _rng;
@@ -69,6 +69,12 @@ namespace Scrappaw.Editor
             BuildPowerLines();
             BuildStreetAir();
             BuildRelays();
+            BuildStation();
+            BuildNorthStreets();
+            BuildMotel();
+            BuildScrapHill();
+            BuildNorthNeighbours();
+            BuildEast();
             foreach (var pair in Cells) pair.Value.Build($"Cell_{pair.Key.x}_{pair.Key.y}", _room, _meshes);
 
             DressGameplayObjects();
@@ -127,9 +133,15 @@ namespace Scrappaw.Editor
             PropKit k = K(t);
             switch (n)
             {
-                case "Ground_Asphalt_180": k.Box(_asphalt, Vector3.zero, s, 0f); return true;
-                case "Floor_EntryPlaza": case "Floor_CentralMarket": case "Floor_DinerPad": case "Floor_TechDistrict": Pavement(k, s, _paving, true); return true;
-                case "Floor_GarageConcrete": case "Floor_WarehouseDock": case "Floor_ContainerYard": Pavement(k, s, _yard, false); return true;
+                case "Ground_Asphalt": // one slab under old and new streets, so the asphalt has no seam
+                    k.Box(_asphalt, new Vector3(-17.5f, 0f, 0f), new Vector3(217f, s.y, s.z), 0f, null, new Vector3(-16.5f, 0f, 0f));
+                    return true;
+                case "Ground_AsphaltNorth": // the streets run on: same pattern as that slab
+                    K(p).At(0f, p.y, 0f).Box(_asphalt, new Vector3(p.x, 0f, p.z), s, 0f, null, new Vector3(-17.5f, 0f, 0f));
+                    return true;
+                case "Ground_AsphaltWest": return true;
+                case "Floor_EntryPlaza": case "Floor_CentralMarket": case "Floor_DinerPad": case "Floor_TechDistrict": case "Floor_MotelYard": Pavement(k, s, _paving, true); return true;
+                case "Floor_GarageConcrete": case "Floor_WarehouseDock": case "Floor_ContainerYard": case "Floor_StationForecourt": case "Floor_StationSouthYard": case "Floor_ScrapHill": Pavement(k, s, _yard, false); return true;
                 case "RoadDash_W": case "RoadDash_E": Flat(k, _lane, 0.004f, s.z, s.x, 90f); return true;
                 case "RoadDash_S": case "RoadDash_N": Flat(k, _lane, 0.004f, s.x, s.z, 0f); return true;
                 case "ZebraStripe": Flat(k, _zebra, 0.004f, s.z * 1.15f, s.x, 90f); return true;
@@ -256,7 +268,7 @@ namespace Scrappaw.Editor
             if (n.StartsWith("Diner_")) { Wall(p, s, _mint, _wall); return true; }
             if (n.StartsWith("TechShop_")) { Wall(p, s, _plaster, _wall); return true; }
             if (n.StartsWith("ServerRack_")) { ServerRack(k); return true; }
-            return false;
+            return ReplaceEastGround(t);
         }
 
         // ------------------------------------------------------------------ surfaces
@@ -420,6 +432,12 @@ namespace Scrappaw.Editor
             _boardMarket = Printed("Board_ToMarket", "Board_ToMarket.jpg", 0.3f);
             _boardGarage = Printed("Board_ToTech", "Board_ToTech.jpg", 0.3f);
             _boardBus = Printed("Board_Bus", "Board_Bus.jpg", 0.3f);
+            _boardFuel = Printed("Board_Fuel", "Board_Fuel.jpg", 0.3f);
+            _boardTickets = Printed("Board_Tickets", "Board_Tickets.jpg", 0.3f);
+            _boardCoach = Printed("Board_Coach", "Board_Coach.jpg", 0.3f);
+            _fuelPrices = Printed("Board_FuelPrices", "Board_FuelPrices.jpg", 0.3f);
+            _pumpDial = Printed("PumpDial", "PumpDial.jpg", 0.3f);
+            LoadNorthMaterials();
         }
 
         /// <summary>Picture that glows by itself: windows, screens, machine fronts.</summary>

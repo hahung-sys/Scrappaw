@@ -23,6 +23,38 @@ namespace Scrappaw.Gameplay
         }
     }
 
+    /// <summary>A wall or a road as a line on the ground.</summary>
+    public readonly struct MapLineDef
+    {
+        public readonly string name;
+        public readonly Vector2 from, to;
+
+        public MapLineDef(string name, float x0, float z0, float x1, float z1)
+        {
+            this.name = name;
+            from = new Vector2(x0, z0);
+            to = new Vector2(x1, z1);
+        }
+    }
+
+    /// <summary>A spot where something small stands or lies. The id is used in the save: never change it.</summary>
+    public readonly struct PlaceDef
+    {
+        public readonly string id;
+        public readonly float x, z, yaw;
+        /// <summary>Above the floor there.</summary>
+        public readonly float lift;
+
+        public PlaceDef(string id, float x, float z, float yaw = 0f, float lift = 0f)
+        {
+            this.id = id;
+            this.x = x;
+            this.z = z;
+            this.yaw = yaw;
+            this.lift = lift;
+        }
+    }
+
     public enum RaidMapId { HemChoCu, RungCam }
 
     /// <summary>A signal relay: switched on once, it is a place to begin a raid at.</summary>
@@ -45,7 +77,10 @@ namespace Scrappaw.Gameplay
         public RaidMapId id;
         public string sceneName;     // file name without extension
         public string number, name, place, features; // "Khu 1", full name, name after "ở", what is found there
-        public float half;           // the map is a square from -half to half
+        public float half;           // the map is a square from -half to half, unless it has an area
+        public Rect area;            // edges of a map that is not such a square
+        public Rect[] open = System.Array.Empty<Rect>(); // what lies between the walls; empty: everything
+        public MapLineDef[] walls = System.Array.Empty<MapLineDef>(), roads = System.Array.Empty<MapLineDef>(); // drawn on the map
         public bool hasBunker;       // home is part of this scene
         public float northOfBunker = float.NegativeInfinity; // enemies never go south of this line
         public MapZoneDef[] zones;
@@ -55,19 +90,24 @@ namespace Scrappaw.Gameplay
         public Rect[] covered = System.Array.Empty<Rect>(); // roofed halls: no rain
         public Vector2[][] trails = System.Array.Empty<Vector2[]>(); // trodden paths, painted on the ground and drawn on the map
         public Rect lake;            // deep water, drawn on the map
-        public float[] roadsX = System.Array.Empty<float>(), roadsZ = System.Array.Empty<float>(); // drawn on the map
         public string[] rolledExtracts; // two that take turns, at least one of them open
         public RelayDef[] relays = System.Array.Empty<RelayDef>();
         public string powerHint;     // where the extract without power gets it from
 
         // ---- ground
+        /// <summary>Streets and houses with some raised ground, not a landscape: the map keeps its zones in full colour and draws the heights on top.</summary>
+        public bool builtUp;
         public TerrainPiece[] pieces = System.Array.Empty<TerrainPiece>();
+        /// <summary>Recessed ground that replaces the street level beneath decks and ramps.</summary>
+        public TerrainPiece[] sunken = System.Array.Empty<TerrainPiece>();
         /// <summary>Stream bed from west to east: x, southern bank, northern bank. Empty: none.</summary>
         public Vector3[] stream = System.Array.Empty<Vector3>();
         public float streamBed;
 
-        public float Span => half * 2f;
-        public bool Flat => pieces.Length == 0 && stream.Length == 0;
+        public Rect Area => area.width > 0f ? area : new Rect(-half, -half, half * 2f, half * 2f);
+        /// <summary>Side of the square that the map shows. A map that is not a square lies in the middle of it.</summary>
+        public float Span => Mathf.Max(Area.width, Area.height);
+        public bool Flat => pieces.Length == 0 && stream.Length == 0 && sunken.Length == 0;
 
         public bool InStream(float x, float z) => Banks(x, out float south, out float north) && z > south && z < north;
 
@@ -99,6 +139,8 @@ namespace Scrappaw.Gameplay
         {
             if (Flat) return 0f;
             float best = InStream(p.x, p.z) ? streamBed : 0f;
+            foreach (TerrainPiece floor in sunken)
+                if (floor.HeightAt(p.x, p.z, out float h)) best = Mathf.Min(best, h);
             foreach (TerrainPiece piece in pieces)
                 if (piece.HeightAt(p.x, p.z, out float h) && h > best && h <= p.y + step) best = h;
             return best;
@@ -116,6 +158,7 @@ namespace Scrappaw.Gameplay
             float down = Mathf.Min(ray.direction.y, -0.05f);
             if (Flat) return ray.GetPoint((lift - ray.origin.y) / down);
             float highest = 0f, lowest = streamBed;
+            foreach (TerrainPiece floor in sunken) lowest = Mathf.Min(lowest, floor.low, floor.high);
             foreach (TerrainPiece piece in pieces) highest = Mathf.Max(highest, piece.low, piece.high);
             float near = Mathf.Max(0f, (highest + lift - ray.origin.y) / down), far = (lowest + lift - ray.origin.y) / down;
             const float stride = 0.25f;
@@ -178,7 +221,19 @@ namespace Scrappaw.Gameplay
         }
 
         /// <summary>World XZ → normalized [0..1] map coordinates (x right, y up).</summary>
-        public Vector2 WorldToMap01(Vector3 world) => new Vector2(Mathf.Clamp01((world.x + half) / Span), Mathf.Clamp01((world.z + half) / Span));
+        public Vector2 WorldToMap01(Vector3 world) => new Vector2(Mathf.Clamp01((world.x - Area.center.x) / Span + 0.5f), Mathf.Clamp01((world.z - Area.center.y) / Span + 0.5f));
+
+        /// <summary>The way back.</summary>
+        public Vector3 MapToWorld(Vector2 map01) => new Vector3((map01.x - 0.5f) * Span + Area.center.x, 0f, (map01.y - 0.5f) * Span + Area.center.y);
+
+        /// <summary>Between the walls, where one can walk to.</summary>
+        public bool IsPlayable(Vector3 p)
+        {
+            var at = new Vector2(p.x, p.z);
+            return open.Length == 0 ? Area.Contains(at) : System.Array.Exists(open, r => r.Contains(at));
+        }
+
+        public Vector3 Inside(Vector3 p) => new Vector3(Mathf.Clamp(p.x, Area.xMin, Area.xMax), p.y, Mathf.Clamp(p.z, Area.yMin, Area.yMax));
 
         public static EnemyAI SpawnEnemy(EnemySpawnDef def, Transform parent)
         {
