@@ -24,8 +24,9 @@ namespace Scrappaw.UI
             Ui.Text(new Rect(r.x + 62f, r.y + 14f, 300f, 34f), "XUẤT KÍCH", 24f, Palette.UiTextLight, UiFont.Title);
             Ui.Stitches(r.x + 24f, r.y + 58f, r.width - 48f, Ui.Fade(Palette.UiAccent, 0.6f));
 
-            float mapW = (r.width - 48f - gap) / RaidMaps.All.Length;
-            for (int i = 0; i < RaidMaps.All.Length; i++)
+            int maps = RaidMaps.All.Length;
+            float mapW = (r.width - 48f - gap * (maps - 1)) / maps;
+            for (int i = 0; i < maps; i++)
                 MapCard(new Rect(r.x + 24f + i * (mapW + gap), r.y + 70f, mapW, 60f), RaidMaps.All[i], gm);
             StartRow(new Rect(r.x + 24f, r.y + 140f, r.width - 48f, 58f), gm);
             for (int i = 0; i < RaidMoodCatalog.All.Length; i++)
@@ -33,7 +34,7 @@ namespace Scrappaw.UI
 
             float y = r.yMax - 62f;
             if (Ui.Button(new Rect(r.x + 24f, y, 150f, 46f), "Ở lại", Glyph.ArrowLeft, UiButton.Quiet, true, 14f)) gm.CloseDeploy();
-            if (gm.raidMap == RaidMapId.RungCam) PouchRow(new Rect(r.x + 188f, y, 378f, 46f), InventorySystem.Instance);
+            if (RaidMaps.Get(gm.raidMap).cellar != null) PouchRow(new Rect(r.x + 188f, y, 378f, 46f), InventorySystem.Instance);
             var go = new Rect(r.xMax - 24f - 300f, y, 300f, 46f);
             Ui.Keycap(new Rect(go.x - 38f, go.center.y - 13f, 26f, 26f), "E");
             bool fare = gm.raidStart != null;
@@ -42,14 +43,14 @@ namespace Scrappaw.UI
 
         private static void MapCard(Rect r, RaidMapDef map, GameManager gm)
         {
-            bool on = gm.raidMap == map.id;
+            bool open = GameManager.CanGoTo(map.id), on = open && gm.raidMap == map.id;
             Ui.Card(r, 11f);
-            Ui.Glyph(new Rect(r.x + 14f, r.y + 16f, 28f, 28f), Glyph.Map, on ? Palette.UiAccent : Palette.UiTextMuted);
-            Ui.Text(new Rect(r.x + 54f, r.y + 7f, r.width - 100f, 26f), $"{map.number}  •  {map.name}", 17f, on ? Palette.UiAccent : Palette.UiTextLight, UiFont.Title);
-            Ui.FitText(new Rect(r.x + 54f, r.y + 33f, r.width - 100f, 18f), map.features, 12.5f, Palette.UiTextMuted, UiFont.Text);
+            Ui.Glyph(new Rect(r.x + 14f, r.y + 16f, 28f, 28f), open ? Glyph.Map : Glyph.Lock, on ? Palette.UiAccent : Palette.UiTextMuted);
+            Ui.FitText(new Rect(r.x + 54f, r.y + 7f, r.width - 100f, 26f), $"{map.number}  •  {map.name}", 17f, on ? Palette.UiAccent : open ? Palette.UiTextLight : Palette.UiTextMuted, UiFont.Title);
+            Ui.FitText(new Rect(r.x + 54f, r.y + 33f, r.width - 100f, 18f), open ? map.features : map.unlockHint, 12.5f, open ? Palette.UiTextMuted : Color.Lerp(Palette.UiAccent, Palette.UiTextMuted, 0.4f), UiFont.Text);
             if (on) Ui.Glyph(new Rect(r.xMax - 36f, r.y + 19f, 22f, 22f), Glyph.Check, Palette.UiAccent);
-            else Ui.Keycap(new Rect(r.xMax - 38f, r.y + 17f, 26f, 26f), "Q");
-            Ui.Border(r, on ? Palette.UiAccent : Ui.Fade(Palette.UiLine, Ui.Hover(r) ? 1f : 0f), 2f, 11f);
+            else if (open && gm.NextMap == map.id) Ui.Keycap(new Rect(r.xMax - 38f, r.y + 17f, 26f, 26f), "Q");
+            Ui.Border(r, on ? Palette.UiAccent : Ui.Fade(Palette.UiLine, open && Ui.Hover(r) ? 1f : 0f), 2f, 11f);
             if (Ui.Click(r, map) != UiClick.None) gm.ChooseMap(map.id);
         }
 

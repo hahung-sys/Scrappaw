@@ -55,7 +55,8 @@ namespace Scrappaw.Gameplay
         }
     }
 
-    public enum RaidMapId { HemChoCu, RungCam }
+    /// <summary>In the save as a number: only add to the end.</summary>
+    public enum RaidMapId { HemChoCu, RungCam, BenSat }
 
     /// <summary>A signal relay: switched on once, it is a place to begin a raid at.</summary>
     public class RelayDef
@@ -80,7 +81,7 @@ namespace Scrappaw.Gameplay
         public float half;           // the map is a square from -half to half, unless it has an area
         public Rect area;            // edges of a map that is not such a square
         public Rect[] open = System.Array.Empty<Rect>(); // what lies between the walls; empty: everything
-        public MapLineDef[] walls = System.Array.Empty<MapLineDef>(), roads = System.Array.Empty<MapLineDef>(); // drawn on the map
+        public MapLineDef[] walls = System.Array.Empty<MapLineDef>(), roads = System.Array.Empty<MapLineDef>(), rails = System.Array.Empty<MapLineDef>(); // drawn on the map
         public bool hasBunker;       // home is part of this scene
         public float northOfBunker = float.NegativeInfinity; // enemies never go south of this line
         public MapZoneDef[] zones;
@@ -95,6 +96,8 @@ namespace Scrappaw.Gameplay
         public RelayDef[] relays = System.Array.Empty<RelayDef>();
         public CellarDef cellar;     // null: none
         public string powerHint;     // where the extract without power gets it from
+        /// <summary>The quest that has to be done before one can go there, and how the board puts it. Null: open from the start.</summary>
+        public string unlockQuest, unlockHint;
 
         // ---- ground
         /// <summary>Streets and houses with some raised ground, not a landscape: the map keeps its zones in full colour and draws the heights on top.</summary>
@@ -160,8 +163,8 @@ namespace Scrappaw.Gameplay
             float down = Mathf.Min(ray.direction.y, -0.05f);
             if (Flat) return ray.GetPoint((lift - ray.origin.y) / down);
             float highest = 0f, lowest = streamBed;
-            foreach (TerrainPiece floor in sunken) lowest = Mathf.Min(lowest, floor.low, floor.high);
-            foreach (TerrainPiece piece in pieces) highest = Mathf.Max(highest, piece.low, piece.high);
+            foreach (TerrainPiece floor in sunken) lowest = Mathf.Min(lowest, Mathf.Min(floor.low, floor.high));
+            foreach (TerrainPiece piece in pieces) highest = Mathf.Max(highest, Mathf.Max(piece.low, piece.high));
             float near = Mathf.Max(0f, (highest + lift - ray.origin.y) / down), far = (lowest + lift - ray.origin.y) / down;
             const float stride = 0.25f;
             for (float t = near; t < far; t += stride)

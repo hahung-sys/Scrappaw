@@ -115,7 +115,7 @@ namespace Scrappaw.Gameplay
             {
                 _scheduled = false;
                 Vector3[] spots = System.Array.FindAll(RaidMaps.Here.airdropSpots, s => !Earlier.Exists(c => c != null && (c.transform.position - s).sqrMagnitude < 16f));
-                SpawnDrop(spots[Random.Range(0, spots.Length)]);
+                if (spots.Length > 0) SpawnDrop(spots[Random.Range(0, spots.Length)]);
                 return;
             }
 

@@ -37,6 +37,9 @@ namespace Scrappaw.Editor
         public static GameObject Build(Transform mapRoot)
         {
             LoadStreetMaterials();
+            _site = HemChoCuLayout.Map;
+            _groundY = MarketGroundY;
+            _base = 0f;
             _meshes = MeshStore.Open(MeshPath);
             Mesh west = MeshStore.Open(WestMeshPath);
             Mesh north = MeshStore.Open(NorthMeshPath);
@@ -110,8 +113,8 @@ namespace Scrappaw.Editor
 
         private static PropKit K(Transform t) => K(t.position).At(t.position, t.rotation);
 
-        private static float Rand(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
-        private static T Pick<T>(params T[] list) => list[_rng.Next(list.Length)];
+        internal static float Rand(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
+        internal static T Pick<T>(params T[] list) => list[_rng.Next(list.Length)];
 
         internal static void Strip(Transform t)
         {
@@ -203,23 +206,9 @@ namespace Scrappaw.Editor
                 case "Diner_CheckoutDesk": CheckoutDesk(k); return true;
                 case "Diner_StoreShelf": StoreShelf(k); return true;
                 case "Diner_Trim": case "TechShop_Trim": k.Box(_woodDark, Vector3.zero, s, 0.02f); return true;
-                case "TableTop":
-                    k.Box(_woodLight, Vector3.zero, new Vector3(3.2f, 0.12f, 1.8f), 0.04f);
-                    for (int i = -1; i <= 1; i++) k.Box(_woodDark, new Vector3(0f, 0.062f, i * 0.45f), new Vector3(3.1f, 0.006f, 0.02f), 0f);
-                    k.Cyl(_teal, new Vector3(1.2f, 0.06f, 0.4f), new Vector3(1.2f, 0.3f, 0.4f), 0.07f, 0.05f, 10);  // chopsticks and chilli sauce
-                    for (int i = 0; i < 4; i++) k.Cyl(_woodDark, new Vector3(1.18f + i * 0.015f, 0.2f, 0.4f), new Vector3(1.14f + i * 0.04f, 0.46f, 0.38f + i * 0.02f), 0.01f, -1f, 4);
-                    k.Cyl(_red, new Vector3(1.38f, 0.06f, 0.5f), new Vector3(1.38f, 0.27f, 0.5f), 0.05f, 0.03f, 10);
-                    k.Cyl(_plaster, new Vector3(-1.1f, 0.06f, 0.3f), new Vector3(-1.1f, 0.18f, 0.3f), 0.1f, 0.2f, 14);
-                    k.Cyl(_food, new Vector3(-1.1f, 0.15f, 0.3f), new Vector3(-1.1f, 0.165f, 0.3f), 0.17f, -1f, 14, 0f);
-                    return true;
-                case "TableLeg":
-                    k.Cyl(_dark, new Vector3(0f, -0.4f, 0f), new Vector3(0f, 0.42f, 0f), 0.09f);
-                    k.Cyl(_dark, new Vector3(0f, -0.45f, 0f), new Vector3(0f, -0.39f, 0f), 0.5f, 0.4f, 18);
-                    return true;
-                case "BenchL": case "BenchR":
-                    k.Box(_woodLight, new Vector3(0f, 0.18f, 0f), new Vector3(2.8f, 0.1f, 0.58f), 0.03f);
-                    for (int i = -1; i <= 1; i += 2) k.Box(_dark, new Vector3(i * 1.1f, -0.14f, 0f), new Vector3(0.1f, 0.58f, 0.48f), 0.02f);
-                    return true;
+                case "TableTop": TableTop(k); return true;
+                case "TableLeg": TableLeg(k); return true;
+                case "BenchL": case "BenchR": TableBench(k); return true;
                 case "VendingMachine_1": VendingMachine(k, _red); return true;
                 case "VendingMachine_2": VendingMachine(k, _sea); return true;
 
@@ -289,6 +278,31 @@ namespace Scrappaw.Editor
             return ReplaceEastGround(t);
         }
 
+        // ------------------------------------------------------------------ table of the diner, in four boxes
+
+        internal static void TableTop(PropKit k)
+        {
+            k.Box(_woodLight, Vector3.zero, new Vector3(3.2f, 0.12f, 1.8f), 0.04f);
+            for (int i = -1; i <= 1; i++) k.Box(_woodDark, new Vector3(0f, 0.062f, i * 0.45f), new Vector3(3.1f, 0.006f, 0.02f), 0f);
+            k.Cyl(_teal, new Vector3(1.2f, 0.06f, 0.4f), new Vector3(1.2f, 0.3f, 0.4f), 0.07f, 0.05f, 10);  // chopsticks and chilli sauce
+            for (int i = 0; i < 4; i++) k.Cyl(_woodDark, new Vector3(1.18f + i * 0.015f, 0.2f, 0.4f), new Vector3(1.14f + i * 0.04f, 0.46f, 0.38f + i * 0.02f), 0.01f, -1f, 4);
+            k.Cyl(_red, new Vector3(1.38f, 0.06f, 0.5f), new Vector3(1.38f, 0.27f, 0.5f), 0.05f, 0.03f, 10);
+            k.Cyl(_plaster, new Vector3(-1.1f, 0.06f, 0.3f), new Vector3(-1.1f, 0.18f, 0.3f), 0.1f, 0.2f, 14);
+            k.Cyl(_food, new Vector3(-1.1f, 0.15f, 0.3f), new Vector3(-1.1f, 0.165f, 0.3f), 0.17f, -1f, 14, 0f);
+        }
+
+        internal static void TableLeg(PropKit k)
+        {
+            k.Cyl(_dark, new Vector3(0f, -0.4f, 0f), new Vector3(0f, 0.42f, 0f), 0.09f);
+            k.Cyl(_dark, new Vector3(0f, -0.45f, 0f), new Vector3(0f, -0.39f, 0f), 0.5f, 0.4f, 18);
+        }
+
+        internal static void TableBench(PropKit k)
+        {
+            k.Box(_woodLight, new Vector3(0f, 0.18f, 0f), new Vector3(2.8f, 0.1f, 0.58f), 0.03f);
+            for (int i = -1; i <= 1; i += 2) k.Box(_dark, new Vector3(i * 1.1f, -0.14f, 0f), new Vector3(0.1f, 0.58f, 0.48f), 0.02f);
+        }
+
         // ------------------------------------------------------------------ surfaces
 
         private static void Flat(PropKit k, Material mat, float y, float w, float d, float yaw) => k.Picture(mat, new Vector3(0f, y, 0f), w, d, Quaternion.Euler(90f, yaw, 0f));
@@ -296,7 +310,7 @@ namespace Scrappaw.Editor
         internal static void GroundDecal(Material mat, float x, float z, float w, float d, float yaw, float y = 0.012f)
             => K(new Vector3(x, 0f, z)).Picture(mat, new Vector3(x, y, z), w, d, Quaternion.Euler(90f, yaw, 0f));
 
-        private static void Pavement(PropKit k, Vector3 s, Material mat, bool kerb)
+        internal static void Pavement(PropKit k, Vector3 s, Material mat, bool kerb)
         {
             k.Box(mat, Vector3.zero, s, 0f);
             if (!kerb) // poured slabs with joints
@@ -313,7 +327,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Wall with plinth, coping and piers. Works along X or Z, taken from the size.</summary>
-        private static void Wall(Vector3 c, Vector3 s, Material body, Material cap, float pierEvery = 4.6f)
+        internal static void Wall(Vector3 c, Vector3 s, Material body, Material cap, float pierEvery = 4.6f)
         {
             bool alongX = s.x >= s.z;
             float len = alongX ? s.x : s.z, th = alongX ? s.z : s.x, h = c.y + s.y * 0.5f;
@@ -338,7 +352,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Framed window or picture on a wall that faces the camera (south).</summary>
-        private static void Window(PropKit k, Vector3 p, float w, float h, Material pane, bool sill = true)
+        internal static void Window(PropKit k, Vector3 p, float w, float h, Material pane, bool sill = true)
         {
             k.Box(_woodDark, p + new Vector3(0f, 0f, 0.02f), new Vector3(w + 0.18f, h + 0.18f, 0.1f), 0.02f);
             k.Picture(pane, p + new Vector3(0f, 0f, -0.035f), w, h);

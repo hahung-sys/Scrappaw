@@ -390,6 +390,7 @@ namespace Scrappaw.Core
             DeployOpen = true;
             _deployFrame = Time.frameCount;
             raidStart = null;
+            if (!CanGoTo(raidMap)) raidMap = RaidMapId.HemChoCu; // from an edited save, or one of a newer game
             RaidMapDef map = RaidMaps.MapOf(relayId);
             if (map == null || !CanStartAt(relayId, map.id)) return;
             raidMap = map.id;
@@ -402,13 +403,36 @@ namespace Scrappaw.Core
         public static bool CanStartAt(string relayId, RaidMapId map)
         {
             var inv = InventorySystem.Instance;
-            return inv != null && inv.StationLevel(StationId.Gate) > 0 && inv.RelayActive(relayId) && RaidMaps.Get(map).Relay(relayId) != null;
+            return inv != null && inv.StationLevel(StationId.Gate) > 0 && inv.RelayActive(relayId) && RaidMaps.Get(map).Relay(relayId) != null && CanGoTo(map);
+        }
+
+        /// <summary>The one place that says whether a map is open to this cat: the board, the keys and the raid itself all ask here.</summary>
+        public static bool CanGoTo(RaidMapId map)
+        {
+            string quest = RaidMaps.Get(map).unlockQuest;
+            return quest == null || (InventorySystem.Instance != null && InventorySystem.Instance.quests.Exists(q => q.id == quest && q.completed));
+        }
+
+        /// <summary>The map that [Q] goes to: the next one that is open.</summary>
+        public RaidMapId NextMap
+        {
+            get
+            {
+                int n = RaidMaps.All.Length, i = (int)raidMap;
+                do i = (i + 1) % n; while (i != (int)raidMap && !CanGoTo((RaidMapId)i));
+                return (RaidMapId)i;
+            }
         }
 
         /// <summary>Another map has other relays, so the raid begins at the usual place again.</summary>
         public void ChooseMap(RaidMapId map)
         {
             if (raidMap == map) return;
+            if (!CanGoTo(map))
+            {
+                PushToast($"{RaidMaps.Get(map).name} chưa mở. {RaidMaps.Get(map).unlockHint}.");
+                return;
+            }
             raidMap = map;
             raidStart = null;
         }
@@ -426,6 +450,11 @@ namespace Scrappaw.Core
         {
             if (!DeployOpen) return;
             RaidMapDef map = RaidMaps.Get(raidMap);
+            if (!CanGoTo(raidMap))
+            {
+                PushToast($"{map.name} chưa mở. {map.unlockHint}.");
+                return;
+            }
             if (map != RaidMaps.Here && !Application.CanStreamedLevelBeLoaded(map.sceneName))
             {
                 PushToast($"Chưa có bản đồ {map.name} trong bản game này!");
@@ -453,7 +482,7 @@ namespace Scrappaw.Core
             else if (kb.digit2Key.wasPressedThisFrame) raidMood = RaidMood.Night;
             else if (kb.digit3Key.wasPressedThisFrame) raidMood = RaidMood.Rain;
             else if (kb.digit4Key.wasPressedThisFrame) raidMood = RaidMood.Storm;
-            else if (kb.qKey.wasPressedThisFrame) ChooseMap((RaidMapId)(((int)raidMap + 1) % RaidMaps.All.Length));
+            else if (kb.qKey.wasPressedThisFrame) ChooseMap(NextMap);
             else if (kb.rKey.wasPressedThisFrame) NextStart();
             else if (kb.escapeKey.wasPressedThisFrame) DeployOpen = false;
             else if (kb.eKey.wasPressedThisFrame && Time.frameCount > _deployFrame + 1) Deploy(); // not the press that opened it

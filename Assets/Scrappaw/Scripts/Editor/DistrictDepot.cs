@@ -162,7 +162,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void SortingBench(PropKit k, bool equipment)
+        internal static void SortingBench(PropKit k, bool equipment)
         {
             k.Box(_woodDark, new Vector3(0f, 0.96f, 0f), new Vector3(2.7f, 0.16f, 0.85f), 0.035f);
             k.Box(_steel, new Vector3(0f, 0.23f, 0f), new Vector3(2.42f, 0.1f, 0.68f), 0.02f);

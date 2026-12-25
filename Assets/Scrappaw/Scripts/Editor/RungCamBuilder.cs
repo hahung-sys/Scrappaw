@@ -38,6 +38,7 @@ namespace Scrappaw.Editor
             ScrappawSetupEditor.MakeDuskVolume("Assets/Scrappaw/Settings/RungCam_Volume.asset");
 
             LoadForestMaterials();
+            DistrictBuilder._base = 0f; // another map may have been left half built
             NewMeshFile(TerrainPath);
             _map = new GameObject("Map_RungCam_250x250").transform;
             _room = new GameObject("RungCam_Look").transform;
@@ -65,7 +66,7 @@ namespace Scrappaw.Editor
             var surface = _map.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            BakeWays(surface);
+            BakeWays(surface, _map);
             AssetDatabase.DeleteAsset(NavPath);
             AssetDatabase.CreateAsset(surface.navMeshData, NavPath);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -79,20 +80,20 @@ namespace Scrappaw.Editor
         /// As NavMeshSurface bakes it, but with a lower step: with the project's 0.75 m, rounded to voxels, the way led straight
         /// up the 0.8 m ledges around the camp, where nobody can walk.
         /// </summary>
-        private static void BakeWays(NavMeshSurface surface)
+        internal static void BakeWays(NavMeshSurface surface, Transform map)
         {
             const float step = 0.45f;
             var sources = new List<NavMeshBuildSource>();
-            NavMeshBuilder.CollectSources(_map, surface.layerMask, surface.useGeometry, surface.defaultArea, new List<NavMeshBuildMarkup>(), sources);
+            NavMeshBuilder.CollectSources(map, surface.layerMask, surface.useGeometry, surface.defaultArea, new List<NavMeshBuildMarkup>(), sources);
             sources.RemoveAll(s => s.component != null && (s.component.TryGetComponent(out NavMeshObstacle _) || s.component.TryGetComponent(out NavMeshAgent _)));
             NavMeshBuildSettings settings = surface.GetBuildSettings();
             settings.agentClimb = step;
             Physics.SyncTransforms();
-            var around = new Bounds(_map.position, Vector3.zero);
-            foreach (Collider c in _map.GetComponentsInChildren<Collider>()) around.Encapsulate(c.bounds);
+            var around = new Bounds(map.position, Vector3.zero);
+            foreach (Collider c in map.GetComponentsInChildren<Collider>()) around.Encapsulate(c.bounds);
             around.Expand(1f);
-            around.center -= _map.position;
-            NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, around, _map.position, _map.rotation);
+            around.center -= map.position;
+            NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, around, map.position, map.rotation);
             data.name = surface.gameObject.name;
             surface.RemoveData();
             surface.navMeshData = data;

@@ -13,7 +13,7 @@ namespace Scrappaw.Editor
         // ------------------------------------------------------------------ new obstacles
 
         /// <summary>Collider for a new prop. Warns when it crowds a patrol route, an extract, a drop zone or loot.</summary>
-        private static void Block(float x, float z, float w, float h, float d, float yaw = 0f)
+        internal static void Block(float x, float z, float w, float h, float d, float yaw = 0f)
         {
             BoxCollider box = Solid(new Vector3(x, _base + h * 0.5f, z), new Vector3(w, h, d), "Street_Solid");
             box.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
@@ -26,15 +26,18 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static List<(Vector3, float, string)> _keepClear;
+        /// <summary>The map that is being dressed, and the height of what is painted on its ground.</summary>
+        internal static RaidMapDef _site = HemChoCuLayout.Map;
+        internal static System.Func<float, float, float> _groundY = MarketGroundY;
+        internal static List<(Vector3, float, string)> _keepClear;
 
         private static List<(Vector3, float, string)> KeepClear()
         {
             if (_keepClear != null) return _keepClear;
             _keepClear = new List<(Vector3, float, string)>();
-            foreach (var e in HemChoCuLayout.EnemySpawns)
+            foreach (var e in _site.enemySpawns)
                 foreach (Vector3 p in e.route) _keepClear.Add((p, 1.1f, "a patrol point"));
-            foreach (Vector3 p in HemChoCuLayout.AirdropSpots) _keepClear.Add((p, 2.6f, "a supply drop"));
+            foreach (Vector3 p in _site.airdropSpots) _keepClear.Add((p, 2.6f, "a supply drop"));
             foreach (var e in Object.FindObjectsByType<ExtractZone>(FindObjectsSortMode.None)) _keepClear.Add((e.transform.position, 3.4f, e.name));
             foreach (var c in Object.FindObjectsByType<LootCrate>(FindObjectsSortMode.None)) _keepClear.Add((c.transform.position, 1.7f, c.name));
             foreach (var g in Object.FindObjectsByType<GroundPickup>(FindObjectsSortMode.None)) _keepClear.Add((g.transform.position, 0.9f, g.name));
@@ -42,7 +45,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Height of the floor that <see cref="Put"/> and <see cref="Block"/> work on. Set it back to 0 after building on raised or sunken ground.</summary>
-        private static float _base;
+        internal static float _base;
 
         internal static PropKit Put(float x, float z, float yaw = 0f, float y = 0f)
         {
@@ -81,7 +84,9 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ ground
 
-        private static float GroundY(float x, float z)
+        internal static float GroundY(float x, float z) => _groundY(x, z);
+
+        internal static float MarketGroundY(float x, float z)
         {
             (float x, float z, float w, float d)[] pads =
             {
@@ -94,7 +99,7 @@ namespace Scrappaw.Editor
             return 0.006f;
         }
 
-        private static void Mark(Material mat, float x, float z, float w, float d, float yaw, float lift = 0f) => GroundDecal(mat, x, z, w, d, yaw, GroundY(x, z) + lift);
+        internal static void Mark(Material mat, float x, float z, float w, float d, float yaw, float lift = 0f) => GroundDecal(mat, x, z, w, d, yaw, GroundY(x, z) + lift);
 
         private static void BuildGroundDetails()
         {
@@ -243,7 +248,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void Planter(float x, float z)
+        internal static void Planter(float x, float z)
         {
             PropKit k = Put(x, z, 0f, GroundY(x, z) - 0.01f);
             k.Box(_wall, new Vector3(0f, 0.28f, 0f), new Vector3(1.5f, 0.56f, 1.5f), 0.05f);
@@ -320,7 +325,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Street side of a shop wall: shutter, lit window, drainpipe, air conditioner.</summary>
-        private static void FrontWall(float x, float z, float width, int variant)
+        internal static void FrontWall(float x, float z, float width, int variant)
         {
             PropKit k = Put(x, z);
             float w = width * 0.5f;
@@ -332,7 +337,7 @@ namespace Scrappaw.Editor
             k.Picture(_posters[variant % 3], new Vector3(w * 0.04f, 1.55f, -0.03f), 0.75f, 1.05f, Quaternion.Euler(0f, 0f, variant * 2f - 3f));
         }
 
-        private static void AirConditioner(PropKit k, Vector3 p)
+        internal static void AirConditioner(PropKit k, Vector3 p)
         {
             k.Box(_cream, p, new Vector3(1.1f, 0.72f, 0.5f), 0.05f);
             k.Cyl(_dark, p + new Vector3(-0.15f, 0f, -0.24f), p + new Vector3(-0.15f, 0f, -0.28f), 0.27f, -1f, 16);
@@ -342,7 +347,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ signs
 
-        private static void Neon(string name, Vector3 c, float w, float h, float glow, float legBase, Color light, float intensity, float range, bool flicker = false)
+        internal static void Neon(string name, Vector3 c, float w, float h, float glow, float legBase, Color light, float intensity, float range, bool flicker = false)
         {
             Material face = SignMaterial(name, glow);
             Quaternion tilt = Quaternion.Euler(32f, 0f, 0f);
@@ -431,7 +436,7 @@ namespace Scrappaw.Editor
             ParkLamp(-60f, -78f);
         }
 
-        private static void StoneCat(PropKit k, Vector3 p)
+        internal static void StoneCat(PropKit k, Vector3 p)
         {
             k.Ball(_wall, p + new Vector3(0f, 0.55f, 0.1f), new Vector3(1.1f, 1.25f, 1.15f), 18);
             k.Ball(_wall, p + new Vector3(0f, 1.42f, -0.08f), new Vector3(0.95f, 0.82f, 0.85f), 18);
@@ -460,7 +465,7 @@ namespace Scrappaw.Editor
             Block(x, z, 2.1f, 0.8f, 0.8f, yaw);
         }
 
-        private static void Tree(float x, float z, float s, float y = 0f)
+        internal static void Tree(float x, float z, float s, float y = 0f)
         {
             PropKit k = Put(x, z, x * 31f + z * 7f, y);
             k.Cyl(_woodDark, Vector3.zero, new Vector3(0.1f, 1.5f, 0f) * s, 0.24f * s, 0.16f * s, 10);
@@ -491,7 +496,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void GrassTuft(float x, float z)
+        internal static void GrassTuft(float x, float z)
         {
             PropKit k = Put(x, z, x * 77f, 0.02f);
             for (int i = 0; i < 5; i++)
@@ -502,7 +507,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void ParkLamp(float x, float z)
+        internal static void ParkLamp(float x, float z)
         {
             PropKit k = Put(x, z);
             k.Cyl(_dark, Vector3.zero, new Vector3(0f, 0.35f, 0f), 0.2f, 0.1f, 12);
@@ -587,7 +592,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Fence of odd tin sheets along X or Z.</summary>
-        private static void TinFence(float from, float to, float line, bool alongX)
+        internal static void TinFence(float from, float to, float line, bool alongX)
         {
             float w = to - from, yaw = alongX ? 0f : 90f;
             int n = Mathf.RoundToInt(w / 0.9f);
@@ -604,7 +609,7 @@ namespace Scrappaw.Editor
             Block(alongX ? mid : line, alongX ? line : mid, w, 1.9f, 0.3f, yaw);
         }
 
-        private static void WreckStack(float x, float z, float yaw, int layers, params Material[] paints)
+        internal static void WreckStack(float x, float z, float yaw, int layers, params Material[] paints)
         {
             for (int i = 0; i < layers; i++)
             {
@@ -614,7 +619,7 @@ namespace Scrappaw.Editor
             Block(x, z, 2.5f, 1.5f * layers, 4.9f, yaw);
         }
 
-        private static void ScrapHeap(float x, float z, float r)
+        internal static void ScrapHeap(float x, float z, float r)
         {
             PropKit k = Put(x, z);
             k.Ball(_soil, new Vector3(0f, 0.05f, 0f), new Vector3(r * 1.7f, r * 0.75f, r * 1.6f), 16);
@@ -735,7 +740,7 @@ namespace Scrappaw.Editor
         private const float StationHousesFrom = -58f, StationHousesTo = 39f, CanalHousesFrom = -77.3f, CanalHousesTo = 40.4f;
 
         /// <summary>Narrow Vietnamese tube house seen from above: painted walls, lit windows, balcony, things on the roof.</summary>
-        private static void House(float x, float z, float w, float d, float h, bool firstRow = false)
+        internal static void House(float x, float z, float w, float d, float h, bool firstRow = false, bool balcony = true)
         {
             PropKit k = Put(x, z);
             Material wall = Pick(_ochre, _mint, _rose, _sea, _plaster, _brick);
@@ -758,7 +763,7 @@ namespace Scrappaw.Editor
                     Window(k, new Vector3(wx, y, front), 1.25f, 1.6f, roll < 0.34f ? _winWarm : roll < 0.5f ? _winCat : _winDark);
                 }
                 k.Box(_wall, new Vector3(0f, y - 1.25f, front - 0.06f), new Vector3(w + 0.1f, 0.14f, 0.3f), 0.02f);
-                if (f == 0 && Rand(0f, 1f) < 0.5f)
+                if (f == 0 && Rand(0f, 1f) < 0.5f && balcony)
                 {
                     k.Box(_wall, new Vector3(0f, y - 1.05f, front - 0.5f), new Vector3(w - 0.5f, 0.12f, 1.0f), 0.02f);
                     for (int i = 0; i < 8; i++) k.Cyl(_dark, new Vector3((i - 3.5f) * (w - 0.7f) / 7f, y - 1f, front - 0.95f), new Vector3((i - 3.5f) * (w - 0.7f) / 7f, y - 0.2f, front - 0.95f), 0.025f, -1f, 5);
@@ -815,7 +820,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Concrete pole; with yaw 0 its arms are for a line that runs north and south.</summary>
-        private static void PowerPole(float x, float z, float side, float yaw = 0f)
+        internal static void PowerPole(float x, float z, float side, float yaw = 0f)
         {
             PropKit k = Put(x, z, yaw);
             k.Cyl(_wall, Vector3.zero, new Vector3(0f, 7.6f, 0f), 0.2f, 0.13f, 12);
@@ -832,7 +837,7 @@ namespace Scrappaw.Editor
             Block(x, z, 0.4f, 4f, 0.4f);
         }
 
-        private static void PowerWires(Vector3 a, float yawA, Vector3 b, float yawB)
+        internal static void PowerWires(Vector3 a, float yawA, Vector3 b, float yawB)
         {
             Quaternion qa = Quaternion.Euler(0f, yawA, 0f), qb = Quaternion.Euler(0f, yawB, 0f);
             foreach (var (ox, y, sag) in new[] { (-0.72f, 6.85f, 0.7f), (0.72f, 6.85f, 0.8f), (-0.72f, 7.55f, 0.6f), (0.72f, 7.55f, 0.65f), (0f, 5.9f, 1.1f) })

@@ -270,7 +270,7 @@ namespace Scrappaw.Gameplay
         public static readonly RaidMapDef Map = new RaidMapDef
         {
             id = RaidMapId.HemChoCu, sceneName = "HemChoCu", number = "Khu 1", name = "Hẻm Chợ Cũ", place = "Khu Chợ Cũ",
-            features = "Phố chợ, trạm xăng, nhà trọ, bãi phế liệu, hầm kho ven kênh • 250 × 215 m",
+            features = "Phố chợ, trạm xăng, nhà trọ, hầm kho • 250 × 215 m",
             area = Rect.MinMaxRect(West, South, East, North), open = Open, walls = Walls, roads = Roads, hasBunker = true, northOfBunker = BunkerNorthZ, builtUp = true, pieces = Pieces, sunken = EastSunken,
             zones = Zones, openZone = StreetZone, enemySpawns = EnemySpawns, airdropSpots = AirdropSpots, covered = Covered,
             rolledExtracts = new[] { "E1", "E3" },

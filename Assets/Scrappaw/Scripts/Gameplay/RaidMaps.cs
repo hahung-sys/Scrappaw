@@ -5,7 +5,7 @@ namespace Scrappaw.Gameplay
     /// <summary>All raid maps, and the one that is loaded.</summary>
     public static class RaidMaps
     {
-        public static readonly RaidMapDef[] All = { HemChoCuLayout.Map, RungCamLayout.Map };
+        public static readonly RaidMapDef[] All = { HemChoCuLayout.Map, RungCamLayout.Map, BenSatLayout.Map };
 
         private static RaidMapDef _here;
         private static int _scene;

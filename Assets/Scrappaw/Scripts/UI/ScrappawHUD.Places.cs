@@ -17,6 +17,7 @@ namespace Scrappaw.UI
             float y = body.y;
             foreach (RaidMapDef map in RaidMaps.All)
             {
+                if (map.relays.Length == 0) continue;
                 y = SectionTitle(body.x + 4f, y, body.width - 8f, Glyph.Map, $"{map.number}  •  {map.name}");
                 foreach (RelayDef relay in map.relays)
                 {

@@ -285,12 +285,29 @@ namespace Scrappaw.UI
             if (here.builtUp)
                 foreach (TerrainPiece floor in here.sunken)
                 {
-                    if (floor.name != "CanalBed") continue;
                     Vector2 min = floor.center - floor.size * 0.5f, max = floor.center + floor.size * 0.5f;
+                    if (floor.name == "TrackBed") // dry, with a ledge along the platforms
+                    {
+                        MapArea(map, min, max, 0f, HeightColor(-0.6f));
+                        MapLine(map, new Vector2(min.x, max.y), max, line, LedgeColor);
+                    }
+                    else if (floor.low != floor.high) // a slope down to it
+                    {
+                        MapArea(map, min, max, 0f, HeightColor(0f));
+                        for (int i = 1; big && i <= 3; i++) MapLine(map, Vector2.Lerp(min, new Vector2(min.x, max.y), i * 0.25f), Vector2.Lerp(new Vector2(max.x, min.y), max, i * 0.25f), 1f, Ui.Fade(Palette.UiInk, 0.6f));
+                    }
+                    if (floor.name != "CanalBed") continue;
                     MapArea(map, min, max, 0f, water);
                     MapLine(map, min, new Vector2(min.x, max.y), line, LedgeColor);
                     MapLine(map, new Vector2(max.x, min.y), max, line, LedgeColor);
                 }
+            foreach (MapLineDef rail in here.rails)
+            {
+                Vector2 way = rail.to - rail.from, across = new Vector2(-way.y, way.x).normalized;
+                for (float t = 1f; big && t < way.magnitude; t += 3f) // sleepers
+                    MapLine(map, rail.from + way.normalized * t - across * 1.2f, rail.from + way.normalized * t + across * 1.2f, 1f, Ui.Fade(LedgeColor, 0.55f));
+                MapLine(map, rail.from, rail.to, line, Ui.Fade(LedgeColor, 0.8f));
+            }
             foreach (Vector2[] trail in here.trails)
                 for (int i = 1; i < trail.Length; i++) MapLine(map, trail[i - 1], trail[i], big ? 3.4f : 1.6f, Ui.Fade(TrailColor, 0.75f));
             foreach (Vector2[] ford in here.fords)

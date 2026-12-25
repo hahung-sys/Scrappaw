@@ -821,6 +821,8 @@ namespace Scrappaw.Inventory
                         cash += q.rewardCash;
                         AudioSynth.Play("rare", 0.8f);
                         GameManager.Instance?.PushToast($"★ Hoàn thành: {q.title} (+{q.rewardCash} Xu)");
+                        foreach (RaidMapDef map in RaidMaps.All)
+                            if (map.unlockQuest == q.id) GameManager.Instance?.QueueToast($"★ Đã mở {map.number}: {map.name}! Chọn ở Bảng Xuất Kích.");
                     }
                     break;
                 }

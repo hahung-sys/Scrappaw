@@ -74,7 +74,7 @@ Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống N
 - **Thương nhân (`RaidMerchant`):** chỉ nhận Túi Xu có trong ba lô (100 Xu một túi, đổi ở bảng Xuất Kích). Hàng có hạn mỗi lượt, đắt nhất là 1 Lông Vũ giá 8 túi.
 - **Phòng Két Quân Nhu:** chỉ mở bằng chìa khóa rơi từ Thợ Săn Chột, không phá được.
 - **Rút lui:** `F1` và `F2` thay phiên mở; `F3` (Cửa Cống Bến Thuyền, góc tây nam) luôn mở nhưng cần Xà Beng/Rìu; `F4` (tời cáp ở Bãi Gỗ, tây bắc) cần Tháp Viễn Thông; `F5` (Cống Ngầm, 8 giây) luôn mở nhưng nằm sau hành lang khí độc dưới hầm. Mỗi góc bản đồ một lối ra, hai lối gần nhất cách nhau hơn 100 m.
-- **Thời tiết Bão Rừng (cả hai khu):** địch chỉ thấy người chơi ở khoảng 60% tầm thường, bước chân nhỏ hơn, người chơi cũng nhìn gần và khó nghe. Sét lóe thì trong chớp mắt ai cũng thấy xa như ban chiều. Dưới hầm không có bão.
+- **Thời tiết Bão Rừng (cả ba khu):** địch chỉ thấy người chơi ở khoảng 60% tầm thường, bước chân nhỏ hơn, người chơi cũng nhìn gần và khó nghe. Sét lóe thì trong chớp mắt ai cũng thấy xa như ban chiều. Dưới hầm không có bão.
 
 ### Địch (34)
 Địch ở khu này cầm súng thật và rơi đúng loại đạn của súng đó (`EnemyGun.cs`).
@@ -94,3 +94,33 @@ Phỉ và Thú Hoang ở Bãi Gỗ đánh nhau khi người chơi tới gần kh
 
 ### Nhiệm vụ 12–16
 Hiện ra sau khi hạ Đại Ca Sẹo: lấy đồ ăn ở nhà sàn, sửa một cây cầu, bật tháp, mở phòng két, hạ Thợ Săn Chột.
+
+## 5. Bản đồ 3 — Thị Trấn Bến Sắt (đang mở 200 × 145 m)
+Mở sau khi hạ Đại Ca Sẹo (Khu 1), rồi Thợ Săn Chột (Khu 2, nhiệm vụ 16), chọn ở bảng Xuất Kích (`Q` đổi khu, bỏ qua khu chưa mở). Cả thị trấn rộng 280 × 280 m; hiện vào được phần phía nam và đông nam, phần còn lại mở ở các đợt sau. Người chơi bắt đầu ở đầu tây sân ga. Mỗi trận 16 phút.
+1. **Ga Tàu Nam:** phòng chờ, quầy vé, kho hành lý, sân ga có mái che, một toa khách đi xuyên qua được.
+2. **Quảng Trường Ga:** tượng mèo, trạm xe buýt, bãi xe máy.
+3. **Phố Thuốc & Tạp Hóa:** hiệu thuốc và tiệm tạp hóa, vào trong được.
+4. **Dãy Kim Khí & Quán Ăn:** đồ nghề, phụ tùng, đồ ăn.
+5. **Kho Hàng Ga (☠☠☠):** 2 hòm súng, 1 tủ linh kiện, lính gác và robot.
+6. **Bãi Hàng Ga:** container, cần trục, lối ra `G1`.
+7. **Bãi Xe Siêu Thị Mèo Vàng:** khoảng trống lớn có lính bắn tỉa. Siêu thị còn đóng cửa cuốn, mở ở đợt 2.
+8. **Cuối Đường Ray:** toa hàng, lối ra `G2`.
+
+### Cơ chế riêng
+- **Điều kiện mở (`GameManager.CanGoTo`):** khu chưa mở hiện hình ổ khóa và cách mở trên bảng Xuất Kích. Xong nhiệm vụ 16 thì có thông báo. Bản lưu nào đã xong nhiệm vụ này thì vào được ngay.
+- **Đường ray:** thấp hơn sân ga 0,8 m, bờ sân ga che được người. Đi lên lại bằng 3 dốc: hai đầu sân ga và cạnh Bãi Hàng Ga.
+- **Đồ đạc:** 23 hòm cố định và 24 chỗ đồ rời.
+- **Rút lui:** `G1` (Cống Bãi Hàng Ga, đông nam) và `G2` (Cống Cuối Đường Ray), mỗi lối 10 giây. Hai lối bốc thăm mỗi lượt, luôn có ít nhất một lối mở, có khi cả hai. `G2` đang ở chỗ tạm, chỗ chính thức ở góc đông bắc xa sẽ có ở đợt sau.
+- **Thùng tiếp tế:** mỗi lượt một thùng thả dù xuống 1 trong 6 bãi trống.
+- **Thời tiết:** dùng được cả bốn loại: Chiều Tạnh Mưa, Đêm Khuya, Mưa Rào, Bão Rừng.
+
+### Địch (16)
+Đều là loại đã có ở hai khu trước. Súng giao theo mã trong danh mục vũ khí (`EnemySpawnDef.With`), địch rơi đúng loại đạn của súng đó.
+
+| Loại | Số lượng | Vũ khí |
+|---|---|---|
+| Mèo Mướp | 6 | 3 con cầm Glock 19, 3 con cầm shotgun hai nòng cưa ngắn |
+| Mèo Côn Đồ | 4 | 2 con cầm Uzi, 2 con cầm gậy bóng chày |
+| Mèo Canh Gác | 4 | 3 con cầm AK-74M, 1 con cầm shotgun M870 |
+| Mèo Mắt Cú | 1 | Mosin, có tia laser báo trước |
+| Robot Hút Bụi Mk-II | 1 | Không cầm súng, đuổi áp sát |

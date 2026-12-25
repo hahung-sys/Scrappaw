@@ -66,7 +66,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void DrainGrate(float x, float z)
+        internal static void DrainGrate(float x, float z)
         {
             PropKit k = Put(x, z, 0f, GroundY(x, z));
             k.Box(_void, new Vector3(0f, 0.003f, 0f), new Vector3(0.5f, 0.012f, 0.9f), 0f);
@@ -107,11 +107,11 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Straight piece of wall between two corners, with its collider.</summary>
-        private static void MotelWall(float x0, float x1, float z0, float z1, float high, Material body)
+        internal static void MotelWall(float x0, float x1, float z0, float z1, float high, Material body, float pierEvery = 4.6f)
         {
             var c = new Vector3((x0 + x1) * 0.5f, high * 0.5f, (z0 + z1) * 0.5f);
             var s = new Vector3(x1 - x0, high, z1 - z0);
-            Wall(c, s, body, _wall);
+            Wall(c, s, body, _wall, pierEvery);
             Solid(c, s, "Street_Solid"); // furniture and loot stand close to these on purpose
         }
 
@@ -168,7 +168,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Wooden frame around an opening in a wall 3.4 m high. Origin on the floor, the wall runs along local X.</summary>
-        private static void Doorway(float x, float z, float yaw, float width, float thick, int plate = -1)
+        internal static void Doorway(float x, float z, float yaw, float width, float thick, int plate = -1)
         {
             PropKit k = Put(x, z, yaw);
             float t = thick + 0.14f;
@@ -185,7 +185,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Torn brick on both sides of a hole. Origin on the floor in the middle, the wall runs along local X.</summary>
-        private static void BrokenEdges(PropKit k, float width, float high, float thick)
+        internal static void BrokenEdges(PropKit k, float width, float high, float thick)
         {
             foreach (float s in new[] { -1f, 1f })
                 for (int i = 0; i < Mathf.RoundToInt(high / 0.2f); i++)
@@ -196,7 +196,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Bricks and lumps of plaster, low enough to walk over.</summary>
-        private static void Rubble(PropKit k, float width, float deep, int pieces)
+        internal static void Rubble(PropKit k, float width, float deep, int pieces)
         {
             for (int i = 0; i < pieces; i++)
             {
@@ -364,7 +364,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Street lamp on a cable between two wall tops.</summary>
-        private static void CableLantern(Vector3 a, Vector3 b, Vector3 lamp)
+        internal static void CableLantern(Vector3 a, Vector3 b, Vector3 lamp)
         {
             Vector3 hook = lamp + Vector3.up * 0.55f;
             foreach (Vector3 end in new[] { a, b })
@@ -386,7 +386,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Open wardrobe, 1.6 m wide, with clothes on the rail.</summary>
-        private static void Wardrobe(PropKit k, int clothes)
+        internal static void Wardrobe(PropKit k, int clothes)
         {
             k.Box(_woodDark, new Vector3(0f, 1f, 0.3f), new Vector3(1.6f, 2f, 0.06f), 0.02f);
             foreach (float s in new[] { -1f, 0f, 1f }) k.Box(_woodDark, new Vector3(s * 0.77f, 1f, 0f), new Vector3(0.06f, 2f, 0.66f), 0.02f);
@@ -403,7 +403,7 @@ namespace Scrappaw.Editor
             k.Box(_card, new Vector3(-0.3f, 2.14f, 0f), new Vector3(0.6f, 0.26f, 0.44f), 0.02f, Quaternion.Euler(0f, 8f, 0f));
         }
 
-        private static void Desk(float x, float z)
+        internal static void Desk(float x, float z)
         {
             PropKit k = Put(x, z, 0f, 0.05f);
             k.Box(_woodLight, new Vector3(0f, 0.78f, 0f), new Vector3(1.6f, 0.08f, 0.8f), 0.02f);
@@ -413,7 +413,7 @@ namespace Scrappaw.Editor
             k.Cyl(_cream, new Vector3(-0.56f, 0.82f, 0.14f), new Vector3(-0.56f, 0.96f, 0.14f), 0.07f, -1f, 10);
         }
 
-        private static void Rug(float x, float z, float w, float d, Material cloth)
+        internal static void Rug(float x, float z, float w, float d, Material cloth)
         {
             PropKit k = Put(x, z, 0f, 0.052f);
             k.Box(cloth, new Vector3(0f, 0.008f, 0f), new Vector3(w, 0.016f, d), 0.005f);

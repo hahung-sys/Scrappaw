@@ -69,7 +69,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Paved strip with kerb stones that can be walked on.</summary>
-        private static void Slab(float x, float z, float w, float d)
+        internal static void Slab(float x, float z, float w, float d)
         {
             var size = new Vector3(w, 0.05f, d);
             Pavement(Put(x, z, 0f, 0.015f), size, _paving, true);
@@ -248,7 +248,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void StorageTank(PropKit k)
+        internal static void StorageTank(PropKit k)
         {
             foreach (float z in new[] { -1.7f, 1.7f }) k.Box(_wall, new Vector3(0f, 0.3f, z), new Vector3(1.7f, 0.6f, 0.5f), 0.04f);
             k.Cyl(_cream, new Vector3(0f, 1.36f, -2.55f), new Vector3(0f, 1.36f, 2.55f), 0.95f, -1f, 28, 0.14f);
@@ -431,9 +431,9 @@ namespace Scrappaw.Editor
             k.Picture(_leaves, new Vector3(-0.4f, 2.708f, 3.3f), 1.5f, 1.5f, Quaternion.Euler(90f, 110f, 0f));
         }
 
-        private static void Luggage(float x, float z)
+        internal static void Luggage(float x, float z, float yaw = 14f)
         {
-            PropKit k = Put(x, z, 14f, 0.04f);
+            PropKit k = Put(x, z, yaw, 0.04f);
             k.Box(_fabricRust, new Vector3(0f, 0.24f, 0f), new Vector3(0.7f, 0.46f, 0.34f), 0.06f);
             k.Box(_woodDark, new Vector3(0.05f, 0.58f, 0f), new Vector3(0.56f, 0.2f, 0.32f), 0.04f, Quaternion.Euler(0f, 9f, 0f));
             k.Box(_fabricBlue, new Vector3(0.62f, 0.2f, 0.12f), new Vector3(0.42f, 0.4f, 0.4f), 0.12f, Quaternion.Euler(0f, 24f, 0f));
@@ -497,7 +497,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void WallLife(PropKit k, int i)
+        internal static void WallLife(PropKit k, int i)
         {
             if (i % 3 == 0) k.Picture(_posters[i / 3 % 3], new Vector3(0f, 2f, -0.12f), 1.1f, 1.55f, Quaternion.Euler(0f, 0f, 2f));
             else if (i % 3 == 1) AirConditioner(k, new Vector3(0f, 2.9f, -0.35f));
@@ -530,7 +530,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Street lamp on a post of its own. Both points are in the world; the foot stands on the floor of <see cref="_base"/>.</summary>
-        private static void LampPost(Vector3 foot, Vector3 lamp)
+        internal static void LampPost(Vector3 foot, Vector3 lamp)
         {
             PropKit k = K(foot).At(foot, Quaternion.identity);
             k.Cyl(_dark, Vector3.zero, new Vector3(0f, lamp.y + 0.55f - foot.y, 0f), 0.095f, 0.065f, 12);
@@ -540,7 +540,7 @@ namespace Scrappaw.Editor
             ArmLantern(foot, lamp);
         }
 
-        private static void ArmLantern(Vector3 pole, Vector3 lamp)
+        internal static void ArmLantern(Vector3 pole, Vector3 lamp)
         {
             K(pole).Cyl(_dark, new Vector3(pole.x, lamp.y + 0.55f, pole.z), lamp + Vector3.up * 0.55f, 0.045f, -1f, 7);
             HangingLantern(lamp);
@@ -550,7 +550,7 @@ namespace Scrappaw.Editor
 
         /// <summary>The street lamp of the quarter. Night and rain look for its name to make it stronger.</summary>
         /// <param name="below">Shines downwards only, or it would show through the tin above it.</param>
-        private static void HangingLantern(Vector3 p, bool below = false)
+        internal static void HangingLantern(Vector3 p, bool below = false)
         {
             LampShade(K(p).At(p, Quaternion.identity), false);
             if (below) SpotLight("Lantern", p, Palette.LanternAmber, 17f, 18.5f, 158f, false);
@@ -567,7 +567,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Houses wall to wall between two points, all at one depth.</summary>
-        private static void HouseRow(float from, float to, float z, float depth, float low, float high)
+        internal static void HouseRow(float from, float to, float z, float depth, float low, float high)
         {
             for (float x = from; x < to - 3f;)
             {
@@ -580,7 +580,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ small things
 
-        private static void Drums(params (float x, float z)[] spots)
+        internal static void Drums(params (float x, float z)[] spots)
         {
             for (int i = 0; i < spots.Length; i++)
             {
@@ -589,13 +589,13 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void Tyres(float x, float z, int high)
+        internal static void Tyres(float x, float z, int high)
         {
             PropKit k = Put(x, z, 0f, 0.03f);
             for (int i = 0; i < high; i++) k.Ring(_rubber, new Vector3(Rand(-0.06f, 0.06f), 0.18f + i * 0.34f, Rand(-0.06f, 0.06f)), Vector3.up, 0.4f, 0.18f, 18);
         }
 
-        private static void Pallets(float x, float z, float yaw)
+        internal static void Pallets(float x, float z, float yaw)
         {
             Pallet(Put(x, z, yaw, 0.03f), 0f, 2f, 1);
             PropKit k = Put(x, z, yaw, 0.23f);
@@ -606,7 +606,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Clay pot with a bush.</summary>
-        private static void Pot(float x, float z)
+        internal static void Pot(float x, float z)
         {
             PropKit k = Put(x, z, x * 40f, 0.04f);
             k.Cyl(_rustPaint, Vector3.zero, new Vector3(0f, 0.5f, 0f), 0.28f, 0.38f, 16);

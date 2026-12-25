@@ -12,7 +12,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ street
 
-        private static void BusStop(PropKit k)
+        internal static void BusStop(PropKit k)
         {
             k.Box(_dark, new Vector3(-1.1f, 1.35f, 0f), new Vector3(0.1f, 2.7f, 5.2f), 0.02f);
             for (int i = 0; i < 3; i++) k.Box(_carGlass, new Vector3(-1.06f, 1.5f, (i - 1) * 1.7f), new Vector3(0.12f, 1.8f, 1.5f), 0.02f);
@@ -29,7 +29,7 @@ namespace Scrappaw.Editor
             k.Picture(_boardBus, new Vector3(-0.2f, 3.25f, -2.81f), 2.2f, 0.46f, Quaternion.Euler(28f, 0f, 0f));
         }
 
-        private static void Dumpster(PropKit k, Material mat)
+        internal static void Dumpster(PropKit k, Material mat)
         {
             k.Box(mat, new Vector3(0f, 0.7f, 0f), new Vector3(2.3f, 1.1f, 1.4f), 0.05f);
             for (int i = 0; i < 5; i++) k.Box(mat, new Vector3(-0.95f + i * 0.475f, 0.68f, 0f), new Vector3(0.1f, 1.0f, 1.52f), 0.02f);
@@ -63,13 +63,13 @@ namespace Scrappaw.Editor
             k.Picture(_boardGarage, new Vector3(-0.5f, 2.02f, -0.15f), 1.7f, 0.36f, tilt);
         }
 
-        private static void Wheel(PropKit k, Vector3 c, float r, float w)
+        internal static void Wheel(PropKit k, Vector3 c, float r, float w)
         {
             k.Cyl(_rubber, c + Vector3.left * w * 0.5f, c + Vector3.right * w * 0.5f, r, -1f, 18, 0.05f);
             k.Cyl(_steel, c + Vector3.left * (w * 0.5f + 0.012f), c + Vector3.right * (w * 0.5f + 0.012f), r * 0.55f, -1f, 12, 0.01f);
         }
 
-        private static void Handcart(PropKit k)
+        internal static void Handcart(PropKit k)
         {
             for (int i = 0; i < 5; i++) k.Box(_woodLight, new Vector3(-0.52f + i * 0.26f, 0.5f, 0f), new Vector3(0.24f, 0.06f, 2.1f), 0.015f);
             for (int s = -1; s <= 1; s += 2)
@@ -88,7 +88,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 7; i++) k.Ball(i % 3 == 0 ? _leafWarm : _amber, new Vector3(-0.35f + i % 4 * 0.24f, 0.64f + (i > 3 ? 0.14f : 0f), -0.55f + i / 4 * 0.22f), Vector3.one * 0.26f, 8);
         }
 
-        private static void Truck(PropKit k)
+        internal static void Truck(PropKit k)
         {
             k.Box(_dark, new Vector3(0f, 0.62f, -0.2f), new Vector3(1.6f, 0.3f, 8.2f), 0.03f);
             k.Box(_teal, new Vector3(0f, 1.15f, 3.15f), new Vector3(2.5f, 1.1f, 2.2f), 0.16f);
@@ -110,7 +110,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void Forklift(PropKit k)
+        internal static void Forklift(PropKit k)
         {
             k.Box(_amber, new Vector3(0f, 0.62f, -0.25f), new Vector3(1.3f, 0.7f, 1.9f), 0.12f);
             k.Box(_black, new Vector3(0f, 0.9f, -0.95f), new Vector3(1.3f, 0.5f, 0.55f), 0.12f);
@@ -164,7 +164,7 @@ namespace Scrappaw.Editor
             k.Picture(_leaves, u + new Vector3(-0.2f, 1.02f, 1.35f), 1.5f, 1.3f, Quaternion.Euler(90f, 70f, 0f));
         }
 
-        private static void Van(PropKit k, Material paint)
+        internal static void Van(PropKit k, Material paint)
         {
             k.Box(paint, new Vector3(0f, 0.82f, 0f), new Vector3(2.28f, 0.82f, 5.5f), 0.17f);
             k.Box(_dark, new Vector3(0f, 0.42f, 0f), new Vector3(2.16f, 0.2f, 5.3f), 0.04f);
@@ -190,7 +190,7 @@ namespace Scrappaw.Editor
             k.Picture(_rustStain, new Vector3(0.3f, 1.865f, 1.0f), 1.3f, 1.2f, Quaternion.Euler(90f, 30f, 0f));
         }
 
-        private static void Motorbike(Vector3 p, float yaw, Material paint)
+        internal static void Motorbike(Vector3 p, float yaw, Material paint)
         {
             PropKit k = K(p).At(p, Quaternion.Euler(0f, yaw, 0f));
             foreach (float z in new[] { 0.62f, -0.58f })
@@ -213,7 +213,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ containers
 
-        private static void Container(PropKit k, Material mat)
+        internal static void Container(PropKit k, Material mat)
         {
             k.Box(mat, new Vector3(0f, 1.55f, 0f), new Vector3(3.02f, 2.92f, 8.7f), 0.02f);
             for (int i = 0; i < 20; i++)
@@ -246,7 +246,7 @@ namespace Scrappaw.Editor
             k.Picture(_stencilCargo, new Vector3(0f, 3.08f, 0.2f), 5.2f, 1.6f, Quaternion.Euler(90f, 90f, 0f));
         }
 
-        private static void OpenContainer(PropKit k)
+        internal static void OpenContainer(PropKit k)
         {
             for (int i = 0; i < 11; i++) k.Box(_woodDark, new Vector3(-1.5f + i * 0.3f, 0.1f, 0f), new Vector3(0.28f, 0.13f, 8.7f), 0.01f);
             for (int s = -1; s <= 1; s += 2)
@@ -266,7 +266,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ checkpoint and yard
 
-        private static void GuardBooth(PropKit k)
+        internal static void GuardBooth(PropKit k)
         {
             k.Box(_brick, new Vector3(0f, -0.75f, 0f), new Vector3(4.1f, 1.3f, 4.1f), 0.03f);
             k.Box(_wall, new Vector3(0f, -0.06f, 0f), new Vector3(4.26f, 0.1f, 4.26f), 0.03f);
@@ -312,7 +312,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void PalletCargo(PropKit k)
+        internal static void PalletCargo(PropKit k)
         {
             Vector3 at = Vector3.down * 0.45f;
             for (int i = 0; i < 4; i++)
@@ -351,7 +351,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void CashCounter(PropKit k)
+        internal static void CashCounter(PropKit k)
         {
             k.Box(_woodDark, new Vector3(0f, -0.02f, 0f), new Vector3(1.6f, 1.02f, 2.4f), 0.03f);
             for (int i = 0; i < 4; i++) k.Box(i % 2 == 0 ? _woodLight : _red, new Vector3(-0.6f + i * 0.4f, 0f, -1.21f), new Vector3(0.36f, 0.86f, 0.05f), 0.015f);
@@ -367,7 +367,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Market stall: plank counter, striped awning, goods on both trays (the middle stays free for loot).</summary>
-        private static void Stall(PropKit k, int index)
+        internal static void Stall(PropKit k, int index)
         {
             int kind = index % 5; // noodles, fruit, fish, bread, bric-a-brac
             Material cloth = index % 2 == 0 ? _fabricRust : _fabricSage, accent = index % 2 == 0 ? _red : _green;
@@ -496,7 +496,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ diner
 
-        private static void KitchenCounter(PropKit k)
+        internal static void KitchenCounter(PropKit k)
         {
             k.Box(_teal, new Vector3(0f, -0.06f, 0f), new Vector3(2.0f, 1.02f, 13.8f), 0.03f);
             k.Box(_steel, new Vector3(0f, 0.55f, 0f), new Vector3(2.2f, 0.1f, 14f), 0.03f);
@@ -522,7 +522,7 @@ namespace Scrappaw.Editor
             k.Box(_cream, new Vector3(0.2f, 0.85f, 5.6f), new Vector3(0.9f, 0.5f, 0.8f), 0.08f); // rice cooker
         }
 
-        private static void CheckoutDesk(PropKit k)
+        internal static void CheckoutDesk(PropKit k)
         {
             k.Box(_woodDark, new Vector3(0f, -0.05f, 0f), new Vector3(3.0f, 1.04f, 1.24f), 0.03f);
             for (int i = 0; i < 6; i++) k.Box(i % 2 == 0 ? _mint : _woodLight, new Vector3(-1.25f + i * 0.5f, -0.02f, -0.63f), new Vector3(0.46f, 0.88f, 0.05f), 0.015f);
@@ -532,7 +532,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 6; i++) k.Cyl(i % 2 == 0 ? _red : _amber, new Vector3(0.75f + i % 3 * 0.24f, 0.58f, -0.3f + i / 3 * 0.3f), new Vector3(0.75f + i % 3 * 0.24f, 0.82f, -0.3f + i / 3 * 0.3f), 0.09f, -1f, 10);
         }
 
-        private static void StoreShelf(PropKit k)
+        internal static void StoreShelf(PropKit k)
         {
             k.Box(_woodDark, new Vector3(0f, 0f, 0.48f), new Vector3(7f, 2f, 0.08f), 0.02f);
             for (int s = -3; s <= 3; s += 2) k.Box(_dark, new Vector3(s * 1.15f, 0f, 0f), new Vector3(0.07f, 2f, 1.05f), 0.01f);
@@ -551,7 +551,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void VendingMachine(PropKit k, Material mat)
+        internal static void VendingMachine(PropKit k, Material mat)
         {
             k.Box(mat, Vector3.zero, new Vector3(1.6f, 2.4f, 1.4f), 0.08f);
             k.Picture(_vending, new Vector3(0f, 0.1f, -0.705f), 1.36f, 2.0f);
@@ -563,7 +563,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ garage
 
-        private static void GarageBench(PropKit k, int variant)
+        internal static void GarageBench(PropKit k, int variant)
         {
             k.Box(_woodLight, new Vector3(0f, 0.54f, 0f), new Vector3(7f, 0.12f, 1.6f), 0.03f);
             for (int s = -1; s <= 1; s++) foreach (float z in new[] { -0.65f, 0.65f }) k.Box(_dark, new Vector3(s * 3.3f, -0.05f, z), new Vector3(0.12f, 1.1f, 0.12f), 0.02f);
@@ -581,7 +581,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 3; i++) k.Box(_steel, new Vector3(-0.8f + i * 0.16f, 0.62f, -0.25f), new Vector3(0.05f, 0.025f, 0.42f + i * 0.08f), 0.01f, Quaternion.Euler(0f, 8f, 0f));
         }
 
-        private static void LiftPost(PropKit k, float inward)
+        internal static void LiftPost(PropKit k, float inward)
         {
             k.Box(_amber, Vector3.zero, new Vector3(0.4f, 3f, 0.42f), 0.03f);
             k.Box(_dark, new Vector3(inward * 0.21f, 0f, 0f), new Vector3(0.04f, 2.8f, 0.2f), 0f);
@@ -593,7 +593,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ warehouse, tech shop
 
-        private static void StorageRack(PropKit k)
+        internal static void StorageRack(PropKit k)
         {
             for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b += 2) k.Box(_teal, new Vector3(a * 3.18f, 0f, b * 0.68f), new Vector3(0.12f, 2.6f, 0.12f), 0.015f);
             for (int l = 0; l < 3; l++)
@@ -619,7 +619,7 @@ namespace Scrappaw.Editor
             }
         }
 
-        private static void CommandDesk(PropKit k)
+        internal static void CommandDesk(PropKit k)
         {
             k.Box(_woodDark, new Vector3(0f, -0.04f, 0f), new Vector3(3.4f, 1.04f, 1.4f), 0.04f);
             k.Box(_woodLight, new Vector3(0f, 0.53f, 0f), new Vector3(3.6f, 0.1f, 1.6f), 0.04f);
@@ -656,7 +656,7 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 3; i++) k.Cyl(_brass, new Vector3(3.62f, 0.68f + i * 0.1f, -0.1f), new Vector3(3.62f, 0.68f + i * 0.1f, -0.13f), 0.03f, -1f, 8);
         }
 
-        private static void ServerRack(PropKit k)
+        internal static void ServerRack(PropKit k)
         {
             k.Box(_black, Vector3.zero, new Vector3(1.76f, 2.6f, 1.36f), 0.04f);
             for (int s = -1; s <= 1; s += 2) k.Picture(_server, new Vector3(s * 0.41f, 0.05f, -0.69f), 0.76f, 2.2f);
