@@ -4,7 +4,7 @@ using Scrappaw.Core;
 namespace Scrappaw.Gameplay
 {
     /// <summary>
-    /// Single source of truth for Map 2 "Rừng Cấm Ngoại Ô" (200 x 200 m): ground levels, stream, zones, enemies and
+    /// Single source of truth for Map 2 "Rừng Cấm Ngoại Ô" (250 x 250 m): ground levels, stream, zones, enemies and
     /// supply drops. A stream runs from the lake in the west to a sewer grate in the north-east and cuts off the south.
     /// </summary>
     public static class RungCamLayout
@@ -15,16 +15,25 @@ namespace Scrappaw.Gameplay
         // x, southern bank, northern bank. Level stretches carry the bridges.
         private static readonly Vector3[] Stream =
         {
-            new Vector3(-100f, -64f, -6f), new Vector3(-68f, -62f, -8f), new Vector3(-54f, -40f, -26f),
+            new Vector3(-125f, -64f, -6f), new Vector3(-100f, -64f, -6f), new Vector3(-68f, -62f, -8f), new Vector3(-54f, -40f, -26f),
             new Vector3(-36f, -31f, -23f), new Vector3(-24f, -31f, -23f), new Vector3(-8f, -38f, -30f), new Vector3(8f, -38f, -30f),
             new Vector3(28f, -33f, -25f), new Vector3(40f, -33f, -25f), new Vector3(58f, -20f, -9f), new Vector3(74f, 2f, 24f),
-            new Vector3(86f, 34f, 64f), new Vector3(100f, 80f, 112f)
+            new Vector3(86f, 34f, 64f), new Vector3(100f, 80f, 112f), new Vector3(125f, 80f, 112f)
         };
 
         /// <summary>Too deep to wade: blocks the way, not the bullets.</summary>
         public static readonly Rect DeepWater = new Rect(-94f, -54f, 20f, 38f);
 
         public static readonly Vector2[] Bridges = { new Vector2(-27f, -27f), new Vector2(0f, -34f), new Vector2(31f, -29f) };
+
+        /// <summary>Where the trail wades the stream (x). Banks of earth hide the bed from here to the next way down in the west.</summary>
+        public const float Ford = 66f, FordWidth = 6f;
+        /// <summary>Banks of earth above the stream: x, 1 on the northern side. Nobody further back looks over them into the bed.</summary>
+        public static readonly Vector2[] Levees =
+        {
+            new Vector2(43f, 0f), new Vector2(49f, 0f), new Vector2(55f, 0f), new Vector2(61.6f, 0f), new Vector2(70.4f, 0f),
+            new Vector2(44f, 1f), new Vector2(50f, 1f), new Vector2(61.8f, 1f), new Vector2(70.2f, 1f), new Vector2(75f, 1f)
+        };
 
         /// <summary>The old jetty by the lake house, from the bank out to the deep water.</summary>
         public static readonly Vector2 Pier = new Vector2(-79f, -11.4f);
@@ -34,9 +43,10 @@ namespace Scrappaw.Gameplay
             // Out of the stream bed
             BankRamp(-60f, true), BankRamp(-60f, false), BankRamp(-33.4f, true), BankRamp(-33.4f, false),
             BankRamp(-5.4f, false), BankRamp(5.4f, true), BankRamp(37.4f, true), BankRamp(37.4f, false),
-            BankRamp(66f, true), BankRamp(66f, false), BankRamp(93f, true),
+            BankRamp(Ford, true, FordWidth), BankRamp(Ford, false, FordWidth), BankRamp(93f, true), BankRamp(110f, true), BankRamp(110f, false),
             Bridge(0), Bridge(1), Bridge(2),
             new TerrainPiece { name = "Pier", center = Pier, size = new Vector2(2f, 9f), low = 0.05f, high = 0.05f, deck = true },
+            Block("OutletHill", 0f, -109.5f, 26f, 26f, 2.4f), // the pipe comes out of it, there is no way up
             // Central hill with the ranger's lookout
             Block("Hill", 2f, 14f, 40f, 28f, HillTop),
             Slope("Hill_RampS", 2f, -2.5f, 6f, 5f, 0f, 0f, HillTop), Slope("Hill_RampW", -20.5f, 18f, 5f, 5f, 90f, 0f, HillTop),
@@ -66,19 +76,43 @@ namespace Scrappaw.Gameplay
             Path(40f, 44f, 34f, 62f, 26f, 74f),
             Path(34f, 62f, 50f, 76f, 70f, 83f),
             Path(16f, -46f, 34f, -60f, 52f, -66f, 72f, -70f, 97f, -73f),
-            Path(52f, 22f, 60f, 14f, 65f, 9f)
+            Path(52f, 22f, 60f, 14f, 65f, 9f),
+            // Outer ring, from the checkpoint round by the east, the north and the west; and over the ford
+            Path(97f, -73f, 108f, -74f, 118f, -74f),
+            Path(104f, -74f, 104f, -86f, 104f, -98f),
+            Path(110f, -74f, 114f, -50f, 109f, -22f, 106f, 8f, 111f, 40f, 108f, 62f, 110f, 78f),
+            Path(110f, 114f, 104f, 117f, 90f, 108f, 72f, 106f),
+            Path(58f, 79f, 62f, 90f, 66f, 100f, 72f, 106f),
+            Path(72f, 106f, 40f, 108f, 6f, 110f, -30f, 108f, -62f, 110f, -79f, 104f),
+            Path(-60f, 35f, -76f, 31f, -89f, 44f, -91f, 64f, -92f, 84f, -90f, 95f, -79f, 104f),
+            Path(-89f, 44f, -103f, 32f, -107f, 12f, -98f, 2f, -88f, 0f),
+            Path(-2f, -62f, -20f, -66f, -34f, -69f, -44f, -68f, -60f, -67.5f, -78f, -70f, -97f, -72f, -108f, -83f),
+            Path(-44f, -68f, -55f, -58f, -60f, -51f),
+            Path(-60f, -16f, -64f, -5f, -66f, 4.6f),
+            Path(65f, 9f, 66f, 7f),
+            Path(66f, -10f, 68f, -20f, 66f, -36f, 66f, -50f, 72f, -70f),
+            Path(4f, -86f, 18f, -96f, 44f, -104f, 80f, -106f, 104f, -98f),
+            Path(-5f, -88f, -18f, -93f, -44f, -106f, -80f, -104f, -108f, -83f)
         };
+        /// <summary>Where a trail goes on through the water, from the top of one slope to the top of the other.</summary>
+        private static readonly Vector2[][] Fords = { Path(65.6f, 8f, 66f, 7.5f, 66f, -9f, 66f, -10f), Path(110f, 80f, 110f, 112f) };
+        /// <summary>So many of the trails belong to the old middle of the map: the trees there were planted around these.</summary>
+        public const int CoreTrails = 11;
+        public const float CoreHalf = 100f;
 
         /// <summary>Things of the forest floor: x, z, yaw.</summary>
         public static readonly Vector3[] Thickets =
         {
             new Vector3(-7.5f, -44f, 20f), new Vector3(9f, -23f, 70f), new Vector3(-33f, -15f, 10f), new Vector3(-51f, 9f, 40f), new Vector3(-48.5f, 28f, 80f),
-            new Vector3(-31f, 45f, 15f), new Vector3(-17f, 54f, 50f), new Vector3(10f, 53f, 0f), new Vector3(43f, 24f, 60f), new Vector3(47f, 33f, 30f), new Vector3(27f, -47f, 45f), new Vector3(29f, 66f, 85f)
+            new Vector3(-31f, 45f, 15f), new Vector3(-17f, 54f, 50f), new Vector3(10f, 53f, 0f), new Vector3(43f, 24f, 60f), new Vector3(47f, 33f, 30f), new Vector3(27f, -47f, 45f), new Vector3(29f, 66f, 85f),
+            new Vector3(-99f, 58f, 30f), new Vector3(-24f, 112f, 10f), new Vector3(34f, 104f, 60f), new Vector3(112f, 12f, 45f), new Vector3(107.5f, -38f, 15f), new Vector3(50f, -100f, 70f),
+            new Vector3(-52f, -101f, 20f), new Vector3(-84f, -76f, 50f), new Vector3(71f, -21f, 35f), new Vector3(61f, 18f, 5f)
         },
         Twigs =
         {
             new Vector3(-55f, 31.5f, 10f), new Vector3(-30f, 37f, 80f), new Vector3(-9f, 52.5f, 35f), new Vector3(17f, 57f, 120f), new Vector3(53f, 28.5f, 60f),
-            new Vector3(63.5f, 31f, 15f), new Vector3(-19f, -47f, 100f), new Vector3(27f, -13f, 70f), new Vector3(-31f, 13f, 20f), new Vector3(31f, 79f, 45f)
+            new Vector3(63.5f, 31f, 15f), new Vector3(-19f, -47f, 100f), new Vector3(27f, -13f, 70f), new Vector3(-31f, 13f, 20f), new Vector3(31f, 79f, 45f),
+            new Vector3(-93.2f, 74f, 25f), new Vector3(8f, 111.6f, 70f), new Vector3(105f, -4f, 110f), new Vector3(30f, -98.6f, 40f), new Vector3(67.8f, -44f, 85f), new Vector3(-58.6f, -56f, 15f)
         },
         Traps = // two in the stream beside the bridges, the others where one would like to cut a corner
         {
@@ -91,12 +125,12 @@ namespace Scrappaw.Gameplay
         public static readonly RaidMapDef Map = new RaidMapDef
         {
             id = RaidMapId.RungCam, sceneName = "RungCamNgoaiO", number = "Khu 2", name = "Rừng Cấm Ngoại Ô", place = "Rừng Cấm",
-            features = "Đồi cao, suối trũng, xưởng cưa • 200 × 200 m",
-            half = 100f, rolledExtracts = new[] { "F1", "F2" },
+            features = "Đồi cao, suối trũng, xưởng cưa • 250 × 250 m",
+            half = 125f, rolledExtracts = new[] { "F1", "F2" },
             powerHint = "Tời cáp chưa có điện, hãy bật Tháp Viễn Thông!",
-            stream = Stream, streamBed = StreamBed, pieces = Pieces, trails = Trails, lake = DeepWater,
+            stream = Stream, streamBed = StreamBed, pieces = Pieces, trails = Trails, fords = Fords, lake = DeepWater,
             covered = new[] { new Rect(-20f, -77.1f, 8f, 2.6f), new Rect(-88.5f, 13f, 9f, 3f), new Rect(-27.6f, 80f, 47.6f, 6.4f) }, // ranger's hut, lake house, sawmill
-            openZone = Zone("woods", "Rừng Già & Khe Suối", "RỪNG", "Đường mòn giữa các phân khu", 0f, 0f, 200f, 200f, Palette.PropAwningSage, 1),
+            openZone = Zone("woods", "Rừng Già & Khe Suối", "RỪNG", "Đường mòn giữa các phân khu", 0f, 0f, 250f, 250f, Palette.PropAwningSage, 1),
             zones = new[]
             {
                 Zone("outlet", "Miệng Cống Xả & Bìa Rừng Nam", "BÌA RỪNG", "Lối ra từ Trạm Bơm • Lán kiểm lâm", 0f, -78f, 56f, 36f, Palette.WallTrim, 1),
@@ -165,18 +199,24 @@ namespace Scrappaw.Gameplay
         private static TerrainPiece Bridge(int i)
             => new TerrainPiece { name = "Bridge_" + (i + 1), center = Bridges[i], size = new Vector2(3.6f, 9f), low = 0.05f, high = 0.05f, deck = true };
 
-        /// <summary>A slope from the stream bed up to its bank, square to the bank.</summary>
-        private static TerrainPiece BankRamp(float x, bool north)
+        /// <summary>The edge of the bank at x and the direction away from the water.</summary>
+        public static Vector2 Bank(float x, bool north, out Vector2 up)
         {
             int i = 1;
             while (Stream[i].x < x) i++;
             Vector3 a = Stream[i - 1], b = Stream[i];
             float za = north ? a.z : a.y, zb = north ? b.z : b.y;
             Vector2 along = new Vector2(b.x - a.x, zb - za).normalized;
-            Vector2 up = north ? new Vector2(-along.y, along.x) : new Vector2(along.y, -along.x);
-            Vector2 bank = new Vector2(x, Mathf.Lerp(za, zb, Mathf.InverseLerp(a.x, b.x, x)));
+            up = north ? new Vector2(-along.y, along.x) : new Vector2(along.y, -along.x);
+            return new Vector2(x, Mathf.Lerp(za, zb, Mathf.InverseLerp(a.x, b.x, x)));
+        }
+
+        /// <summary>A slope from the stream bed up to its bank, square to the bank.</summary>
+        private static TerrainPiece BankRamp(float x, bool north, float width = 4f)
+        {
+            Vector2 bank = Bank(x, north, out Vector2 up);
             Vector2 c = bank - up * (BankRun * 0.5f);
-            return Slope("Bank_" + (north ? "N" : "S") + Mathf.RoundToInt(x), c.x, c.y, 4f, BankRun, Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg, StreamBed, 0f);
+            return Slope("Bank_" + (north ? "N" : "S") + Mathf.RoundToInt(x), c.x, c.y, width, BankRun, Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg, StreamBed, 0f);
         }
     }
 }

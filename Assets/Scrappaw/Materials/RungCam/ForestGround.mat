@@ -57,7 +57,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Area: 140
+    - _Area: 165
     m_Colors:
     - _DryColor: {r: 1.0938824, g: 1.0265883, b: 0.8971765, a: 1.2}
     - _EarthColor: {r: 0.6078745, g: 0.5416408, b: 0.45485178, a: 1.12}

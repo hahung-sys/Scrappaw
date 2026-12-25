@@ -78,7 +78,7 @@ namespace Scrappaw.Editor
         private static float Step(float from, float to, float v) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, v));
 
         /// <summary>
-        /// One pixel per 27 cm of ground. Red grass, green trodden earth, blue mud, the rest leaf litter; alpha is how much
+        /// One pixel per 32 cm of ground. Red grass, green trodden earth, blue mud, the rest leaf litter; alpha is how much
         /// light gets there: less below ledges, under trees and in deep water.
         /// </summary>
         private static void PaintGround(List<Vector3> shades)
@@ -97,6 +97,7 @@ namespace Scrappaw.Editor
                     if (InWater(x, z, out float shore))
                     {
                         mud = 1f - Step(0.5f, 0.75f, Noise(x, z, 5f, 3f)) * 0.5f;
+                        mud *= 1f - FordBed(x, z, rough);
                         path = 1f - mud;
                         leaves = 0f;
                         light = 0.62f + 0.38f * Step(0f, 1.3f, shore);

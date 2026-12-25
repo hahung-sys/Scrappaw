@@ -34,6 +34,7 @@ namespace Scrappaw.Editor
             NewMeshFile(ModelPath + "Places.asset");
             BuildOutlet();
             BuildForestPaths();
+            BuildFord();
             BuildLake();
             BuildHill();
             BuildCamp();
@@ -213,9 +214,10 @@ namespace Scrappaw.Editor
         private static void BuildForestPaths()
         {
             DressBridges();
-            foreach (var (x, z, yaw) in new[] { (-10f, -46f, 20f), (22f, -54f, 70f), (-46f, -14f, -25f), (50f, 0f, 35f), (44f, 31f, 80f), (-18f, 38f, 15f), (-80f, 30f, -40f), (82f, -8f, 60f), (24f, -78f, -15f), (-72f, -78f, 30f), (12f, 42f, -20f), (84f, 26f, 10f), (-88f, 70f, 50f) })
+            foreach (var (x, z, yaw) in new[] { (-10f, -46f, 20f), (22f, -54f, 70f), (-46f, -14f, -25f), (50f, 0f, 35f), (44f, 31f, 80f), (-18f, 38f, 15f), (-80f, 30f, -40f), (82f, -8f, 60f), (24f, -78f, -15f), (-72f, -78f, 30f), (12f, 42f, -20f), (84f, 26f, 10f), (-88f, 70f, 50f),
+                         (-112f, 24f, 70f), (-104f, 72f, 15f), (-44f, 116f, -10f), (24f, 115f, 20f), (102f, 24f, 85f), (117f, -30f, 60f), (62f, -114f, 5f), (-26f, -112f, -30f), (-64f, -96f, 40f), (56f, -34f, 75f) })
                 Prop(x, z, yaw, FallenTree, new Vector3(5f, 0.8f, 0.8f), "FallenTree");
-            foreach (var (x, z) in new[] { (-20f, -62f), (28f, -66f), (-60f, -72f), (14f, -14f), (-42f, 8f), (70f, -44f), (28f, 52f), (-36f, 80f), (76f, 66f) }) Prop(x, z, x * 13f, Stump, new Vector3(0.7f, 0.42f, 0.7f), "Stump");
+            foreach (var (x, z) in new[] { (-20f, -62f), (28f, -66f), (-60f, -72f), (14f, -14f), (-42f, 8f), (70f, -44f), (28f, 52f), (-36f, 80f), (76f, 66f), (-98f, 20f), (-10f, 116f), (102f, 54f), (118f, -62f), (32f, -112f), (-92f, -96f), (60f, -44f) }) Prop(x, z, x * 13f, Stump, new Vector3(0.7f, 0.42f, 0.7f), "Stump");
             Prop(-8.6f, -57f, 0f, Shrine, new Vector3(0.6f, 1.6f, 0.6f), "Shrine");
             Prop(-31.2f, -34f, 0f, k => WarnSign(k, 0), new Vector3(0.3f, 1.9f, 0.3f));
             Prop(27.4f, -37.4f, 0f, k => WarnSign(k, 2), new Vector3(0.3f, 1.9f, 0.3f));
@@ -247,7 +249,7 @@ namespace Scrappaw.Editor
                     float s = V(n * 5, 1.1f, 2.3f);
                     GroundDecal(_wetPatch, p.x + V(n, -0.5f, 0.5f), p.y, s, s * 0.8f, n * 53f, 0.016f);
                 }
-            for (float x = -92f; x < 96f; x += 6.5f)
+            for (float x = -92f; x < 122f; x += 6.5f)
             {
                 n++;
                 Map.Banks(x, out float south, out float north);
@@ -517,7 +519,8 @@ namespace Scrappaw.Editor
         private static void BuildLamps()
         {
             foreach (var (x, z) in new[] { (-6.4f, -80f), (7.4f, -74.6f), (3.4f, -27.6f), (-30f, -20.6f), (34f, -22.6f), (-77.4f, 7f), (2.6f, 15f), (54f, 43.4f), (64f, 54f), (-9.4f, 71.4f),
-                         (1.4f, 55.6f), (84.4f, -66f), (-52f, 0.4f), (30.6f, 8f), (-12f, -54.6f), (46f, -62f), (-32.4f, 40f), (38f, 62f), (62f, 78f), (-64f, 27f) })
+                         (1.4f, 55.6f), (84.4f, -66f), (-52f, 0.4f), (30.6f, 8f), (-12f, -54.6f), (46f, -62f), (-32.4f, 40f), (38f, 62f), (62f, 78f), (-64f, 27f),
+                         (100f, -76.4f), (111f, -48f), (108.6f, 9f), (106f, 66f), (92f, 111f), (38f, 105.4f), (-32f, 105.4f), (-86.5f, 95f), (-104.6f, 29f), (-61.6f, -64f), (-100f, -75f), (42f, -101f), (-42f, -103f), (61.6f, 10.4f), (71f, -13.6f) })
             {
                 float y = Map.Top(x, z);
                 Place(Shared("StormLantern", StormLantern), "LampPost", _room, new Vector3(x, y, z), 0f, Vector3.one);

@@ -47,7 +47,7 @@ namespace Scrappaw.Editor
 
         // ------------------------------------------------------------------ models
 
-        private const int TreeKinds = 5, Plants = 280; // trees and boulders cats and bullets have to go around
+        private const int TreeKinds = 5, Plants = 280, OuterPlants = 170; // trees and boulders cats and bullets have to go around
 
         private static Vector3[] Limbs(int kind)
         {
@@ -183,22 +183,26 @@ namespace Scrappaw.Editor
             var rng = new System.Random(27);
             float Next(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var placed = new List<Vector2>();
-            for (int tries = 0; tries < 14000 && placed.Count < Plants; tries++)
+            const float old = RungCamLayout.CoreHalf - 5f;
+            for (int tries = 0; tries < 30000 && placed.Count < Plants + OuterPlants; tries++)
             {
-                var p = new Vector2(Next(-95f, 95f), Next(-95f, 95f));
-                if (!FreeGround(p) || placed.Exists(o => (o - p).sqrMagnitude < 27f)) continue;
+                bool outer = placed.Count >= Plants; // first the middle, as it always was, then the ring around it
+                float reach = outer ? Map.half - 5f : old;
+                var p = new Vector2(Next(-reach, reach), Next(-reach, reach));
+                if (outer && Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) < old) continue;
+                if (!FreeGround(p, outer) || placed.Exists(o => (o - p).sqrMagnitude < 27f)) continue;
                 placed.Add(p);
                 int n = placed.Count;
                 if (n % 6 == 0)
                 {
                     float w = Next(1.4f, 2.8f), h = Next(0.8f, 1.5f), d = Next(1.4f, 2.4f);
                     float turn = Next(0f, 180f);
-                    if (!NearRelay(p)) PlaceRock(trees, "Rock", p.x, p.y, w, h, d, turn, n);
+                    if (!NearRelay(p) && !OnTrail(p)) PlaceRock(trees, "Rock", p.x, p.y, w, h, d, turn, n);
                     continue;
                 }
                 int kind = n % TreeKinds;
                 float s = Next(0.98f, 1.22f), yaw = Next(0f, 360f);
-                if (NearRelay(p)) continue; // after the dice, so that the rest of the wood stays as it was
+                if (NearRelay(p) || OnTrail(p)) continue; // after the dice, so that the rest of the wood stays as it was
                 GameObject tree = Place(Shared("Trunk" + kind, k => Trunk(k, kind)), "Tree", trees, On(p.x, p.y, 0f), yaw, Vector3.one * s);
                 var col = tree.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, 1.5f, 0f);
@@ -212,12 +216,14 @@ namespace Scrappaw.Editor
                 Shades.Add(new Vector3(p.x, p.y, 2.5f * s));
                 if (n % 2 == 0) GroundDecal(_leaves, p.x + 0.4f, p.y - 1.1f, 2.8f, 2.8f, n * 47f, 0.014f + n % 3 * 0.002f);
             }
-            if (placed.Count < Plants) Debug.LogWarning("[SCRAPPAW] Only room for " + placed.Count + " trees");
+            if (placed.Count < Plants + OuterPlants) Debug.LogWarning("[SCRAPPAW] Only room for " + placed.Count + " trees");
             BuildRelays(trees);
             PlantRim();
             PlantUndergrowth(placed);
             PlantGrass();
         }
+
+        private static bool OnTrail(Vector2 p) => Map.TrailDistance(p.x, p.y) < 2.3f;
 
         private static bool NearRelay(Vector2 p)
         {
@@ -263,7 +269,7 @@ namespace Scrappaw.Editor
             rim.SetParent(_room, false);
             int n = 0;
             for (int side = 0; side < 4; side++)
-                for (float t = -100f; t < 100f; t += 1.9f)
+                for (float t = -Map.half; t < Map.half; t += 1.9f)
                 {
                     n++;
                     float off = Map.half - 0.9f + V(n, -0.25f, 0.35f);
@@ -273,18 +279,46 @@ namespace Scrappaw.Editor
                     else Place(Shared("Bush" + n / 3 % 3, k => Bush(k, n / 3 % 3)), "Hedge", rim, new Vector3(p.x, y, p.y), V(n * 3, 0f, 360f), new Vector3(1.9f, 1.9f * low, 1.9f));
                     if (y == 0f) Shades.Add(new Vector3(p.x, p.y, 2f));
                 }
-            for (float z = -118f; z < 128f; z += 4.7f)
-                for (float x = -136f; x < 136f; x += 4.7f)
+            for (float z = -Rim + 22f; z < Rim - 12f; z += 4.7f)
+                for (float x = -Rim + 4f; x < Rim - 4f; x += 4.7f)
                 {
                     n++;
                     float px = x + V(n * 7, -1.7f, 1.7f), pz = z + V(n * 11, -1.7f, 1.7f);
-                    if (Mathf.Max(Mathf.Abs(px), Mathf.Abs(pz)) < 102.6f || (pz < 0f && Mathf.Abs(px) < 100f && pz > -103.5f) || InWater(px, pz, out float shore) || shore < 1.5f) continue;
+                    if (Mathf.Max(Mathf.Abs(px), Mathf.Abs(pz)) < Map.half + 2.6f || (pz < 0f && Mathf.Abs(px) < Map.half && pz > -Map.half - 3.5f) || InWater(px, pz, out float shore) || shore < 1.5f) continue;
                     int kind = n % TreeKinds;
                     float s = V(n * 13, 1.25f, 1.7f);
                     Model whole = Shared("Tree" + kind, k => { Trunk(k, kind); Crown(k, kind); });
                     Place(whole, "RimTree", rim, new Vector3(px, 0f, pz), V(n * 17, 0f, 360f), new Vector3(s * 1.1f, s, s * 1.1f));
                     Shades.Add(new Vector3(px, pz, 3.4f * s));
                     if (n % 2 == 0) Place(Shared("Bush" + kind % 3, k => Bush(k, kind % 3)), "RimBush", rim, new Vector3(px + 1.9f, 0f, pz + 1.2f), V(n * 19, 0f, 360f), Vector3.one * V(n * 23, 1f, 1.7f), false);
+                }
+            PlantOutletHill(rim);
+        }
+
+        /// <summary>The hill the pipe comes out of is as overgrown as the wood outside: boulders along the edge, trees behind them.</summary>
+        private static void PlantOutletHill(Transform rim)
+        {
+            TerrainPiece hill = System.Array.Find(Map.pieces, p => p.name == "OutletHill");
+            float w = hill.size.x * 0.5f, d = hill.size.y * 0.5f;
+            int n = 9000;
+            for (int side = 0; side < 3; side++)
+                for (float t = -1f; t <= 1f; t += side == 0 ? 0.146f : 0.152f)
+                {
+                    n++;
+                    float off = 1.1f + V(n, -0.2f, 0.5f);
+                    Vector2 p = hill.center + (side == 0 ? new Vector2(t * (w - 1f), d - off) : new Vector2((side == 1 ? -1f : 1f) * (w - off), t * (d - 1f)));
+                    if (n % 3 != 2) Place(Shared("Boulder" + n % 3, k => Boulder(k, n % 3)), "Hedge", rim, new Vector3(p.x, hill.high - 0.3f, p.y), V(n * 3, 0f, 360f), new Vector3(2.4f, V(n * 5, 1f, 1.7f), 2.1f));
+                    else Place(Shared("Bush" + n / 3 % 3, k => Bush(k, n / 3 % 3)), "Hedge", rim, new Vector3(p.x, hill.high, p.y), V(n * 3, 0f, 360f), new Vector3(1.8f, 1.5f, 1.8f));
+                }
+            for (float z = -d + 1.5f; z < d - 4.5f; z += 4.6f)
+                for (float x = -w + 3f; x < w - 2f; x += 4.6f)
+                {
+                    n++;
+                    float px = hill.center.x + x + V(n * 7, -1.1f, 1.1f), pz = hill.center.y + z + V(n * 11, -1.1f, 1.1f), s = V(n * 13, 0.95f, 1.3f);
+                    int kind = n % TreeKinds;
+                    Place(Shared("Tree" + kind, k => { Trunk(k, kind); Crown(k, kind); }), "RimTree", rim, new Vector3(px, hill.high, pz), V(n * 17, 0f, 360f), new Vector3(s * 1.1f, s, s * 1.1f));
+                    Shades.Add(new Vector3(px, pz, 3.4f * s));
+                    if (n % 2 == 0) Place(Shared("Bush" + kind % 3, k => Bush(k, kind % 3)), "RimBush", rim, new Vector3(px + 1.6f, hill.high, pz + 1.1f), V(n * 19, 0f, 360f), Vector3.one * V(n * 23, 0.9f, 1.4f), false);
                 }
         }
 
@@ -298,20 +332,24 @@ namespace Scrappaw.Editor
                 {
                     int seed = i * 2 + j;
                     float a = V(seed * 3, 0f, Mathf.PI * 2f), r = V(seed * 5, 1.1f, 2.3f), x = trees[i].x + Mathf.Cos(a) * r, z = trees[i].y + Mathf.Sin(a) * r;
-                    if (!Calm(x, z, 0.6f)) continue;
+                    if (!Calm(x, z, 0.6f) || (Map.TrailDistance(x, z) < 1.6f && Map.TrailDistance(x, z, RungCamLayout.CoreTrails) > 2.3f)) continue;
                     if (seed % 5 == 1) Place(Shared("Mushrooms" + seed % 2, k => Mushrooms(k, seed % 2)), "Mushrooms", low, On(x, z, 0f), seed * 71f, Vector3.one, false);
                     else if (seed % 5 == 3) Place(Shared("Bush" + seed % 3, k => Bush(k, seed % 3)), "Bush", low, On(x, z, 0f), seed * 71f, new Vector3(0.95f, 0.8f, 0.95f));
                     else Place(Shared("Ferns" + seed % 3, k => Ferns(k, seed % 3)), "Ferns", low, On(x, z, 0f), seed * 71f, Vector3.one * V(seed, 0.85f, 1.25f), false);
                 }
-            for (int i = 0; i < 330; i++) // and in the open between them
+            const int inner = 330;
+            for (int i = 0; i < inner + 210; i++) // and in the open between them
             {
-                float x = V(i * 3 + 2000, -96f, 96f), z = V(i * 5 + 2000, -96f, 96f);
+                float reach = i < inner ? RungCamLayout.CoreHalf - 4f : Map.half - 4f, x = V(i * 3 + 2000, -reach, reach), z = V(i * 5 + 2000, -reach, reach);
+                if (i >= inner && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < RungCamLayout.CoreHalf - 4f)
+                    if (Mathf.Abs(x) > Mathf.Abs(z)) x += x > 0f ? 26f : -26f; else z += z > 0f ? 26f : -26f;
+                if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > Map.half - 3f || (i >= inner && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < RungCamLayout.CoreHalf - 4f)) continue;
                 if (Map.Top(x, z) != 0f || InWater(x, z, out float shore) || shore < 1.2f || Map.TrailDistance(x, z) < 2f || !Calm(x, z, 0.7f)) continue;
                 int kind = i % 3;
                 if (i % 4 == 0) Place(Shared("Bush" + kind, k => Bush(k, kind)), "Bush", low, On(x, z, 0f), i * 71f, new Vector3(0.95f, 0.8f, 0.95f));
                 else Place(Shared("Ferns" + kind, k => Ferns(k, kind)), "Ferns", low, On(x, z, 0f), i * 71f, Vector3.one * V(i, 0.8f, 1.2f), false);
             }
-            for (float x = -98f; x < 98f; x += 2.6f) // the water's edge
+            for (float x = -Map.half + 1.8f; x < Map.half - 2f; x += 2.6f) // the water's edge
                 foreach (bool north in new[] { false, true })
                 {
                     int seed = Mathf.RoundToInt(x * 10f) + (north ? 5000 : 3000);
@@ -331,8 +369,8 @@ namespace Scrappaw.Editor
         private static void PlantGrass()
         {
             int n = 0;
-            for (float z = -99f; z < 106f; z += 1.35f)
-                for (float x = -106f; x < 106f; x += 1.35f)
+            for (float z = -Map.half + 1f; z < Map.half + 6f; z += 1.35f)
+                for (float x = -Map.half - 6f; x < Map.half + 6f; x += 1.35f)
                 {
                     n++;
                     float px = x + V(n * 3, -0.6f, 0.6f), pz = z + V(n * 5, -0.6f, 0.6f);
@@ -354,7 +392,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Clear of water, slopes, paths, lanes to the extracts, houses, enemy routes and crates.</summary>
-        private static bool FreeGround(Vector2 p)
+        private static bool FreeGround(Vector2 p, bool outer)
         {
             for (int i = 0; i < 8; i++)
             {
@@ -364,7 +402,7 @@ namespace Scrappaw.Editor
             foreach (MapZoneDef zone in Map.zones)
                 if (zone.id != "lake" && zone.id != "outlet" && zone.Contains(new Vector3(p.x, 0f, p.y))) return false;
             if (Mathf.Abs(p.x) < 5f || new Vector2(p.x + 82f, p.y - 8f).sqrMagnitude < 170f || new Vector2(p.x + 16f, p.y + 78f).sqrMagnitude < 60f) return false;
-            if (Map.TrailDistance(p.x, p.y) < 2.3f || !Calm(p.x, p.y, 1.6f)) return false;
+            if (Map.TrailDistance(p.x, p.y, outer ? int.MaxValue : RungCamLayout.CoreTrails) < 2.3f || !Calm(p.x, p.y, 1.6f)) return false;
             foreach (EnemySpawnDef e in Map.enemySpawns)
                 foreach (Vector3 r in e.route)
                     if (new Vector2(p.x - r.x, p.y - r.z).sqrMagnitude < 9f) return false;

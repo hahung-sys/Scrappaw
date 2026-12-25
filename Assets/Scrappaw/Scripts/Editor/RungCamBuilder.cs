@@ -23,7 +23,7 @@ namespace Scrappaw.Editor
     {
         private const string TerrainPath = "Assets/Scrappaw/Models/RungCam_Terrain.asset", NavPath = "Assets/Scrappaw/Scenes/RungCam_NavMesh.asset";
         private const string ReflectionPath = "Assets/Scrappaw/Settings/HemChoCu_DuskReflection.cubemap";
-        private const float Rim = 140f, Deep = -1.7f; // the ground goes on behind the fence, as far as the camera sees
+        private const float Rim = 165f, Deep = -1.7f; // the ground goes on behind the fence, as far as the camera sees
 
         private static readonly RaidMapDef Map = RungCamLayout.Map;
         private static Transform _map;
@@ -39,7 +39,7 @@ namespace Scrappaw.Editor
 
             LoadForestMaterials();
             NewMeshFile(TerrainPath);
-            _map = new GameObject("Map_RungCam_200x200").transform;
+            _map = new GameObject("Map_RungCam_250x250").transform;
             _room = new GameObject("RungCam_Look").transform;
             _solid = new GameObject("RungCam_Colliders").transform;
             _solid.SetParent(_map, false);
@@ -58,6 +58,7 @@ namespace Scrappaw.Editor
             new GameObject("Ambience").AddComponent<BunkerAmbience>().sun = sun;
 
             BuildLook();
+            MeshStore.Close(_meshes);
 
             string path = RaidScenes.PathOf(Map);
             EditorSceneManager.SaveScene(scene, path);
@@ -77,9 +78,8 @@ namespace Scrappaw.Editor
         /// <summary>Meshes made from here on go into this file. Several files, because GitHub refuses big ones.</summary>
         private static void NewMeshFile(string path)
         {
-            AssetDatabase.DeleteAsset(path);
-            _meshes = new Mesh { name = System.IO.Path.GetFileNameWithoutExtension(path) };
-            AssetDatabase.CreateAsset(_meshes, path);
+            MeshStore.Close(_meshes);
+            _meshes = MeshStore.Open(path);
         }
 
         // ---------------------------------------------------------------- ground
@@ -150,7 +150,7 @@ namespace Scrappaw.Editor
             mesh.SetTriangles(t, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            AssetDatabase.AddObjectToAsset(mesh, _meshes);
+            mesh = MeshStore.Put(mesh, _meshes);
             var go = new GameObject(name);
             go.transform.SetParent(_map);
             if (mat != null) // otherwise a model stands in its place

@@ -89,6 +89,7 @@ namespace Scrappaw.Gameplay
         public Vector3[] airdropSpots;
         public Rect[] covered = System.Array.Empty<Rect>(); // roofed halls: no rain
         public Vector2[][] trails = System.Array.Empty<Vector2[]>(); // trodden paths, painted on the ground and drawn on the map
+        public Vector2[][] fords = System.Array.Empty<Vector2[]>(); // ways through the water, dotted on the map
         public Rect lake;            // deep water, drawn on the map
         public string[] rolledExtracts; // two that take turns, at least one of them open
         public RelayDef[] relays = System.Array.Empty<RelayDef>();
@@ -188,18 +189,21 @@ namespace Scrappaw.Gameplay
 
         private bool Above(Vector3 p, float lift) => p.y > Top(p.x, p.z) + lift;
 
-        /// <summary>How far a spot is from the middle of the nearest path.</summary>
-        public float TrailDistance(float x, float z)
+        /// <summary>How far a spot is from the middle of the nearest path, among the first so many of them.</summary>
+        public float TrailDistance(float x, float z, int among = int.MaxValue)
         {
             float best = float.MaxValue;
             var p = new Vector2(x, z);
             foreach (Vector2[] trail in trails)
+            {
+                if (among-- <= 0) break;
                 for (int i = 1; i < trail.Length; i++)
                 {
                     Vector2 a = trail[i - 1], ab = trail[i] - a;
                     float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
                     best = Mathf.Min(best, (a + ab * t - p).sqrMagnitude);
                 }
+            }
             return Mathf.Sqrt(best);
         }
 

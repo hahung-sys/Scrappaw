@@ -286,6 +286,16 @@ namespace Scrappaw.UI
                 }
             foreach (Vector2[] trail in here.trails)
                 for (int i = 1; i < trail.Length; i++) MapLine(map, trail[i - 1], trail[i], big ? 3.4f : 1.6f, Ui.Fade(TrailColor, 0.75f));
+            foreach (Vector2[] ford in here.fords)
+                for (int i = 1; i < ford.Length; i++)
+                {
+                    float length = Vector2.Distance(ford[i - 1], ford[i]), dot = big ? 4f : 2f;
+                    for (float t = 0f; t < length; t += big ? 3f : 6f)
+                    {
+                        Vector2 at = Vector2.Lerp(ford[i - 1], ford[i], t / length), c = MapPoint(map, new Vector3(at.x, 0f, at.y));
+                        Ui.Fill(new Rect(c.x - dot * 0.5f, c.y - dot * 0.5f, dot, dot), FordColor, dot * 0.5f);
+                    }
+                }
 
             Matrix4x4 before = GUI.matrix;
             foreach (TerrainPiece p in here.pieces)
@@ -333,7 +343,7 @@ namespace Scrappaw.UI
         }
 
         private static readonly Color TrailColor = Color.Lerp(Palette.FloorTile, Palette.HouseOchre, 0.35f), LedgeColor = Color.Lerp(Palette.HouseOchre, Palette.UiTextLight, 0.4f),
-            BridgeColor = Color.Lerp(Palette.PropCrateWood, Palette.LanternAmber, 0.35f);
+            FordColor = Color.Lerp(TrailColor, Palette.UiTextLight, 0.55f), BridgeColor = Color.Lerp(Palette.PropCrateWood, Palette.LanternAmber, 0.35f);
 
         private static Color HeightColor(float height) => Color.Lerp(Color.Lerp(Palette.FloorAsphalt, Palette.UiInk, 0.25f), Palette.HouseOchre, Mathf.Clamp01(0.16f + height * 0.2f));
 
@@ -447,6 +457,8 @@ namespace Scrappaw.UI
                 LegendDot(x + 172f, y, Palette.UiGood, "Đã sửa");
                 LegendDot(x + 238f, y, LedgeColor, "Vách thấp");
                 LegendDot(x + 330f, y, HeightColor(0.7f), "Dốc");
+                y += line;
+                LegendDot(x + 4f, y, FordColor, "Chỗ lội qua suối (chấm)");
             }
             y += tight ? 23f : 28f;
             int done = CountCompletedQuests(inv);
