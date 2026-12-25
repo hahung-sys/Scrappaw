@@ -38,6 +38,18 @@ namespace Scrappaw.Gameplay
         /// <summary>The old jetty by the lake house, from the bank out to the deep water.</summary>
         public static readonly Vector2 Pier = new Vector2(-79f, -11.4f);
 
+        /// <summary>The boat landing in the south-west, out over the shallow end of the lake.</summary>
+        public static readonly Vector2 PierWest = new Vector2(-104f, -60.5f);
+
+        // The places around the old middle: where their houses stand, all open to the south
+        public static readonly Vector2 GasRoof = new Vector2(88f, -84f), GasShop = new Vector2(75f, -94f), Garage = new Vector2(90f, -97f),
+            ArmyHut = new Vector2(75f, 113.5f), Hatch = new Vector2(62.5f, 113f), Den = new Vector2(-107.5f, 110f), Cabin = new Vector2(-71f, 84f),
+            BoatShed = new Vector2(-112.5f, -74f), MedRoom = new Vector2(-92f, 12.2f);
+        /// <summary>Petrol pumps that blow up like barrels.</summary>
+        public static readonly Vector2[] Pumps = { new Vector2(85f, -84f), new Vector2(91f, -84f) };
+        /// <summary>Behind the locked doors: nothing in there can be reached through the walls.</summary>
+        public static readonly Rect MedRoomFloor = new Rect(-95.2f, 9.6f, 6.4f, 5.4f), VaultFloor = new Rect(-27.6f, 74f, 11.6f, 12f);
+
         private static readonly TerrainPiece[] Pieces =
         {
             // Out of the stream bed
@@ -46,6 +58,7 @@ namespace Scrappaw.Gameplay
             BankRamp(Ford, true, FordWidth), BankRamp(Ford, false, FordWidth), BankRamp(93f, true), BankRamp(110f, true), BankRamp(110f, false),
             Bridge(0), Bridge(1), Bridge(2),
             new TerrainPiece { name = "Pier", center = Pier, size = new Vector2(2f, 9f), low = 0.05f, high = 0.05f, deck = true },
+            new TerrainPiece { name = "PierWest", center = PierWest, size = new Vector2(2f, 9f), low = 0.05f, high = 0.05f, deck = true },
             Block("OutletHill", 0f, -109.5f, 26f, 26f, 2.4f), // the pipe comes out of it, there is no way up
             // Central hill with the ranger's lookout
             Block("Hill", 2f, 14f, 40f, 28f, HillTop),
@@ -97,7 +110,7 @@ namespace Scrappaw.Gameplay
         /// <summary>Where a trail goes on through the water, from the top of one slope to the top of the other.</summary>
         private static readonly Vector2[][] Fords = { Path(65.6f, 8f, 66f, 7.5f, 66f, -9f, 66f, -10f), Path(110f, 80f, 110f, 112f) };
         /// <summary>So many of the trails belong to the old middle of the map: the trees there were planted around these.</summary>
-        public const int CoreTrails = 11;
+        public const int CoreTrails = 11, CoreZones = 6, CoreEnemies = 19;
         public const float CoreHalf = 100f;
 
         /// <summary>Things of the forest floor: x, z, yaw.</summary>
@@ -129,7 +142,9 @@ namespace Scrappaw.Gameplay
             half = 125f, rolledExtracts = new[] { "F1", "F2" },
             powerHint = "Tời cáp chưa có điện, hãy bật Tháp Viễn Thông!",
             stream = Stream, streamBed = StreamBed, pieces = Pieces, trails = Trails, fords = Fords, lake = DeepWater,
-            covered = new[] { new Rect(-20f, -77.1f, 8f, 2.6f), new Rect(-88.5f, 13f, 9f, 3f), new Rect(-27.6f, 80f, 47.6f, 6.4f) }, // ranger's hut, lake house, sawmill
+            covered = new[] { new Rect(-20f, -77.1f, 8f, 2.6f), new Rect(-88.5f, 13f, 9f, 3f), new Rect(-27.6f, 80f, 47.6f, 6.4f), // ranger's hut, lake house, sawmill
+                new Rect(81.5f, -87.75f, 13f, 7.5f), new Rect(71f, -93.2f, 8f, 2.4f), new Rect(85f, -96f, 10f, 2.7f), new Rect(69f, 114.5f, 12f, 2.7f),
+                new Rect(-74.5f, 84.8f, 7f, 2.2f), new Rect(-116.5f, -73f, 8f, 2.3f), new Rect(-95.2f, 9.4f, 6.4f, 5.6f) }, // petrol station, army hut, cabin, boat shed, medical store
             openZone = Zone("woods", "Rừng Già & Khe Suối", "RỪNG", "Đường mòn giữa các phân khu", 0f, 0f, 250f, 250f, Palette.PropAwningSage, 1),
             zones = new[]
             {
@@ -138,7 +153,11 @@ namespace Scrappaw.Gameplay
                 Zone("hill", "Đồi Trung Tâm & Chòi Canh", "ĐỒI", "Nhìn xa • Lính bắn tỉa", 2f, 14f, 44f, 34f, Palette.GearOlive, 2),
                 Zone("camp", "Trại Phỉ Đường Đèo", "TRẠI PHỈ", "Đạn dược • Can xăng • Ắc quy", -60f, 50f, 36f, 32f, Palette.PropAwningWarm, 2),
                 Zone("tower", "Tháp Viễn Thông Rỉ Sét", "THÁP", "Phát sóng để mở F4 • Tiếp tế", 58f, 48f, 30f, 32f, Palette.EnemyGuard, 2),
-                Zone("sawmill", "Xưởng Cưa Hoang", "XƯỞNG CƯA", "Thợ Săn Chột • Phòng két", -4f, 73f, 56f, 38f, Palette.WallBrick, 3)
+                Zone("sawmill", "Xưởng Cưa Hoang", "XƯỞNG CƯA", "Thợ Săn Chột • Phòng két", -4f, 73f, 56f, 38f, Palette.WallBrick, 3),
+                Zone("gas", "Trạm Xăng & Gara Rừng", "TRẠM XĂNG", "Đồ nghề, phụ tùng • Dễ bị úp sọt", 89.5f, -82f, 47f, 60f, Palette.PropGasRed, 1),
+                Zone("army", "Kho Quân Nhu & Sân Cửa Hầm", "QUÂN NHU", "Súng đạn, máy móc • Lính gác", 72f, 108f, 32f, 20f, Palette.EnemyGuard, 2),
+                Zone("den", "Bãi Gỗ & Hang Thú", "HANG THÚ", "Đồ thợ rừng, rác quý • Chó hoang", -91.5f, 98.5f, 53f, 37f, Palette.PropCrateWood, 2),
+                Zone("dock", "Bến Thuyền Cũ", "BẾN THUYỀN", "Hàng ghe mắc cạn • Ít chỗ nấp", -109.5f, -84.5f, 17f, 55f, Palette.ArmorBlue, 1)
             },
             enemySpawns = new[]
             {
@@ -165,12 +184,21 @@ namespace Scrappaw.Gameplay
                 // sawmill: the hunter and his guards
                 new EnemySpawnDef(EnemyArchetype.Guard, At(-12f, 68f), At(-12f, 68f), At(10f, 68f), At(-4f, 52f)).With("gun_ak74m"),
                 new EnemySpawnDef(EnemyArchetype.Guard, At(12f, 78f), At(12f, 78f), At(-12f, 77f), At(-4f, 72f)).With("gun_ak74m"),
-                new EnemySpawnDef(EnemyArchetype.BossHunter, At(3f, 74f), At(3f, 74f), At(-9f, 75f), At(1f, 69f)).With("gun_pkm")
+                new EnemySpawnDef(EnemyArchetype.BossHunter, At(3f, 74f), At(3f, 74f), At(-9f, 75f), At(1f, 69f)).With("gun_pkm"),
+                // the ring around it: petrol station, the road east, army store, den, landing
+                new EnemySpawnDef(EnemyArchetype.Scav, At(85f, -79f), At(85f, -79f), At(70f, -80f), At(84f, -90f), At(97f, -80f)).With("gun_sawnoff"),
+                new EnemySpawnDef(EnemyArchetype.Rusher, At(112f, -46f), At(112f, -46f), At(109f, -22f), At(106f, 6f)).With("gun_uzi"),
+                new EnemySpawnDef(EnemyArchetype.Guard, At(75f, 108.4f), At(75f, 108.4f), At(62f, 107.6f), At(86f, 105f)).With("gun_ak74m"),
+                new EnemySpawnDef(EnemyArchetype.ForestScout, At(56f, 105f), At(56f, 105f), At(64f, 104.4f)).With("gun_mosin"),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-106f, 103f), At(-106f, 103f), At(-98f, 97f), At(-110f, 93f)),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-109f, 101f), At(-109f, 101f), At(-101f, 95f), At(-113f, 91f)),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-105f, -88f), At(-105f, -88f), At(-103.6f, -73f), At(-114f, -82f)).With("gun_glock19")
             },
             relays = new[]
             {
                 new RelayDef { id = "rungcam_hill", name = "Đồi Trung Tâm", where = "Chân đồi phía đông, giữa các tảng đá", pos = At(27.4f, 23.6f, 0f), yaw = -30f, spawn = At(28.6f, 21.2f, 1f) },
-                new RelayDef { id = "rungcam_camp", name = "Trại Phỉ Đường Đèo", where = "Bìa rừng phía tây trại", pos = At(-83.6f, 53.4f, 0f), yaw = -50f, spawn = At(-81.4f, 52.2f, 1f) }
+                new RelayDef { id = "rungcam_camp", name = "Trại Phỉ Đường Đèo", where = "Bìa rừng phía tây trại", pos = At(-83.6f, 53.4f, 0f), yaw = -50f, spawn = At(-81.4f, 52.2f, 1f) },
+                new RelayDef { id = "rungcam_gas", name = "Trạm Xăng Rừng", where = "Sau gara trạm xăng, dưới tán cây rừng", pos = At(99f, -94f, 0f), yaw = 20f, spawn = At(99f, -97f, 1f) }
             },
             airdropSpots = new[] { At(-30f, 2f, 0f), At(34f, 14f, 0f), At(-26f, -58f, 0f), At(56f, -70f, 0f), At(-34f, 70f, 0f), At(37f, 56f, 0f) }
         };

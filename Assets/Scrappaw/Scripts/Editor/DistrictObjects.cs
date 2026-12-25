@@ -92,6 +92,7 @@ namespace Scrappaw.Editor
                     "sawmill_vault" => Template("StrongDoor", RungCamBuilder.StrongRoomDoor),
                     LockedDoor.StationStore => Template("StoreDoor", StoreDoor),
                     LockedDoor.Motel204 => Template("RoomDoor", RoomDoor),
+                    LockedDoor.MedRoom => Template("MedDoor", RungCamBuilder.MedDoor),
                     _ => Template("VaultDoor", VaultDoor)
                 };
                 Attach(look, panel, Vector3.zero);

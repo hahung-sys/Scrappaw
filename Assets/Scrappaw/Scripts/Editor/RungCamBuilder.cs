@@ -208,6 +208,17 @@ namespace Scrappaw.Editor
             Crate("Hòm Hàng Quý Xưởng Cưa", -18.8f, 80.4f, "vip", 3, Palette.BossGold);
             GameObject.Find("Hòm Hàng Quý Xưởng Cưa").GetComponent<LootCrate>().vaultChest = true;
             Crate("Thùng Đồ Lòng Suối", 14f, -33f, "general", 2, Palette.PropCrateWood);
+            // around the old middle
+            Crate("Tủ Đồ Nghề Gara", 86.5f, -94.5f, "garage", 3, Palette.PropGasRed);
+            Crate("Quầy Thu Ngân Trạm Xăng", 77.6f, -92f, "food", 2, Palette.PropAwningSage);
+            Crate("Cốp Xe Khách Bỏ Hoang", 100.4f, -64.6f, "general", 2, Palette.PropAwningWarm);
+            Crate("Hòm Súng Đạn Kho Quân Nhu", 70.8f, 115.8f, "weapon", 3, Palette.GearOlive, true);
+            Crate("Thùng Máy Móc Cửa Hầm", 57.2f, 112.6f, "tech", 2, Palette.PropContainer);
+            Crate("Thùng Đồ Lán Thợ Rừng", -68.9f, 85.8f, "garage", 2, Palette.PropCrateWood);
+            Crate("Đống Đồ Hang Chó Hoang", -107.5f, 110.2f, "scrap", 3, Palette.PropCrateWood);
+            Crate("Hòm Dưới Mui Ghe Mắc Cạn", -107.4f, -99.6f, "food", 2, Palette.PropCrateWood);
+            Crate("Tủ Thuốc Kho Y Tế", -92f, 13.9f, "meds", 3, Palette.HeroCream);
+            Crate("Hòm Quân Y Kho Y Tế", -90.2f, 13f, "meds", 3, Palette.HeroCream);
 
             void Loose(string id, float x, float z, string pool, float chance = 0.78f)
                 => ScrappawSetupEditor.MakeLoosePickup(root, On(x, z, 0.2f), id, pool, chance);
@@ -223,6 +234,15 @@ namespace Scrappaw.Editor
             Loose("wire", 34f, 44f, "tech");
             Loose("metal_pipe", 0f, 68f, "garage");
             Loose("gunpowder", 4f, 83f, "weapon");
+            Loose("fuel_can", 93f, -94.6f, "garage", 0.9f);
+            Loose("energy_drink", 73.2f, -92.4f, "food");
+            Loose("gunpowder", 75f, 113f, "weapon");
+            Loose("tape", 84.6f, 113.4f, "garage");
+            Loose("cloth", -104.4f, 104.4f, "general");
+            Loose("fish_can", -111f, -75f, "food");
+            ScrappawSetupEditor.MakeLoosePickup(root, On(-109.9f, -72.4f, 0.95f), "key_medroom", "meds", 0.7f, 0f); // on the boat builder's table
+            BuildMedDoor(root);
+            foreach (Vector2 p in RungCamLayout.Pumps) ScrappawSetupEditor.MakeFuelPump(root, On(p.x, p.y, 0f));
 
             Extract("F1", "F1: Bến Xuồng Ven Hồ", F1, 10f, false, false, false);
             Extract("F2", "F2: Trạm Chắn Quốc Lộ Cũ", F2, 10f, false, false, false);

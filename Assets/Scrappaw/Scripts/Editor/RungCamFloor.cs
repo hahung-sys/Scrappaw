@@ -76,6 +76,7 @@ namespace Scrappaw.Editor
             door.allowAxeBreach = false;
             door.slideDistance = 3.1f;
             door.questIdOnOpen = "q15_sawvault";
+            door.room = RungCamLayout.VaultFloor;
         }
 
         /// <summary>The panel's origin is in its middle, that of the model at its foot.</summary>

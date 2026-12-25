@@ -391,7 +391,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Old long-distance coach with its front towards +Z and a load on the roof.</summary>
-        private static void Coach(PropKit k)
+        internal static void Coach(PropKit k)
         {
             k.Box(_dark, new Vector3(0f, 0.5f, 0f), new Vector3(2.36f, 0.3f, 9.7f), 0.04f);
             k.Box(_teal, new Vector3(0f, 1.02f, 0f), new Vector3(2.5f, 0.9f, 10f), 0.16f);

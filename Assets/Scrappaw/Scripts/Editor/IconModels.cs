@@ -47,6 +47,7 @@ namespace Scrappaw.Editor
                 AddGuns();
                 AddMoreGuns();
                 AddForestItems();
+                AddMedKey();
                 AddCharms();
                 AddGunParts();
                 AddAttachments();

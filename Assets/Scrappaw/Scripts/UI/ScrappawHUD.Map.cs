@@ -114,8 +114,11 @@ namespace Scrappaw.UI
             _mapTaken.Add(r);
             if (label == null) return;
             float half = LabelHalf(label), x = Mathf.Clamp(at.x, map.x + half, map.xMax - half);
-            Ui.Outlined(new Rect(x - 70f, r.yMax - 1f, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
-            _mapTaken.Add(new Rect(x - half, r.yMax, half * 2f, 13f));
+            float y = r.yMax - 1f;
+            foreach (ExtractZone ez in ExtractZone.All) // an exit right below would cover the name
+                if (ez != null && Mathf.Abs(MapPoint(map, ez.transform.position).x - x) < half + 17f && Mathf.Abs(MapPoint(map, ez.transform.position).y - y - 7f) < 18f) y = r.y - 14f;
+            Ui.Outlined(new Rect(x - 70f, y, 140f, 15f), label, 10.5f, Color.Lerp(c, Palette.UiTextLight, 0.45f));
+            _mapTaken.Add(new Rect(x - half, y + 1f, half * 2f, 13f));
         }
 
         private static readonly Color WallColor = Color.Lerp(Palette.HouseOchre, Palette.UiInk, 0.3f);
@@ -377,7 +380,7 @@ namespace Scrappaw.UI
             else if (click == UiClick.Right) gm.ClearMapPing();
 
             float x = map.xMax + 14f, y = map.y - 2f;
-            bool tight = _cachedExtracts.Length + _cachedDoors.Length > 6; // many exits and doors: lower rows, so that all of it fits
+            bool tight = _cachedExtracts.Length + _cachedDoors.Length > 5; // many exits and doors: lower rows, so that all of it fits
             float card = tight ? 37f : 46f, info1 = tight ? 22f : 25f;
             y = SectionTitle(x, y, sideW, Glyph.Exit, "Điểm rút lui lượt này");
             foreach (var ez in _cachedExtracts)

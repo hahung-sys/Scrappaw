@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -21,6 +22,7 @@ namespace Scrappaw.Editor
         private static readonly Dictionary<string, Model> Models = new Dictionary<string, Model>();
         private static readonly List<Vector3> Shades = new List<Vector3>();  // x, z, radius of what keeps grass and light away
         private static readonly List<Vector3> Taken = new List<Vector3>();   // x, z, radius of everything solid
+        private static readonly List<Vector3> Late = new List<Vector3>();    // the same for the places around the old middle
 
         private static Model Shared(string key, System.Action<PropKit> build)
         {
@@ -197,12 +199,12 @@ namespace Scrappaw.Editor
                 {
                     float w = Next(1.4f, 2.8f), h = Next(0.8f, 1.5f), d = Next(1.4f, 2.4f);
                     float turn = Next(0f, 180f);
-                    if (!NearRelay(p) && !OnTrail(p)) PlaceRock(trees, "Rock", p.x, p.y, w, h, d, turn, n);
+                    if (!NearRelay(p) && !OnTrail(p) && !InNewPlace(p)) PlaceRock(trees, "Rock", p.x, p.y, w, h, d, turn, n);
                     continue;
                 }
                 int kind = n % TreeKinds;
                 float s = Next(0.98f, 1.22f), yaw = Next(0f, 360f);
-                if (NearRelay(p) || OnTrail(p)) continue; // after the dice, so that the rest of the wood stays as it was
+                if (NearRelay(p) || OnTrail(p) || InNewPlace(p)) continue; // after the dice, so that the rest of the wood stays as it was
                 GameObject tree = Place(Shared("Trunk" + kind, k => Trunk(k, kind)), "Tree", trees, On(p.x, p.y, 0f), yaw, Vector3.one * s);
                 var col = tree.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, 1.5f, 0f);
@@ -224,6 +226,19 @@ namespace Scrappaw.Editor
         }
 
         private static bool OnTrail(Vector2 p) => Map.TrailDistance(p.x, p.y) < 2.3f;
+
+        /// <summary>The places around the old middle came later: they take trees away, but do not move the others.</summary>
+        private static bool InNewPlace(Vector2 p)
+        {
+            foreach (Vector3 t in Late)
+                if ((new Vector2(t.x, t.y) - p).sqrMagnitude < (t.z + 1.7f) * (t.z + 1.7f)) return true;
+            for (int i = RungCamLayout.CoreEnemies; i < Map.enemySpawns.Length; i++)
+                foreach (Vector3 r in Map.enemySpawns[i].route)
+                    if (new Vector2(p.x - r.x, p.y - r.z).sqrMagnitude < 9f) return true;
+            foreach (Rect yard in Yards)
+                if (yard.Contains(p)) return true;
+            return false;
+        }
 
         private static bool NearRelay(Vector2 p)
         {
@@ -332,7 +347,7 @@ namespace Scrappaw.Editor
                 {
                     int seed = i * 2 + j;
                     float a = V(seed * 3, 0f, Mathf.PI * 2f), r = V(seed * 5, 1.1f, 2.3f), x = trees[i].x + Mathf.Cos(a) * r, z = trees[i].y + Mathf.Sin(a) * r;
-                    if (!Calm(x, z, 0.6f) || (Map.TrailDistance(x, z) < 1.6f && Map.TrailDistance(x, z, RungCamLayout.CoreTrails) > 2.3f)) continue;
+                    if (!CalmNow(x, z, 0.6f) || (Map.TrailDistance(x, z) < 1.6f && Map.TrailDistance(x, z, RungCamLayout.CoreTrails) > 2.3f)) continue;
                     if (seed % 5 == 1) Place(Shared("Mushrooms" + seed % 2, k => Mushrooms(k, seed % 2)), "Mushrooms", low, On(x, z, 0f), seed * 71f, Vector3.one, false);
                     else if (seed % 5 == 3) Place(Shared("Bush" + seed % 3, k => Bush(k, seed % 3)), "Bush", low, On(x, z, 0f), seed * 71f, new Vector3(0.95f, 0.8f, 0.95f));
                     else Place(Shared("Ferns" + seed % 3, k => Ferns(k, seed % 3)), "Ferns", low, On(x, z, 0f), seed * 71f, Vector3.one * V(seed, 0.85f, 1.25f), false);
@@ -344,7 +359,7 @@ namespace Scrappaw.Editor
                 if (i >= inner && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < RungCamLayout.CoreHalf - 4f)
                     if (Mathf.Abs(x) > Mathf.Abs(z)) x += x > 0f ? 26f : -26f; else z += z > 0f ? 26f : -26f;
                 if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > Map.half - 3f || (i >= inner && Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < RungCamLayout.CoreHalf - 4f)) continue;
-                if (Map.Top(x, z) != 0f || InWater(x, z, out float shore) || shore < 1.2f || Map.TrailDistance(x, z) < 2f || !Calm(x, z, 0.7f)) continue;
+                if (Map.Top(x, z) != 0f || InWater(x, z, out float shore) || shore < 1.2f || Map.TrailDistance(x, z) < 2f || !CalmNow(x, z, 0.7f)) continue;
                 int kind = i % 3;
                 if (i % 4 == 0) Place(Shared("Bush" + kind, k => Bush(k, kind)), "Bush", low, On(x, z, 0f), i * 71f, new Vector3(0.95f, 0.8f, 0.95f));
                 else Place(Shared("Ferns" + kind, k => Ferns(k, kind)), "Ferns", low, On(x, z, 0f), i * 71f, Vector3.one * V(i, 0.8f, 1.2f), false);
@@ -355,7 +370,7 @@ namespace Scrappaw.Editor
                     int seed = Mathf.RoundToInt(x * 10f) + (north ? 5000 : 3000);
                     Map.Banks(x, out float south, out float upper);
                     float z = north ? upper - V(seed, 0.8f, 1.7f) : south + V(seed, 0.8f, 1.7f), chance = x < -56f ? 0.62f : 0.2f;
-                    if (V(seed * 3, 0f, 1f) > chance || Map.Top(x, z) > Map.streamBed + 0.02f || !Calm(x, z, 1f)) continue;
+                    if (V(seed * 3, 0f, 1f) > chance || Map.Top(x, z) > Map.streamBed + 0.02f || !CalmNow(x, z, 1f)) continue;
                     Place(Shared("Reeds" + (seed & 1), k => Reeds(k, seed & 1)), "Reeds", low, new Vector3(x, 0f, z), seed * 31f, Vector3.one, false);
                 }
             for (int i = 0; i < 26; i++)
@@ -375,7 +390,7 @@ namespace Scrappaw.Editor
                     n++;
                     float px = x + V(n * 3, -0.6f, 0.6f), pz = z + V(n * 5, -0.6f, 0.6f);
                     float lush = Noise(px, pz, 9f, 5f);
-                    if (V(n * 7, 0f, 1f) > Mathf.Lerp(0.22f, 0.95f, Step(0.32f, 0.66f, lush)) || InWater(px, pz, out _) || !Calm(px, pz, 0.25f) || Map.TrailDistance(px, pz) < 1.3f) continue;
+                    if (V(n * 7, 0f, 1f) > Mathf.Lerp(0.22f, 0.95f, Step(0.32f, 0.66f, lush)) || InWater(px, pz, out _) || !CalmNow(px, pz, 0.25f) || Map.TrailDistance(px, pz) < 1.3f) continue;
                     if (Shades.Exists(s => (s.x - px) * (s.x - px) + (s.y - pz) * (s.y - pz) < s.z * s.z * 0.16f)) continue;
                     float y = Map.Top(px, pz);
                     if (y > 0f && (n % 3 != 0 || Mathf.Abs(Map.Top(px + 0.3f, pz) - y) > 0.02f || Mathf.Abs(Map.Top(px, pz + 0.3f) - y) > 0.02f)) continue;
@@ -391,6 +406,13 @@ namespace Scrappaw.Editor
             return true;
         }
 
+        private static bool CalmNow(float x, float z, float gap)
+        {
+            foreach (Vector3 t in Late)
+                if ((t.x - x) * (t.x - x) + (t.y - z) * (t.y - z) < (t.z + gap) * (t.z + gap)) return false;
+            return Calm(x, z, gap);
+        }
+
         /// <summary>Clear of water, slopes, paths, lanes to the extracts, houses, enemy routes and crates.</summary>
         private static bool FreeGround(Vector2 p, bool outer)
         {
@@ -399,11 +421,11 @@ namespace Scrappaw.Editor
                 float a = i * Mathf.PI / 4f, x = p.x + Mathf.Cos(a) * 3.5f, z = p.y + Mathf.Sin(a) * 3.5f;
                 if (Map.InStream(x, z) || Map.Top(x, z) != 0f) return false;
             }
-            foreach (MapZoneDef zone in Map.zones)
+            foreach (MapZoneDef zone in Map.zones.Take(RungCamLayout.CoreZones))
                 if (zone.id != "lake" && zone.id != "outlet" && zone.Contains(new Vector3(p.x, 0f, p.y))) return false;
             if (Mathf.Abs(p.x) < 5f || new Vector2(p.x + 82f, p.y - 8f).sqrMagnitude < 170f || new Vector2(p.x + 16f, p.y + 78f).sqrMagnitude < 60f) return false;
             if (Map.TrailDistance(p.x, p.y, outer ? int.MaxValue : RungCamLayout.CoreTrails) < 2.3f || !Calm(p.x, p.y, 1.6f)) return false;
-            foreach (EnemySpawnDef e in Map.enemySpawns)
+            foreach (EnemySpawnDef e in Map.enemySpawns.Take(RungCamLayout.CoreEnemies))
                 foreach (Vector3 r in e.route)
                     if (new Vector2(p.x - r.x, p.y - r.z).sqrMagnitude < 9f) return false;
             foreach (Vector3 a in Map.airdropSpots)

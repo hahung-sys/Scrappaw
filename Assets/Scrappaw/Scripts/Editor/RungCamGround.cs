@@ -17,7 +17,7 @@ namespace Scrappaw.Editor
 
         // The street versions of paint and stone; the bunker has materials of the same names
         private static Material _wall, _brick, _teal, _red, _green, _cream, _amber, _olive, _black;
-        private static Material _ground, _stream, _bark, _rock, _dirt, _leaf, _leafWarm, _leafDeep, _blade, _bladeDry;
+        private static Material _boardForest, _ground, _stream, _bark, _rock, _dirt, _leaf, _leafWarm, _leafDeep, _blade, _bladeDry;
 
         private static void LoadForestMaterials()
         {
@@ -34,6 +34,8 @@ namespace Scrappaw.Editor
             _amber = DistrictBuilder._amber;
             _olive = DistrictBuilder._olive;
             _black = DistrictBuilder._black;
+
+            _boardForest = Printed("Board_FuelForest", "Board_FuelForest.jpg", 0.3f);
 
             MatDir = MatPath;
             Directory.CreateDirectory(MatDir);
@@ -231,7 +233,8 @@ namespace Scrappaw.Editor
 
         private static bool OnBridge(Vector2 p)
         {
-            if (Mathf.Abs(p.x - RungCamLayout.Pier.x) < 1.2f && Mathf.Abs(p.y - RungCamLayout.Pier.y) < 5f) return true;
+            foreach (Vector2 pier in new[] { RungCamLayout.Pier, RungCamLayout.PierWest })
+                if (Mathf.Abs(p.x - pier.x) < 1.2f && Mathf.Abs(p.y - pier.y) < 5f) return true;
             foreach (Vector2 b in RungCamLayout.Bridges)
                 if (Mathf.Abs(p.x - b.x) < 1.5f && Mathf.Abs(p.y - b.y) < 5f) return true;
             return false;

@@ -410,17 +410,19 @@ namespace Scrappaw.Editor
                 obs.carving = true;
             }
             // Petrol pumps blow up the same way, and take the other one on their island with them
-            foreach (Vector3 pos in HemChoCuLayout.FuelPumps)
-            {
-                var pump = MakeBox("FuelPump", hazards, pos + Vector3.up * 0.95f, new Vector3(0.9f, 1.9f, 0.7f), gasMat);
-                pump.AddComponent<GasBarrel>();
-                var obs = pump.AddComponent<NavMeshObstacle>();
-                obs.shape = NavMeshObstacleShape.Box;
-                obs.size = Vector3.one;
-                obs.carving = true;
-            }
+            foreach (Vector3 pos in HemChoCuLayout.FuelPumps) MakeFuelPump(hazards, pos);
 
             return mapGo;
+        }
+
+        internal static void MakeFuelPump(Transform parent, Vector3 pos)
+        {
+            var pump = MakeBox("FuelPump", parent, pos + Vector3.up * 0.95f, new Vector3(0.9f, 1.9f, 0.7f), Palette.MakeToyMaterial(Palette.PropGasRed, 0.35f, 0.2f));
+            pump.AddComponent<GasBarrel>();
+            var obs = pump.AddComponent<NavMeshObstacle>();
+            obs.shape = NavMeshObstacleShape.Box;
+            obs.size = Vector3.one;
+            obs.carving = true;
         }
 
         private static void BuildBunkerSide(Transform map, Transform blockers, string name, float x,
@@ -1064,7 +1066,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Door of 2.2 m that slides into the wall on its right.</summary>
-        private static LockedDoor MakeRoomDoor(Transform parent, string name, Vector3 pos, float yaw)
+        internal static LockedDoor MakeRoomDoor(Transform parent, string name, Vector3 pos, float yaw)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent);

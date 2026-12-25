@@ -220,6 +220,7 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
             Add(new ItemDef { id = "key_station", displayName = "Chìa Khóa Kho Trạm Xăng", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 220, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "station_store" });
+            Add(new ItemDef { id = "key_medroom", displayName = "Chìa Khóa Kho Y Tế", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 220, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "lake_medroom" });
             Add(new ItemDef { id = "key_motel", displayName = "Chìa Khóa Phòng 204", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 200, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "motel_204" });
             Add(new ItemDef { id = "key_sawmill", displayName = "Chìa Khóa Két Quân Nhu Xưởng Cưa", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 460, weight = 0.12f, maxStack = 1, isKey = true, keyDoorId = "sawmill_vault" });
 

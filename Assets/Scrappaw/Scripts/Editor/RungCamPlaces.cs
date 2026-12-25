@@ -22,10 +22,11 @@ namespace Scrappaw.Editor
             Models.Clear();
             Shades.Clear();
             Taken.Clear();
+            Late.Clear();
             Covers.Clear();
             Volumes.Clear();
             _ledge = 0;
-            foreach (var c in Object.FindObjectsByType<LootCrate>(FindObjectsSortMode.None)) Taken.Add(new Vector3(c.transform.position.x, c.transform.position.z, 1.1f));
+            foreach (var c in Object.FindObjectsByType<LootCrate>(FindObjectsSortMode.None)) (InOutskirts(c.transform.position) ? Late : Taken).Add(new Vector3(c.transform.position.x, c.transform.position.z, 1.1f));
             foreach (var e in Object.FindObjectsByType<ExtractZone>(FindObjectsSortMode.None)) Taken.Add(new Vector3(e.transform.position.x, e.transform.position.z, 3.2f));
 
             BuildLedges();
@@ -44,6 +45,10 @@ namespace Scrappaw.Editor
             BuildForestFloor();
             BuildLamps();
             Flush("Places");
+
+            NewMeshFile(ModelPath + "Outskirts.asset");
+            BuildOutskirts();
+            Flush("Outskirts");
 
             NewMeshFile(ModelPath + "Woods.asset");
             BuildWoods();

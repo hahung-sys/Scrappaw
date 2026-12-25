@@ -36,6 +36,16 @@ namespace Scrappaw.Editor
             return this;
         }
 
+        /// <summary>Where the next pieces go. Kept and put back by models that tilt a part of themselves.</summary>
+        public Matrix4x4 Frame { get => _frame; set => _frame = value; }
+
+        /// <summary>Moves on from where the model stands, unlike <see cref="At(Vector3, Quaternion)"/>.</summary>
+        public PropKit Shift(Vector3 pos, Quaternion rot)
+        {
+            _frame *= Matrix4x4.TRS(pos, rot, Vector3.one);
+            return this;
+        }
+
         /// <param name="like">Middle of an older box that this one goes on from: the pattern runs through without a seam.</param>
         public void Box(Material mat, Vector3 center, Vector3 size, float bevel = 0.03f, Quaternion? rot = null, Vector3? like = null)
         {
