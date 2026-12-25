@@ -89,7 +89,7 @@ namespace Scrappaw.Inventory
             var kept = new List<string>();
             foreach (var def in ItemCatalog.All.Values)
             {
-                if (def.category != ItemCategory.Valuable) continue;
+                if (def.category != ItemCategory.Valuable || def.id == ItemCatalog.CoinPouch) continue;
                 int loose = SalvageableCount(def.id);
                 if (loose == 0) continue;
                 int keep = Mathf.Clamp(ReservedCount(def.id) - (CountTotal(def.id) - loose), 0, loose);

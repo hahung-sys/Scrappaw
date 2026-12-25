@@ -27,7 +27,7 @@ namespace Scrappaw.Editor
             Volumes.Clear();
             _ledge = 0;
             foreach (var c in Object.FindObjectsByType<LootCrate>(FindObjectsSortMode.None)) (InOutskirts(c.transform.position) ? Late : Taken).Add(new Vector3(c.transform.position.x, c.transform.position.z, 1.1f));
-            foreach (var e in Object.FindObjectsByType<ExtractZone>(FindObjectsSortMode.None)) Taken.Add(new Vector3(e.transform.position.x, e.transform.position.z, 3.2f));
+            foreach (var e in Object.FindObjectsByType<ExtractZone>(FindObjectsSortMode.None)) (InOutskirts(e.transform.position) ? Late : Taken).Add(new Vector3(e.transform.position.x, e.transform.position.z, 3.2f));
 
             BuildLedges();
             Flush("Ledges");
@@ -48,6 +48,7 @@ namespace Scrappaw.Editor
 
             NewMeshFile(ModelPath + "Outskirts.asset");
             BuildOutskirts();
+            BuildCellar();
             Flush("Outskirts");
 
             NewMeshFile(ModelPath + "Woods.asset");
@@ -508,7 +509,8 @@ namespace Scrappaw.Editor
         {
             "F1" => ("Boat", BoatLid, BoatCollar, BoatScenery, 0.05f),
             "F2" => ("Road", RoadLid, RoadCollar, RoadScenery, 0.05f),
-            "F3" => ("Grate", GrateLid, GrateCollar, GrateScenery, 0.12f),
+            "F3" => ("Grate", GrateLid, GrateCollar, GrateScenery, 0.05f),
+            "F5" => ("Sewer", SewerLid, SewerCollar, SewerScenery, 0.05f),
             "F4" => ("Winch", WinchLid, WinchCollar, WinchScenery, 0.05f),
             _ => ("Manhole", null, null, null, 0.05f)
         };
@@ -516,7 +518,25 @@ namespace Scrappaw.Editor
         private static void BuildExits()
         {
             DressGameplayObjects();
-            foreach (Vector2 f in new[] { F1, F2, F3, F4 }) Block("ExitScenery", f.x, Map.Top(f.x, f.y), f.y + 4.4f, 0f, new Vector3(6.2f, 1.7f, 1f));
+            foreach (Vector2 f in new[] { F1, F2 }) ExitScenery(f);
+            // What the loggers left behind when they moved the winch to their yard; as wide as it was, for the trees behind it
+            Prop(OldWinch.x, OldWinch.y + 4.4f, 0f, k => LogStack(k, 6f, 1f, 0.9f), new Vector3(6.2f, 0.9f, 1f), "Old_Logs");
+            Prop(OldWinch.x + 1.6f, OldWinch.y + 0.6f, 40f, Stump, new Vector3(0.7f, 0.42f, 0.7f), "Stump");
+            GroundDecal(_leaves, OldWinch.x - 0.8f, OldWinch.y + 0.4f, 3f, 3f, 25f, 0.016f);
+        }
+
+        private static void ExitScenery(Vector2 f) => Block("ExitScenery", f.x, Map.Top(f.x, f.y), f.y + 4.4f, 0f, new Vector3(6.2f, 1.7f, 1f));
+
+        /// <summary>The mound the sewer mouth by the boat landing sticks out of.</summary>
+        private static void CulvertMound(PropKit k)
+        {
+            k.Lump(_dirt, new Vector3(0f, 1.1f, 0f), new Vector3(6.4f, 3f, 3f), 11f, 0.12f, 10);
+            k.Lump(_dirt, new Vector3(-2.1f, 0.7f, -0.1f), new Vector3(2.8f, 2f, 2.6f), 23f, 0.13f, 9);
+            k.Lump(_dirt, new Vector3(2.2f, 0.65f, 0f), new Vector3(2.6f, 1.9f, 2.5f), 31f, 0.13f, 9);
+            k.Lump(_leafDeep, new Vector3(-0.5f, 2.45f, 0f), new Vector3(3.6f, 0.5f, 1.9f), 5f, 0.18f, 9);
+            k.Lump(_leafDeep, new Vector3(2.3f, 1.55f, 0.1f), new Vector3(1.7f, 0.4f, 1.5f), 9f, 0.18f, 8);
+            k.Lump(_rock, new Vector3(-3.1f, 0.35f, 0.7f), new Vector3(1f, 0.9f, 0.9f), 3f, 0.13f, 8);
+            k.Lump(_rock, new Vector3(3.1f, 0.3f, -0.6f), new Vector3(0.9f, 0.8f, 0.8f), 6f, 0.13f, 8);
         }
 
         // ------------------------------------------------------------------ lamps

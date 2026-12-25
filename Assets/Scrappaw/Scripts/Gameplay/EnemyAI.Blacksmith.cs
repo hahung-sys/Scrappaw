@@ -32,7 +32,7 @@ namespace Scrappaw.Gameplay
             {
                 _bossWindupTimer -= Time.deltaTime;
                 _rig.Swing.Charge(SmithHammer, 1f - _bossWindupTimer / (_leaping ? LeapWarning : SweepWarning));
-                if (_leaping && _bossWindupTimer < LeapTime)
+                if (_leaping && _bossWindupTimer < LeapTime && !IsSnared)
                 {
                     Vector3 way = _leapSpot - transform.position;
                     way.y = 0f;

@@ -7,8 +7,8 @@ using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
-    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter, Blacksmith }
-    public enum AiState { Patrol, Suspicious, Combat, Search, Retreat, Stunned, Catnip }
+    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter, Blacksmith, BossFox, Marksman, Hound }
+    public enum AiState { Patrol, Suspicious, Combat, Search, Retreat, Stunned, Catnip, Feud }
 
     /// <summary>
     /// Relaxed, fair, and readable 6-state FSM Enemy AI tuned like Escape from Duckov.
@@ -49,10 +49,14 @@ namespace Scrappaw.Gameplay
         private float _noticedAt = -1f; // when it first turned on the player since its last quiet patrol
         /// <summary>It has not seen the player, or only this very moment, too late to react.</summary>
         public bool Unnoticed => _noticedAt < 0f || Time.time - _noticedAt < 0.9f;
+        /// <summary>On its way to something or in a fight, not just doing its round.</summary>
+        public bool IsRunning => state != AiState.Patrol && state != AiState.Stunned && state != AiState.Catnip && !IsSnared;
+        private float _snared; // seconds left with a paw in a trap
+        public bool IsSnared => _snared > 0f;
         public bool IsRobotic => archetype == EnemyArchetype.RoboVacuum;
         /// <summary>Bosses shrug off stuns and catnip, have a health bar on top of the screen and drop the best loot.</summary>
-        public bool IsBoss => archetype == EnemyArchetype.BossScar || archetype == EnemyArchetype.BossHunter || archetype == EnemyArchetype.Blacksmith;
-        private bool IsSniper => archetype == EnemyArchetype.Sniper || archetype == EnemyArchetype.ForestScout;
+        public bool IsBoss => archetype == EnemyArchetype.BossScar || archetype == EnemyArchetype.BossHunter || archetype == EnemyArchetype.Blacksmith || archetype == EnemyArchetype.BossFox;
+        private bool IsSniper => archetype == EnemyArchetype.Sniper || archetype == EnemyArchetype.ForestScout || archetype == EnemyArchetype.Marksman;
 
         private CharacterController _cc;
         private Vector3 _homePos;
@@ -158,6 +162,15 @@ namespace Scrappaw.Gameplay
                 case EnemyArchetype.Blacksmith:
                     maxHp = 300f; armorTier = 2; moveSpeed = 4.2f; sightRange = 14f; sightAngle = 110f; displayName = "Lão Thợ Rèn";
                     break;
+                case EnemyArchetype.BossFox:
+                    maxHp = 260f; armorTier = 1; moveSpeed = 4.9f; sightRange = 15f; sightAngle = 120f; displayName = "Cáo Chớp";
+                    break;
+                case EnemyArchetype.Marksman:
+                    maxHp = 85f; armorTier = 1; moveSpeed = 2.5f; sightRange = 21f; sightAngle = 110f; displayName = "Xạ Thủ Dắt Chó";
+                    break;
+                case EnemyArchetype.Hound:
+                    maxHp = 50f; armorTier = 0; moveSpeed = 5.4f; sightRange = 11f; sightAngle = 140f; displayName = "Chó Săn";
+                    break;
             }
             hp = maxHp;
 
@@ -170,6 +183,14 @@ namespace Scrappaw.Gameplay
                 else if (archetype == EnemyArchetype.Feral)
                 {
                     ForestFoeModels.BuildFeral(transform);
+                }
+                else if (archetype == EnemyArchetype.Hound)
+                {
+                    ForestFoeModels2.DressHound(ForestFoeModels.BuildFeral(transform));
+                }
+                else if (archetype == EnemyArchetype.BossFox)
+                {
+                    ForestFoeModels2.DressFox(CatModelBuilder.BuildCat(transform, Palette.HeroGinger, Palette.HeroCream, Palette.PropContainer2, 1.22f, false));
                 }
                 else if (archetype == EnemyArchetype.BossHunter)
                 {
@@ -188,13 +209,14 @@ namespace Scrappaw.Gameplay
                         EnemyArchetype.Rusher   => Palette.EnemyRusher,
                         EnemyArchetype.Guard    => Palette.EnemyGuard,
                         EnemyArchetype.Sniper   => Palette.GearOlive,
-                        EnemyArchetype.ForestScout => Palette.GearOlive,
+                        EnemyArchetype.ForestScout or EnemyArchetype.Marksman => Palette.GearOlive,
                         EnemyArchetype.BossScar => Palette.BossBlack,
                         _ => Palette.EnemyTabby
                     };
                     Color vest = isBoss ? Palette.BossGold : Palette.GearSlate;
-                    CatRigRefs rig = CatModelBuilder.BuildCat(transform, fur, Palette.HeroCream, vest, isBoss ? 1.34f : 1.0f, archetype != EnemyArchetype.Scav && archetype != EnemyArchetype.ForestScout, false, isBoss);
+                    CatRigRefs rig = CatModelBuilder.BuildCat(transform, fur, Palette.HeroCream, vest, isBoss ? 1.34f : 1.0f, archetype != EnemyArchetype.Scav && archetype != EnemyArchetype.ForestScout && archetype != EnemyArchetype.Marksman, false, isBoss);
                     if (archetype == EnemyArchetype.ForestScout) ForestFoeModels.DressScout(rig);
+                    if (archetype == EnemyArchetype.Marksman) ForestFoeModels2.DressMarksman(rig);
                     if (archetype == EnemyArchetype.Rusher && string.IsNullOrEmpty(gunId))
                     {
                         _bat = ArsenalCatalog.Melees.Find(m => m.id == "melee_bat");
@@ -240,6 +262,7 @@ namespace Scrappaw.Gameplay
 
             _fireCooldown -= Time.deltaTime;
             _stateTimer -= Time.deltaTime;
+            _snared -= Time.deltaTime;
             if (!RaidMaps.Here.Flat && FloorY - RaidMaps.Here.GroundBelow(transform.position, 0.3f) > 0.15f) _cc.Move(Vector3.down * (9.8f * Time.deltaTime)); // pushed off a ledge
 
             if (IsBoss)
@@ -263,7 +286,8 @@ namespace Scrappaw.Gameplay
                 return;
             }
 
-            bool seesPlayer = CanSeePlayer();
+            bool seesPlayer = !Heels() && CanSeePlayer();
+            if (TickFeud(seesPlayer)) return;
             if (seesPlayer && _player != null)
             {
                 _lastKnownPos = _player.position;
@@ -273,7 +297,7 @@ namespace Scrappaw.Gameplay
                     _reactionTimer = IsBoss ? 0.65f : Random.Range(0.80f, 1.20f);
                     _firstShotFired = false;
                     _burstLeft = 0;
-                    Sound(archetype == EnemyArchetype.Feral ? "bark" : "alert", transform.position, 0.4f);
+                    Sound(IsDog ? "bark" : "alert", transform.position, 0.4f);
                     AlertNearbyAllies(_player.position);
                 }
             }
@@ -329,6 +353,7 @@ namespace Scrappaw.Gameplay
                 return;
             }
 
+            if (FollowMaster()) return;
             bool hasRoute = patrolRoute != null && patrolRoute.Length > 0;
             if (FlatDistance(transform.position, _patrolTarget) < 1.2f || _stateTimer <= 0f)
             {
@@ -357,7 +382,7 @@ namespace Scrappaw.Gameplay
             float radius = IsBoss ? 18f : 11f;
             foreach (var ally in ActiveEnemies)
             {
-                if (ally == null || ally == this || !ally.IsAlive) continue;
+                if (ally == null || ally == this || !ally.IsAlive || IsFoe(ally)) continue;
                 if (ally.state != AiState.Patrol && ally.state != AiState.Search) continue;
                 if (FlatDistance(ally.transform.position, transform.position) > radius) continue;
                 ally._lastKnownPos = threatPos;
@@ -516,6 +541,7 @@ namespace Scrappaw.Gameplay
         {
             // The bunker is a safe zone: AI never follows the player south of the blast door.
             target.z = Mathf.Max(target.z, RaidMaps.Here.northOfBunker);
+            if (IsSnared) return;
 
             Vector3 steer = NextSteerPoint(target);
             Vector3 diff = steer - transform.position;
@@ -525,8 +551,9 @@ namespace Scrappaw.Gameplay
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 7f * Time.deltaTime);
             _cc.Move((dir * speed + Vector3.down * 9.8f) * Time.deltaTime);
 
-            // Simple stuck recovery: force a re-path if we barely moved for a while.
-            if ((transform.position - _lastPos).sqrMagnitude < 0.0004f) _stuckTimer += Time.deltaTime;
+            // Simple stuck recovery: force a re-path if we barely moved for a while. Against the way it should have made in
+            // this frame: a fixed distance took every slow walker for stuck as soon as the frames came fast.
+            if (FlatDistance(transform.position, _lastPos) < speed * Time.deltaTime * 0.25f) _stuckTimer += Time.deltaTime;
             else _stuckTimer = 0f;
             _lastPos = transform.position;
             if (_stuckTimer > 0.9f)
@@ -593,6 +620,7 @@ namespace Scrappaw.Gameplay
             float range = sightRange * (PlayerController.Instance.isCrouching ? 0.65f : 1f);
             // Dark streets hide the player only until someone has noticed: a fight is fought at the usual range
             RaidMoodDef mood = GameManager.Instance != null && state != AiState.Combat && state != AiState.Retreat ? GameManager.Instance.Mood : null;
+            if (StormFx.Lit || RaidMaps.Here.Below(_player.position)) mood = null; // for a moment there is no dark; in the cellar never
             if (PlayerController.Instance.flashlightOn) range *= mood != null ? mood.sightTorch : RaidMoodDef.NormalTorch;
             else if (mood != null) range *= mood.sightDark;
             if (mood != null && StealthBush.Hides(PlayerController.Instance)) range = Mathf.Min(range, Mathf.Max(range * StealthBush.SightLeft, StealthBush.AlwaysSeen));
@@ -628,6 +656,14 @@ namespace Scrappaw.Gameplay
             if (IsBoss) duration *= 0.45f;
             state = AiState.Stunned;
             _stunTimer = Mathf.Max(_stunTimer, duration);
+        }
+
+        /// <summary>A paw in a trap: rooted to the spot, but it can still turn and shoot. Bosses tear loose almost at once.</summary>
+        public void Snare(float seconds)
+        {
+            _snared = Mathf.Max(_snared, seconds * (IsBoss ? 0.2f : 1f));
+            _pounce = 0f;
+            _patrolWait = 0f;
         }
 
         public void ApplyEmpShock(float duration)
@@ -676,8 +712,13 @@ namespace Scrappaw.Gameplay
             if (knockback > 0f && !IsBoss)
                 _cc.Move(pushDir * (knockback * 0.25f));
 
-            if (attacker != null && attacker.GetComponent<PlayerController>() != null
-                && (state == AiState.Patrol || state == AiState.Suspicious || state == AiState.Search))
+            bool byCat = attacker != null && attacker.GetComponent<PlayerController>() != null;
+            if (byCat)
+            {
+                _byPlayer += dealt;
+                _hurtByCat = Time.time;
+            }
+            if (byCat && (state == AiState.Patrol || state == AiState.Suspicious || state == AiState.Search || state == AiState.Feud))
             {
                 _lastKnownPos = attacker.transform.position;
                 state = AiState.Combat;
@@ -687,6 +728,7 @@ namespace Scrappaw.Gameplay
             if (hp > 0f && hp < maxHp * 0.28f && archetype == EnemyArchetype.Guard && state == AiState.Combat)
             {
                 state = AiState.Retreat;
+                _burstLeft = 0;
                 _stateTimer = 3.5f;
             }
 
@@ -695,7 +737,9 @@ namespace Scrappaw.Gameplay
 
         private void Die(GameObject killer)
         {
-            GameManager.Instance?.OnEnemyKilled(this);
+            // Whom others have killed counts for nothing and leaves nothing behind, unless the cat had its share in it
+            bool theirs = IsEnemyObject(killer) && !EarnedByPlayer;
+            if (!theirs) GameManager.Instance?.OnEnemyKilled(this);
             if (killer != null && killer.GetComponent<PlayerController>() != null)
             {
                 InventorySystem.Instance?.gunUnlocks.OnPlayerKill(this, DamageSource.Current, Unnoticed);
@@ -703,6 +747,8 @@ namespace Scrappaw.Gameplay
             }
             Sound("melee_hit", transform.position, 0.7f, 0.15f);
             HitSpark.Spawn(transform.position + Vector3.up, IsRobotic ? Palette.ArmorBlue : Palette.LanternAmber, IsBoss ? 20 : 8);
+
+            if (theirs) { Destroy(gameObject); return; }
 
             var dropGo = new GameObject("LootDrop_" + displayName);
             dropGo.AddComponent<RaidSpawned>();
@@ -713,11 +759,12 @@ namespace Scrappaw.Gameplay
             var crate = dropGo.AddComponent<LootCrate>();
             crate.crateName = "Túi của " + displayName;
             bool smith = archetype == EnemyArchetype.Blacksmith;
-            crate.lootPool = smith ? "forge" : IsBoss ? "vip" : (IsRobotic ? "tech" : "general");
+            bool fox = archetype == EnemyArchetype.BossFox;
+            crate.lootPool = smith ? "forge" : fox ? "fox" : IsBoss ? "vip" : (IsRobotic ? "tech" : "general");
             crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic || smith ? "robo_core" : null);
-            crate.lootCount = IsBoss ? 4 : archetype == EnemyArchetype.Feral ? 1 : 2;
-            crate.ammoChance = IsBoss ? 1f : IsRobotic ? 0.2f : archetype == EnemyArchetype.Feral ? 0f : 0.65f;
-            crate.feathers = smith ? 1 : IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
+            crate.lootCount = fox ? 3 : IsBoss ? 4 : IsDog ? 1 : 2;
+            crate.ammoChance = IsBoss ? 1f : IsRobotic ? 0.2f : IsDog ? 0f : 0.65f;
+            crate.feathers = smith || fox ? 1 : IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
             if (_gun != null) crate.ammoId = archetype == EnemyArchetype.BossHunter ? EnemyGun.Get("gun_pkm").Model.AmmoId : _gun.Model.AmmoId;
             if (archetype == EnemyArchetype.BossHunter)
             {

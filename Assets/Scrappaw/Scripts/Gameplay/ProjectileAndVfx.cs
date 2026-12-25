@@ -403,7 +403,7 @@ namespace Scrappaw.Gameplay
                     {
                         bool ownerIsEnemy = EnemyAI.IsEnemyObject(_owner);
                         var hitEnemy = hit.collider.GetComponentInParent<EnemyAI>();
-                        if (!(ownerIsEnemy && hitEnemy != null))
+                        if (!(ownerIsEnemy && hitEnemy != null) || hitEnemy.IsFoe(_owner.GetComponentInParent<EnemyAI>()))
                         {
                             float finalDmg = _damage;
                             if (_isEmp && hitEnemy != null)

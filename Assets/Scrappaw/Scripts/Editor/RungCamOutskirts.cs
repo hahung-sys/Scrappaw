@@ -16,7 +16,8 @@ namespace Scrappaw.Editor
         {
             new Rect(68f, -91.5f, 30f, 17f), new Rect(94f, -100f, 9f, 24f), new Rect(95f, -67f, 14f, 9f), // petrol station and the coach
             new Rect(56f, 99f, 33f, 12f), new Rect(-114f, 90f, 19f, 17f), new Rect(-85f, 74f, 20f, 24f),   // army store, den, timber yard
-            new Rect(-117.5f, -92f, 17f, 28f), new Rect(-116f, -104f, 11f, 12f), new Rect(-96f, 4.5f, 8f, 5.5f)                              // landing, door of the medical store
+            new Rect(-117.5f, -92f, 17f, 28f), new Rect(-116f, -104f, 11f, 12f), new Rect(-96f, 4.5f, 8f, 5.5f), new Rect(-73.4f, 61f, 5.2f, 8f), new Rect(-44.4f, 107f, 8.8f, 11.6f),
+            new Rect(-107f, -112.6f, 10f, 14f), new Rect(-67.5f, 109f, 10f, 12.5f)  // landing, door of the medical store, gate of the camp, blockhouse, F3 and F4
         };
 
         private static bool InOutskirts(Vector3 p)
@@ -37,7 +38,11 @@ namespace Scrappaw.Editor
             BuildDen();
             BuildLanding();
             BuildMedicalStore();
-            foreach (var (x, z) in new[] { (81.4f, -79.4f), (96f, -89.6f), (70.4f, -89.6f), (67.4f, 104.8f), (88.8f, 103.4f), (-79.4f, 82f), (-98.4f, 106.4f), (-107.4f, -79f), (-103f, -95f), (-94.8f, 7f) })
+            BuildSecrets();
+            ExitScenery(F3);
+            Prop(F3.x, F3.y + 6.3f, 0f, CulvertMound, new Vector3(6.4f, 2.4f, 2.6f), "Culvert_Mound");
+            ExitScenery(F4);
+            foreach (var (x, z) in new[] { (81.4f, -79.4f), (96f, -89.6f), (70.4f, -89.6f), (67.4f, 104.8f), (88.8f, 103.4f), (-79.4f, 82f), (-98.4f, 106.4f), (-107.4f, -79f), (-103f, -95f), (-94.8f, 7f), (-97.6f, -104.6f), (-67.4f, 112.6f) })
             {
                 float y = Map.Top(x, z);
                 Place(Shared("StormLantern", StormLantern), "LampPost", _room, new Vector3(x, y, z), 0f, Vector3.one);

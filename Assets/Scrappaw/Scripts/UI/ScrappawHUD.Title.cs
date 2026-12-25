@@ -177,7 +177,7 @@ namespace Scrappaw.UI
                     break;
                 case TitlePage.Controls:
                     y = SectionTitle(x, y, TitleW, Glyph.MouseLeft, "Điều khiển");
-                    y = DrawControls(x, y, TitleW, 24f) + 10f;
+                    y = DrawControls(x, y, TitleW, 22f) + 10f;
                     break;
                 case TitlePage.Sound:
                     y = SectionTitle(x, y, TitleW, Glyph.Speaker, "Âm lượng") + 4f;
@@ -269,7 +269,7 @@ namespace Scrappaw.UI
             ("W A S D", "Di chuyển"), ("Ctrl", "Đi khẽ (giữ)"), ("Space", "Lộn né"),
             ("Chuột trái", "Bắn / chém"), ("Chuột phải", "Ngắm kỹ"), ("R", "Nạp đạn"), ("F", "Đánh gần khi cầm súng"),
             ("1 2 3", "Đổi vũ khí"), ("4 5 6", "Chọn đồ ném"), ("G", "Ném (giữ để ngắm)"),
-            ("H", "Hồi máu"), ("L", "Đèn pin"), ("E", "Tương tác"), ("B", "Ba lô"), ("M", "Bản đồ")
+            ("H", "Hồi máu"), ("T", "Đặt bẫy kẹp (giữ)"), ("X", "Đeo mặt nạ"), ("L", "Đèn pin"), ("E", "Tương tác"), ("B", "Ba lô"), ("M", "Bản đồ")
         };
 
         private static float DrawControls(float x, float y, float w, float row)
@@ -301,11 +301,11 @@ namespace Scrappaw.UI
         private static bool DrawSettingsCard(Rect win)
         {
             Ui.Fill(win, Ui.Fade(Palette.UiInk, 0.72f), 16f);
-            var r = new Rect(win.center.x - 370f, win.center.y - 225f, 740f, 450f);
+            var r = new Rect(win.center.x - 370f, win.center.y - 238f, 740f, 476f);
             Ui.Panel(r, 14f);
             Ui.Stripes(new Rect(r.x + 14f, r.y + 2f, r.width - 28f, 4f), Ui.Fade(Palette.UiAccent, 0.6f));
             float y = SectionTitle(r.x + 24f, r.y + 18f, 330f, Glyph.MouseLeft, "Điều khiển") + 4f;
-            DrawControls(r.x + 24f, y, 330f, 25f);
+            DrawControls(r.x + 24f, y, 330f, 23.8f);
             float x = r.x + 386f, w = 330f;
             y = SectionTitle(x, r.y + 18f, w, Glyph.Speaker, "Âm lượng") + 4f;
             float master = SoundSettings.Master, ambient = SoundSettings.Ambient;

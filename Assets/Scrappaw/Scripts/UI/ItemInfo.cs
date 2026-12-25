@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Scrappaw.Core;
 using Scrappaw.Data;
+using Scrappaw.Gameplay;
 using Scrappaw.Inventory;
 
 namespace Scrappaw.UI
@@ -133,6 +134,9 @@ namespace Scrappaw.UI
             if (item.IsAmmo) info.Add(Glyph.Crosshair, "Dùng cho " + GunsUsing(item.id));
             if (item.scarce) info.Add(Glyph.Warning, "Hiếm: hòm quân dụng, két, thùng tiếp tế");
             if (item.id == CharmCatalog.FeatherId) info.Add(Glyph.Ghost, $"Dâng {CharmCatalog.OfferCost} lông ở Bàn Thờ để nhận 1 bùa");
+            if (item.id == LaidTrap.ItemId) info.Add(Glyph.Hand, "Giữ [T] để đặt: giữ chân địch đầu tiên giẫm vào");
+            if (item.id == ItemCatalog.GasMask) info.Add(Glyph.Shield, "Bấm [X] để đeo: qua khí độc mà không mất máu");
+            if (item.id == ItemCatalog.CoinPouch) info.Add(Glyph.Storefront, "Đổi 100 Xu ở bảng xuất kích, trả cho thương nhân dưới hầm");
             if (item.isKey) info.Add(Glyph.Key, "Mang về Căn cứ để lưu vĩnh viễn");
             if (!string.IsNullOrEmpty(item.gunPartOf))
             {

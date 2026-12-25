@@ -22,6 +22,7 @@ namespace Scrappaw.UI
         private DigSpot[] _cachedDigSpots;
         private CrackedWall[] _cachedCrackedWalls;
         private LoreNote[] _cachedNotes;
+        private OneWayGate[] _cachedGates;
         private TurtleCompanion _cachedTurtle;
         private float _cacheRefreshTimer;
 
@@ -60,6 +61,7 @@ namespace Scrappaw.UI
             _cachedDigSpots = FindObjectsByType<DigSpot>(FindObjectsSortMode.None);
             _cachedCrackedWalls = FindObjectsByType<CrackedWall>(FindObjectsSortMode.None);
             _cachedNotes = FindObjectsByType<LoreNote>(FindObjectsSortMode.None);
+            _cachedGates = FindObjectsByType<OneWayGate>(FindObjectsSortMode.None);
             if (_cachedTurtle == null) _cachedTurtle = FindFirstObjectByType<TurtleCompanion>();
         }
 
@@ -106,13 +108,15 @@ namespace Scrappaw.UI
                 return;
             }
             if (!gm.InventoryOpen) { _unlockCard = null; _settingsOpen = false; } // cards on top of the bag close with it
-            bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.OpenStationId != StationId.None || gm.phase == GamePhase.Dead;
+            bool window = gm.MapOpen || gm.InventoryOpen || gm.DeployOpen || gm.OpenStationId != StationId.None || gm.Trading != null || gm.phase == GamePhase.Dead;
 
+            DrawAir(p);
             DrawHurtVignette(p);
             if (!window)
             {
                 DrawWorldMarkers(p, gm);
                 DrawStatus(p, inv);
+                DrawMask(p);
                 if (!gm.InBunker) DrawMiniMap(p, gm);
                 DrawQuestTracker(inv, gm.InBunker ? 12f : MiniMapBottom + 8f);
                 DrawHotbar(p, inv);
@@ -128,6 +132,7 @@ namespace Scrappaw.UI
                 if (gm.MapOpen) DrawFullMap(p, gm, inv);
                 if (gm.DeployOpen) DrawDeploy(gm);
                 if (gm.OpenStationId != StationId.None) DrawStation(gm, inv);
+                if (gm.Trading != null) DrawTrade(gm, inv);
                 if (gm.InventoryOpen) DrawMenu(p, gm, inv);
                 if (gm.phase == GamePhase.Dead) DrawDeathScreen(gm, inv);
                 DrawToast(gm, 8f);
@@ -394,6 +399,7 @@ namespace Scrappaw.UI
             int end = text.StartsWith("[") ? text.IndexOf(']') : -1;
             if (end > 0) { tag = text.Substring(1, end - 1); text = text.Substring(end + 1).Trim(); }
             bool hold = tag.StartsWith("Giữ"), locked = tag == "Khóa", press = tag == "E" || hold;
+            string key = hold && tag.Length > 4 ? tag.Substring(4) : "E";
 
             ItemDef item = p.currentInteractItem;
             string[] icons = item != null ? new[] { item.id } : p.currentInteractIcons;
@@ -408,7 +414,7 @@ namespace Scrappaw.UI
             Ui.Panel(r, 11f);
             float x = r.x + 10f;
             if (hold) { Ui.Text(new Rect(x, r.y, holdW, h), "GIỮ", 11f, Palette.UiAccent, UiFont.Bold); x += holdW; }
-            if (press) { Ui.Keycap(new Rect(x, r.center.y - 14f, 28f, 28f), "E"); x += 38f; }
+            if (press) { Ui.Keycap(new Rect(x, r.center.y - 14f, 28f, 28f), key); x += 38f; }
             else if (locked) { Ui.Glyph(new Rect(x, r.center.y - 12f, 24f, 24f), Glyph.Lock, Palette.UiBad); x += 32f; }
             Ui.FitText(new Rect(x, r.y, textW + 1f, h), text, 15f, Palette.UiTextLight, UiFont.Bold);
             x += textW + 10f;

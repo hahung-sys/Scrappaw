@@ -171,6 +171,8 @@ namespace Scrappaw.UI
                 if (door != null && !door.IsOpen) MapSymbol(map, door.transform.position, big ? 24f : 13f, Glyph.Vault, Palette.BossGold, big ? door.MapName : null);
 
             if (big) DrawSecrets(map);
+            foreach (CrowFlock flock in CrowFlock.All)
+                if (flock.TellsOfEnemy) MapSymbol(map, flock.transform.position, (big ? 24f : 14f) + Mathf.PingPong(Time.unscaledTime * 8f, 4f), Glyph.Warning, Palette.UiBad, big ? "Quạ bay" : null);
 
             var drop = AirdropDirector.Instance;
             if (drop != null)
@@ -249,6 +251,8 @@ namespace Scrappaw.UI
                 if (spot != null && spot.IsFound) MapSymbol(map, spot.transform.position, 20f, Glyph.Hammer, spot.IsDug ? Palette.UiTextMuted : Palette.HouseOchre);
             foreach (CrackedWall wall in _cachedCrackedWalls)
                 if (wall != null && wall.IsFound) MapSymbol(map, wall.transform.position, 20f, Glyph.Bomb, wall.IsOpen ? Palette.UiGood : Palette.UiBad);
+            foreach (OneWayGate gate in _cachedGates)
+                if (gate != null && gate.IsFound) MapSymbol(map, gate.transform.position, 20f, gate.IsOpen ? Glyph.LockOpen : Glyph.Lock, gate.IsOpen ? Palette.UiGood : Palette.UiAccent, "Cổng chốt");
         }
 
         /// <summary>
@@ -461,7 +465,10 @@ namespace Scrappaw.UI
                 LegendDot(x + 238f, y, LedgeColor, "Vách thấp");
                 LegendDot(x + 330f, y, HeightColor(0.7f), "Dốc");
                 y += line;
-                LegendDot(x + 4f, y, FordColor, "Chỗ lội qua suối (chấm)");
+                LegendDot(x + 4f, y, FordColor, "Chỗ lội");
+                LegendGlyph(x + 86f, y, Glyph.Hammer, Palette.HouseOchre, "Chỗ đào");
+                LegendGlyph(x + 180f, y, Glyph.Bomb, Palette.UiBad, "Tường nứt");
+                LegendGlyph(x + 284f, y, Glyph.Scroll, Palette.HeroCream, "Ghi chú");
             }
             y += tight ? 23f : 28f;
             int done = CountCompletedQuests(inv);

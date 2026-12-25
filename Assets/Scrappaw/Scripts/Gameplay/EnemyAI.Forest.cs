@@ -28,7 +28,8 @@ namespace Scrappaw.Gameplay
         /// <summary>True when this enemy fights in one of the ways below.</summary>
         private bool TickForestCombat(Vector3 toP, float dist)
         {
-            if (archetype == EnemyArchetype.Feral) { TickFeral(toP, dist); return true; }
+            if (IsDog) { TickFeral(toP, dist); return true; }
+            if (archetype == EnemyArchetype.BossFox) { TickFox(toP, dist); return true; }
             if (archetype == EnemyArchetype.BossHunter) { TickHunter(toP, dist); return true; }
             if (archetype == EnemyArchetype.Blacksmith) { TickBlacksmith(toP, dist); return true; }
             if (_gun == null || IsSniper) return false;
@@ -84,7 +85,7 @@ namespace Scrappaw.Gameplay
             if (_pounce > 0f)
             {
                 _pounce -= Time.deltaTime;
-                if (_pounce < 0.14f) _cc.Move((_lockedAimDir * 11f + Vector3.down * 9.8f) * Time.deltaTime);
+                if (_pounce < 0.14f && !IsSnared) _cc.Move((_lockedAimDir * 11f + Vector3.down * 9.8f) * Time.deltaTime);
                 if (_pounce > 0f) return;
                 if (dist > ClawReach || Mathf.Abs(Rise) > PlayerController.MeleeHeight || Vector3.Angle(_lockedAimDir, toP) > 70f) return;
                 PlayerController.Instance.TakeDamage(ClawDamage, 0, _player.position, toP.normalized, 3f, gameObject);

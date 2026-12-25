@@ -8,7 +8,7 @@ namespace Scrappaw.Data
         public string title, body, signed;
     }
 
-    /// <summary>What the papers around the market say. Several tell where to look, none is needed to go on.</summary>
+    /// <summary>What the papers around the market and in the forest say. Several tell where to look, none is needed to go on.</summary>
     public static class LoreCatalog
     {
         private static readonly Dictionary<string, LoreText> Texts = new Dictionary<string, LoreText>
@@ -60,6 +60,60 @@ namespace Scrappaw.Data
                 kind = "nhật ký kho", title = "Biên bản bàn giao Hầm Kho Ngầm",
                 body = "Hai hòm đã chuyển vào kho phụ. Cửa cũ bị xây bít bằng gạch. Nhìn vách phía đông từ lối dốc nam sẽ thấy mạch vữa nứt.\n\nĐừng gõ thử. Đội gác nghe thấy cả tiếng khay ốc rơi. Hộp M67 vẫn ở đầu dãy bàn phân loại.",
                 signed = "Mun, tổ phân loại"
+            },
+            ["forest_ranger_cabin"] = new LoreText
+            {
+                kind = "sổ trực", title = "Sổ trực Lán Kiểm Lâm",
+                body = "Thợ Săn Chột đã kéo người chiếm Xưởng Cưa Hoang, vác theo cả khẩu súng máy. Hắn từng đi rừng chung với tôi, giờ lại xua quân lùng khắp lối mòn.\n\nTôi bỏ lán này, rút lên phía bắc giữ chòi canh. Ai định đi qua lối F3 thì nhớ mang theo xà beng hoặc rìu, tay không đừng tốn công ra đó.",
+                signed = "Kiểm lâm Vằn"
+            },
+            ["forest_lake_stilt"] = new LoreText
+            {
+                kind = "giấy nhắn", title = "Giấy nhắn Nhà Sàn",
+                body = "Hôm qua bác Vằn kiểm lâm có ghé qua đây lấy ít đồ rồi đi ngay. Bác bảo đám lính của Thợ Săn Chột đang sục quanh Hồ Nước Lặng, ở lại nhà sàn không yên đâu.\n\nBác dặn nếu chạm mặt tuần tra thì cứ đi ngồi vào bụi rậm, bụi cây che được mình. Tôi nghe lời bác, dọn đi khỏi đây luôn.",
+                signed = "Bà Tam, chủ nhà sàn"
+            },
+            ["forest_watchtower"] = new LoreText
+            {
+                kind = "nhật ký chòi", title = "Nhật ký Chòi Đồi Trung Tâm",
+                body = "Đứng trên chòi nhìn rõ cả mái Xưởng Cưa Hoang. Lão Chột vẫn ngồi lì trong đó với khẩu súng máy, chẳng tự ra mặt mà toàn sai lính đi lùng.\n\nTôi không cần ống nhòm cũng biết chúng ở đâu: cứ thấy đàn quạ bay lên là có người chạy gần đó. Lát nữa tôi sẽ cắt qua đường đèo sang tháp viễn thông.",
+                signed = "Kiểm lâm Vằn"
+            },
+            ["forest_pass_camp"] = new LoreText
+            {
+                kind = "sổ đổi ca", title = "Sổ đổi ca Trại Phỉ",
+                body = "Ca trực yên ắng mãi mới nghe loảng xoảng một tiếng rồi im bặt. Mấy đứa mới cứ hay chủ quan: dây lon ở Trại Phỉ chỉ kêu một lần thôi, không chạy ra ngay là mất hút.\n\nRa tới nơi chẳng thấy bóng ai, chỉ thấy mấy cái lon nằm im trên lối sang tháp viễn thông. Lại là lão kiểm lâm lẻn qua rồi.",
+                signed = "Mèo Xám, gác đèo"
+            },
+            ["forest_radio_tower"] = new LoreText
+            {
+                kind = "ghi chú", title = "Ghi chú chân Tháp Rỉ Sét",
+                body = "Đã tới được chân tháp nhưng nghe tiếng lính của lão Chột kéo lên từ phía đèo nên chưa kịp làm xong. Ai đến sau nhớ bật tháp lên: bật được thì F4 có điện và có thêm tiếp tế.\n\nXưa tôi với lão Chột cùng dựng trạm này, giờ hắn chiếm Xưởng Cưa Hoang còn tôi phải vòng lại tháo bẫy của hắn.",
+                signed = "Kiểm lâm Vằn"
+            },
+            ["forest_sawmill"] = new LoreText
+            {
+                kind = "tờ lệnh", title = "Lệnh của Thợ Săn Chột",
+                body = "Ba cái bẫy kẹp quanh xưởng lại bị tháo gọn. Mấy đứa mới tưởng đặt xong là yên, bẫy kẹp gỡ được chứ có khóa chết đâu. Rừng này chỉ có lão Vằn quen tay kiểu đó.\n\nTao chột một mắt chứ không mù. Tụi bay kéo ra canh bờ suối, chặn lão lại. Mặt xưởng này để tao với khẩu súng máy giữ.",
+                signed = "Thợ Săn Chột"
+            },
+            ["forest_stream_ford"] = new LoreText
+            {
+                kind = "trang sổ ướt", title = "Trang sổ nhét khe đá",
+                body = "Lính của lão Chột đã đứng kín trên bờ, chĩa súng xuống khe. Đi trên cầu lúc này là lộ mình ngay. Tôi nhét lại trang sổ kiểm lâm ở bãi đá rồi men theo lòng suối: lội suối chậm nhưng khuất sau bờ đất.\n\nKhông biết có qua nổi khúc ngoặt phía trước không. Nếu thoát được, tôi sẽ quay lại tìm sổ.",
+                signed = "Không ký tên"
+            },
+            ["forest_cellar_trader"] = new LoreText
+            {
+                kind = "bảng giá", title = "Luật quầy hầm ngầm",
+                body = "Ba điều rõ ràng trước khi hỏi mua: chỉ nhận Túi Xu trong ba lô, tuyệt đối không ghi nợ, và đừng nổ súng trong quầy kẻo sập trần. À, hôm rồi ta có thấy một ông kiểm lâm già lặng lẽ đi qua lối cống ngầm này.",
+                signed = "Ông Ba Mũ Trùm"
+            },
+            ["forest_cellar_log"] = new LoreText
+            {
+                kind = "sổ trực hầm", title = "Báo cáo rò khí kho ngầm",
+                body = "Ống hóa chất bên hành lang phía đông vừa nứt toác, khí xanh xì ra mù mịt, đứng gần thôi đã muốn rớt phổi. Mấy chiếc Mặt Nạ Phòng Độc lại bị dời hết lên kho mặt đất từ sáng. Ai muốn băng qua thì nhớ lên lấy mặt nạ trước. Hết đoạn khí độc là phòng sạch, bên trong có nắp cống ngầm rút thẳng ra ngoài.",
+                signed = "Lính kho ca đêm"
             },
         };
 

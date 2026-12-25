@@ -53,13 +53,17 @@ namespace Scrappaw.Gameplay
         public override void Interact(PlayerController p)
         {
             if (!IsArmed || _taken) return;
-            ItemDef part = ItemCatalog.Get(Random.value < 0.6f ? "screw" : "metal_pipe");
+            ItemDef item = ItemCatalog.Get(LaidTrap.ItemId);
+            var inv = InventorySystem.Instance;
+            if (inv == null || !inv.TryAddItem(item))
+            {
+                GameManager.Instance?.PushToast("Ba lô đầy! Mở [B] dọn chỗ rồi gỡ bẫy.");
+                return;
+            }
             Show(false, true);
             AudioSynth.PlayAt("clink", transform.position, 0.6f);
-            if (InventorySystem.Instance != null && InventorySystem.Instance.TryAddItem(part, 1))
-                FloatingCombatText.Spawn(transform.position, "+1", part.RarityColor(), 1.1f, part.id);
-            else
-                GameManager.Instance?.PushToast("Đã gỡ bẫy, nhưng ba lô đầy nên phải bỏ lại phụ tùng.");
+            FloatingCombatText.Spawn(transform.position, "+1", item.RarityColor(), 1.1f, item.id);
+            GameManager.Instance?.PushToast("Bẫy đã vào ba lô. Giữ [T] để đặt chặn đường địch.", item.id);
         }
     }
 }

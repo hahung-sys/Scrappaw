@@ -65,7 +65,7 @@ namespace Scrappaw.Editor
             var surface = _map.gameObject.AddComponent<NavMeshSurface>();
             surface.collectObjects = CollectObjects.Children;
             surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
-            surface.BuildNavMesh();
+            BakeWays(surface);
             AssetDatabase.DeleteAsset(NavPath);
             AssetDatabase.CreateAsset(surface.navMeshData, NavPath);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -73,6 +73,30 @@ namespace Scrappaw.Editor
             RaidScenes.Register();
             AssetDatabase.SaveAssets();
             Debug.Log("[SCRAPPAW] Built Map 2 + NavMesh at " + path);
+        }
+
+        /// <summary>
+        /// As NavMeshSurface bakes it, but with a lower step: with the project's 0.75 m, rounded to voxels, the way led straight
+        /// up the 0.8 m ledges around the camp, where nobody can walk.
+        /// </summary>
+        private static void BakeWays(NavMeshSurface surface)
+        {
+            const float step = 0.45f;
+            var sources = new List<NavMeshBuildSource>();
+            NavMeshBuilder.CollectSources(_map, surface.layerMask, surface.useGeometry, surface.defaultArea, new List<NavMeshBuildMarkup>(), sources);
+            sources.RemoveAll(s => s.component != null && (s.component.TryGetComponent(out NavMeshObstacle _) || s.component.TryGetComponent(out NavMeshAgent _)));
+            NavMeshBuildSettings settings = surface.GetBuildSettings();
+            settings.agentClimb = step;
+            Physics.SyncTransforms();
+            var around = new Bounds(_map.position, Vector3.zero);
+            foreach (Collider c in _map.GetComponentsInChildren<Collider>()) around.Encapsulate(c.bounds);
+            around.Expand(1f);
+            around.center -= _map.position;
+            NavMeshData data = NavMeshBuilder.BuildNavMeshData(settings, sources, around, _map.position, _map.rotation);
+            data.name = surface.gameObject.name;
+            surface.RemoveData();
+            surface.navMeshData = data;
+            surface.AddData();
         }
 
         /// <summary>Meshes made from here on go into this file. Several files, because GitHub refuses big ones.</summary>
@@ -175,8 +199,10 @@ namespace Scrappaw.Editor
         }
 
         // ---------------------------------------------------------------- loot
-        private static readonly Vector2 F1 = new Vector2(-88f, -1f), F2 = new Vector2(88f, -72f), F3 = new Vector2(92f, 70f), F4 = new Vector2(70f, 84f);
-        private static readonly Vector2[] Clear = { F1, F2, F4, new Vector2(40f, -62f), new Vector2(-40f, -58f), new Vector2(36f, 22f), new Vector2(72f, -30f) };
+        private static readonly Vector2 F1 = new Vector2(-88f, -1f), F2 = new Vector2(88f, -72f), F3 = new Vector2(-102f, -108f), F4 = new Vector2(-62.5f, 114.3f);
+        /// <summary>Where the cable winch used to stand. The trees around it were planted with it there.</summary>
+        private static readonly Vector2 OldWinch = new Vector2(70f, 84f);
+        private static readonly Vector2[] Clear = { F1, F2, OldWinch, new Vector2(40f, -62f), new Vector2(-40f, -58f), new Vector2(36f, 22f), new Vector2(72f, -30f) };
 
         private static void BuildLootAndExtracts()
         {
@@ -242,14 +268,18 @@ namespace Scrappaw.Editor
             Loose("fish_can", -111f, -75f, "food");
             ScrappawSetupEditor.MakeLoosePickup(root, On(-109.9f, -72.4f, 0.95f), "key_medroom", "meds", 0.7f, 0f); // on the boat builder's table
             BuildMedDoor(root);
+            MakeSecrets(root);
             foreach (Vector2 p in RungCamLayout.Pumps) ScrappawSetupEditor.MakeFuelPump(root, On(p.x, p.y, 0f));
+
+            MakeCellar(root);
 
             Extract("F1", "F1: Bến Xuồng Ven Hồ", F1, 10f, false, false, false);
             Extract("F2", "F2: Trạm Chắn Quốc Lộ Cũ", F2, 10f, false, false, false);
-            Extract("F3", "F3: Cửa Cống Thượng Nguồn", F3, 5f, true, false, true);
+            Extract("F3", "F3: Cửa Cống Bến Thuyền", F3, 5f, true, false, true);
             Extract("F4", "F4: Trạm Tời Cáp Chở Gỗ", F4, 7f, false, true, true);
+            Extract("F5", "F5: Cống Ngầm Bìa Rừng", RungCamLayout.Cellar + RungCamLayout.CellarExit, 8f, false, false, true);
             void Extract(string id, string name, Vector2 at, float time, bool crowbar, bool power, bool always)
-                => ScrappawSetupEditor.MakeExtract(root, id, name, On(at.x, at.y, id == "F3" ? 0.12f : 0.05f), time, crowbar, power, always);
+                => ScrappawSetupEditor.MakeExtract(root, id, name, On(at.x, at.y, 0.05f), time, crowbar, power, always);
         }
 
         // ---------------------------------------------------------------- shapes

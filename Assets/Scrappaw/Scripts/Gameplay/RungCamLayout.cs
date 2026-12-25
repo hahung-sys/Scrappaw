@@ -5,7 +5,7 @@ namespace Scrappaw.Gameplay
 {
     /// <summary>
     /// Single source of truth for Map 2 "Rừng Cấm Ngoại Ô" (250 x 250 m): ground levels, stream, zones, enemies and
-    /// supply drops. A stream runs from the lake in the west to a sewer grate in the north-east and cuts off the south.
+    /// supply drops. A stream runs from the lake in the west to the north-east and cuts off the south.
     /// </summary>
     public static class RungCamLayout
     {
@@ -50,6 +50,40 @@ namespace Scrappaw.Gameplay
         /// <summary>Behind the locked doors: nothing in there can be reached through the walls.</summary>
         public static readonly Rect MedRoomFloor = new Rect(-95.2f, 9.6f, 6.4f, 5.4f), VaultFloor = new Rect(-27.6f, 74f, 11.6f, 12f);
 
+        /// <summary>The bolted gate at the back of the camp and what the forest hides.</summary>
+        public static readonly PlaceDef CampGate = new PlaceDef("forest_gate_camp", -70.8f, 61.4f);
+        /// <summary>The ground there was level when the old wood was planted.</summary>
+        public static readonly Rect LateRamp = new Rect(-72.4f, 61.9f, 3.2f, 3.2f);
+        public static readonly Vector2 Blockhouse = new Vector2(-40f, 114.6f);
+        public static readonly PlaceDef BlockhouseWall = new PlaceDef("forest_blockhouse", Blockhouse.x, Blockhouse.y - 2.8f);
+        public static readonly Rect BlockhouseFloor = new Rect(Blockhouse.x - 3.3f, Blockhouse.y - 2.6f, 6.6f, 5.4f);
+        // The cellar under the army store. Everything in it is given from its middle
+        public static readonly Vector2 Cellar = new Vector2(260f, 110f);
+        public static readonly Vector2 CellarLadder = new Vector2(-20.2f, 8.8f), CellarMerchant = new Vector2(-13.6f, 7.1f), CellarExit = new Vector2(20.5f, 1f);
+        /// <summary>The bad air in the corridor.</summary>
+        public static readonly Rect CellarGas = new Rect(4.6f, -3f, 10f, 6f);
+        public static Vector3 Under(float x, float z, float above = 0.1f) => new Vector3(Cellar.x + x, above, Cellar.y + z);
+
+        public static readonly PlaceDef[] DigSpots =
+        {
+            new PlaceDef("forest_dig_landing", -118.4f, -68.6f, 20f), new PlaceDef("forest_dig_east", 117f, -19f, 70f), new PlaceDef("forest_dig_north", 27.6f, 113.4f, -30f)
+        };
+        /// <summary>The papers of the lost ranger and of those who looked for him.</summary>
+        public static readonly PlaceDef[] Notes =
+        {
+            new PlaceDef("forest_ranger_cabin", -18.7f, -76.3f, 12f, 0.03f), new PlaceDef("forest_lake_stilt", -84f, 13.2f, -10f, 0.03f), new PlaceDef("forest_watchtower", 8.3f, 21.7f, 20f, 0.03f),
+            new PlaceDef("forest_pass_camp", -56.8f, 53f, -20f, 0.02f), new PlaceDef("forest_radio_tower", 55f, 45.6f, 15f, 0.02f), new PlaceDef("forest_sawmill", 8.6f, 81.4f, -8f, 0.03f),
+            new PlaceDef("forest_stream_ford", 62.6f, -5.6f, 30f, 0.14f),
+            new PlaceDef("forest_cellar_trader", Cellar.x - 17.4f, Cellar.y + 5.4f, 16f, 0.05f), new PlaceDef("forest_cellar_log", Cellar.x + 2.6f, Cellar.y - 3.8f, -14f, 0.05f)
+        };
+        /// <summary>Dead trees with crows on them: x, z, yaw. Beside the trails, a running cat passes under them.</summary>
+        public static readonly Vector3[] CrowTrees =
+        {
+            new Vector3(8.4f, -56f, 10f), new Vector3(-42.6f, 17f, 60f), new Vector3(29f, 54.4f, -20f), new Vector3(-96.6f, 71f, 35f), new Vector3(112.6f, -8f, -40f), new Vector3(-12f, 104.4f, 15f)
+        };
+        /// <summary>Strings of cans across both ways up into the camp: x, z, yaw.</summary>
+        public static readonly Vector3[] CanLines = { new Vector3(-60f, 34f, 0f), new Vector3(-41.3f, 50f, 90f) };
+
         private static readonly TerrainPiece[] Pieces =
         {
             // Out of the stream bed
@@ -73,7 +107,8 @@ namespace Scrappaw.Gameplay
             Slope("Sawmill_RampS", -4f, 58.5f, 7f, 5f, 0f, 0f, SawmillFloor), Slope("Sawmill_RampE", 23.5f, 74f, 5f, 5f, -90f, 0f, SawmillFloor),
             // Camp on the pass
             Block("Camp", -60f, 50f, 30f, 24f, CampFloor),
-            Slope("Camp_RampS", -60f, 36.5f, 6f, 3f, 0f, 0f, CampFloor), Slope("Camp_RampE", -43.5f, 50f, 6f, 3f, -90f, 0f, CampFloor)
+            Slope("Camp_RampS", -60f, 36.5f, 6f, 3f, 0f, 0f, CampFloor), Slope("Camp_RampE", -43.5f, 50f, 6f, 3f, -90f, 0f, CampFloor),
+            Slope("Camp_RampN", CampGate.x, 63.5f, 3.2f, 3f, 180f, 0f, CampFloor) // behind the gate
         };
 
         // From the outlet over the three bridges to every place, and the old road to the checkpoint in the south-east
@@ -105,12 +140,18 @@ namespace Scrappaw.Gameplay
             Path(65f, 9f, 66f, 7f),
             Path(66f, -10f, 68f, -20f, 66f, -36f, 66f, -50f, 72f, -70f),
             Path(4f, -86f, 18f, -96f, 44f, -104f, 80f, -106f, 104f, -98f),
-            Path(-5f, -88f, -18f, -93f, -44f, -106f, -80f, -104f, -108f, -83f)
+            Path(-5f, -88f, -18f, -93f, -44f, -106f, -80f, -104f, -108f, -83f),
+            Path(-70.8f, 65.4f, -73f, 71f, -80f, 77f, -91.6f, 80f), // from the gate of the camp to the timber yard
+            // To the ways out in the far corners
+            Path(-90f, -96.5f, -94f, -103.4f, -98.5f, -107.4f),
+            Path(-62f, 110f, -62.4f, 112f)
         };
         /// <summary>Where a trail goes on through the water, from the top of one slope to the top of the other.</summary>
         private static readonly Vector2[][] Fords = { Path(65.6f, 8f, 66f, 7.5f, 66f, -9f, 66f, -10f), Path(110f, 80f, 110f, 112f) };
         /// <summary>So many of the trails belong to the old middle of the map: the trees there were planted around these.</summary>
         public const int CoreTrails = 11, CoreZones = 6, CoreEnemies = 19;
+        /// <summary>The same for the ring around it. Trails after these only take trees away.</summary>
+        public const int PlantedTrails = 27;
         public const float CoreHalf = 100f;
 
         /// <summary>Things of the forest floor: x, z, yaw.</summary>
@@ -138,13 +179,18 @@ namespace Scrappaw.Gameplay
         public static readonly RaidMapDef Map = new RaidMapDef
         {
             id = RaidMapId.RungCam, sceneName = "RungCamNgoaiO", number = "Khu 2", name = "Rừng Cấm Ngoại Ô", place = "Rừng Cấm",
-            features = "Đồi cao, suối trũng, xưởng cưa • 250 × 250 m",
+            features = "Đồi, suối, xưởng cưa, hầm quân nhu • 250 × 250 m",
             half = 125f, rolledExtracts = new[] { "F1", "F2" },
             powerHint = "Tời cáp chưa có điện, hãy bật Tháp Viễn Thông!",
             stream = Stream, streamBed = StreamBed, pieces = Pieces, trails = Trails, fords = Fords, lake = DeepWater,
             covered = new[] { new Rect(-20f, -77.1f, 8f, 2.6f), new Rect(-88.5f, 13f, 9f, 3f), new Rect(-27.6f, 80f, 47.6f, 6.4f), // ranger's hut, lake house, sawmill
                 new Rect(81.5f, -87.75f, 13f, 7.5f), new Rect(71f, -93.2f, 8f, 2.4f), new Rect(85f, -96f, 10f, 2.7f), new Rect(69f, 114.5f, 12f, 2.7f),
                 new Rect(-74.5f, 84.8f, 7f, 2.2f), new Rect(-116.5f, -73f, 8f, 2.3f), new Rect(-95.2f, 9.4f, 6.4f, 5.6f) }, // petrol station, army hut, cabin, boat shed, medical store
+            cellar = new CellarDef
+            {
+                area = new Rect(Cellar.x - 40f, Cellar.y - 40f, 80f, 80f), hatch = At(Hatch.x, Hatch.y - 4.7f), foot = Under(CellarLadder.x, CellarLadder.y - 1.6f),
+                zone = Zone("cellar", "Hầm Quân Nhu", "HẦM QUÂN NHU", "Thương nhân • Khí độc • Cống Ngầm F5", Cellar.x, Cellar.y, 80f, 80f, Palette.EnemyGuard, 2)
+            },
             openZone = Zone("woods", "Rừng Già & Khe Suối", "RỪNG", "Đường mòn giữa các phân khu", 0f, 0f, 250f, 250f, Palette.PropAwningSage, 1),
             zones = new[]
             {
@@ -156,8 +202,8 @@ namespace Scrappaw.Gameplay
                 Zone("sawmill", "Xưởng Cưa Hoang", "XƯỞNG CƯA", "Thợ Săn Chột • Phòng két", -4f, 73f, 56f, 38f, Palette.WallBrick, 3),
                 Zone("gas", "Trạm Xăng & Gara Rừng", "TRẠM XĂNG", "Đồ nghề, phụ tùng • Dễ bị úp sọt", 89.5f, -82f, 47f, 60f, Palette.PropGasRed, 1),
                 Zone("army", "Kho Quân Nhu & Sân Cửa Hầm", "QUÂN NHU", "Súng đạn, máy móc • Lính gác", 72f, 108f, 32f, 20f, Palette.EnemyGuard, 2),
-                Zone("den", "Bãi Gỗ & Hang Thú", "HANG THÚ", "Đồ thợ rừng, rác quý • Chó hoang", -91.5f, 98.5f, 53f, 37f, Palette.PropCrateWood, 2),
-                Zone("dock", "Bến Thuyền Cũ", "BẾN THUYỀN", "Hàng ghe mắc cạn • Ít chỗ nấp", -109.5f, -84.5f, 17f, 55f, Palette.ArmorBlue, 1)
+                Zone("den", "Bãi Gỗ & Hang Thú", "HANG THÚ", "Tời cáp F4 • Đồ thợ rừng • Chó hoang", -87.5f, 98.5f, 61f, 37f, Palette.PropCrateWood, 2),
+                Zone("dock", "Bến Thuyền Cũ", "BẾN THUYỀN", "Cửa cống F3 • Hàng ghe mắc cạn", -109.5f, -84.5f, 17f, 55f, Palette.ArmorBlue, 1)
             },
             enemySpawns = new[]
             {
@@ -190,9 +236,20 @@ namespace Scrappaw.Gameplay
                 new EnemySpawnDef(EnemyArchetype.Rusher, At(112f, -46f), At(112f, -46f), At(109f, -22f), At(106f, 6f)).With("gun_uzi"),
                 new EnemySpawnDef(EnemyArchetype.Guard, At(75f, 108.4f), At(75f, 108.4f), At(62f, 107.6f), At(86f, 105f)).With("gun_ak74m"),
                 new EnemySpawnDef(EnemyArchetype.ForestScout, At(56f, 105f), At(56f, 105f), At(64f, 104.4f)).With("gun_mosin"),
-                new EnemySpawnDef(EnemyArchetype.Feral, At(-106f, 103f), At(-106f, 103f), At(-98f, 97f), At(-110f, 93f)),
-                new EnemySpawnDef(EnemyArchetype.Feral, At(-109f, 101f), At(-109f, 101f), At(-101f, 95f), At(-113f, 91f)),
-                new EnemySpawnDef(EnemyArchetype.Scav, At(-105f, -88f), At(-105f, -88f), At(-103.6f, -73f), At(-114f, -82f)).With("gun_glock19")
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-99f, 98f), At(-99f, 98f), At(-92.6f, 90.6f), At(-107f, 95f)).Feuding(),
+                new EnemySpawnDef(EnemyArchetype.Feral, At(-101.6f, 96f), At(-101.6f, 96f), At(-94.6f, 88.8f), At(-109.6f, 93f)).Feuding(),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-105f, -88f), At(-105f, -88f), At(-103.6f, -73f), At(-114f, -82f)).With("gun_glock19"),
+                // the timber yard: bandits against the beasts, and the fox who rules the place
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-80.4f, 84.4f), At(-80.4f, 84.4f), At(-88f, 90.8f), At(-90.4f, 76f)).With("gun_glock19").Feuding(),
+                new EnemySpawnDef(EnemyArchetype.Scav, At(-82f, 80f), At(-82f, 80f), At(-83.6f, 92.8f), At(-91.6f, 72f)).With("gun_sawnoff").Feuding(),
+                new EnemySpawnDef(EnemyArchetype.BossFox, At(-107.4f, 100.6f), At(-107.4f, 100.6f), At(-101f, 104f), At(-111f, 94.6f)),
+                // the northern trail: a marksman with two hounds
+                new EnemySpawnDef(EnemyArchetype.Marksman, At(4f, 109.6f), At(4f, 109.6f), At(30f, 108.4f), At(-22f, 108.6f)).With("gun_mosin").Pack(1),
+                new EnemySpawnDef(EnemyArchetype.Hound, At(2.4f, 111f), At(2.4f, 111f)).Pack(1),
+                new EnemySpawnDef(EnemyArchetype.Hound, At(2.4f, 108f), At(2.4f, 108f)).Pack(1),
+                // the cellar: the store behind the merchant's corner
+                new EnemySpawnDef(EnemyArchetype.Guard, Under(-4f, 5.6f), Under(-4f, 5.6f), Under(2f, 5.4f), Under(1.6f, -3.6f)).With("gun_ak74m"),
+                new EnemySpawnDef(EnemyArchetype.Rusher, Under(-1f, -4f), Under(-1f, -4f), Under(-9f, -4f), Under(-9f, 5.4f)).With("gun_uzi")
             },
             relays = new[]
             {

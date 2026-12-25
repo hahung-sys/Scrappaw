@@ -1095,11 +1095,11 @@ namespace Scrappaw.Editor
         // ------------------------------------------------------------------ secrets
 
         /// <summary>Something with an id of the layout, standing on the floor there.</summary>
-        private static GameObject MakePlace(Transform parent, string kind, PlaceDef place)
+        private static GameObject MakePlace(Transform parent, string kind, PlaceDef place, RaidMapDef map)
         {
             var root = new GameObject($"{kind}_{place.id}");
             root.transform.SetParent(parent);
-            root.transform.SetPositionAndRotation(new Vector3(place.x, HemChoCuLayout.Map.Top(place.x, place.z) + place.lift, place.z), Quaternion.Euler(0f, place.yaw, 0f));
+            root.transform.SetPositionAndRotation(new Vector3(place.x, (map ?? HemChoCuLayout.Map).Top(place.x, place.z) + place.lift, place.z), Quaternion.Euler(0f, place.yaw, 0f));
             return root;
         }
 
@@ -1111,9 +1111,9 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Fills a gap in a wall. The looks come from DistrictBuilder.DressFinds, as for everything here.</summary>
-        private static void BuildCrackedWall(Transform parent, PlaceDef place)
+        internal static void BuildCrackedWall(Transform parent, PlaceDef place, RaidMapDef map = null, Rect room = default)
         {
-            GameObject root = MakePlace(parent, "CrackedWall", place);
+            GameObject root = MakePlace(parent, "CrackedWall", place, map);
             var reach = root.AddComponent<BoxCollider>();
             reach.isTrigger = true;
             reach.center = new Vector3(0f, 1.2f, 0f);
@@ -1121,7 +1121,7 @@ namespace Scrappaw.Editor
             AddBoxObstacle(root, new Vector3(0f, CrackedWall.Height * 0.5f, 0f), new Vector3(CrackedWall.Width, CrackedWall.Height, 0.8f));
             var wall = root.AddComponent<CrackedWall>();
             wall.placeId = place.id;
-            wall.room = place.id switch
+            wall.room = room.width > 0f ? room : place.id switch
             {
                 "motel_store" => HemChoCuLayout.MotelStore,
                 "depot_store" => HemChoCuLayout.DepotStore,
@@ -1131,9 +1131,9 @@ namespace Scrappaw.Editor
             wall.broken = MakeChild("Broken", root.transform);
         }
 
-        private static void BuildDigSpot(Transform parent, PlaceDef place)
+        internal static void BuildDigSpot(Transform parent, PlaceDef place, RaidMapDef map = null)
         {
-            GameObject root = MakePlace(parent, "DigSpot", place);
+            GameObject root = MakePlace(parent, "DigSpot", place, map);
             var reach = root.AddComponent<SphereCollider>();
             reach.isTrigger = true;
             reach.radius = 1f;
@@ -1143,16 +1143,16 @@ namespace Scrappaw.Editor
             spot.dug = MakeChild("Dug", root.transform);
         }
 
-        private static void BuildLoreNote(Transform parent, PlaceDef place)
+        internal static void BuildLoreNote(Transform parent, PlaceDef place, RaidMapDef map = null)
         {
-            GameObject root = MakePlace(parent, "LoreNote", place);
+            GameObject root = MakePlace(parent, "LoreNote", place, map);
             var reach = root.AddComponent<SphereCollider>();
             reach.isTrigger = true;
             reach.radius = 0.6f;
             root.AddComponent<LoreNote>().placeId = place.id;
         }
 
-        private static void BuildGrenadeBox(Transform parent, Vector3 pos)
+        internal static void BuildGrenadeBox(Transform parent, Vector3 pos)
         {
             var root = new GameObject("GrenadeBox");
             root.transform.SetParent(parent);
@@ -1321,7 +1321,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Solid props outside the baked map root must carve the NavMesh or AI walks into them.</summary>
-        private static void AddBoxObstacle(GameObject go, Vector3 localCenter, Vector3 localSize)
+        internal static void AddBoxObstacle(GameObject go, Vector3 localCenter, Vector3 localSize)
         {
             var obs = go.AddComponent<NavMeshObstacle>();
             obs.shape = NavMeshObstacleShape.Box;

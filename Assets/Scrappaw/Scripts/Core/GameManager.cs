@@ -27,6 +27,7 @@ namespace Scrappaw.Core
         public bool MapOpen { get; private set; }
         public bool DeployOpen { get; private set; } // choice of the raid's light and weather
         public StationId OpenStationId { get; private set; } // station of the bunker wings whose window is open
+        public RaidMerchant Trading { get; private set; } // whose wares are on show, null: nobody's
         public RaidMood raidMood = RaidMood.Dusk;
         public RaidMapId raidMap = RaidMapId.HemChoCu; // chosen for the next raid
         /// <summary>Signal relay the next raid begins at, null: the usual way in. Lasts as long as the window is open.</summary>
@@ -36,7 +37,7 @@ namespace Scrappaw.Core
         public const int ShopTab = 2, WorkshopTab = 4; // bunker only
         public int ActiveMenuTab { get; set; }
         public bool IsRaidActive => phase == GamePhase.Playing && !InBunker;
-        public bool IsUiBlocking => InventoryOpen || MapOpen || DeployOpen || OpenStationId != StationId.None || _climbing || phase != GamePhase.Playing;
+        public bool IsUiBlocking => InventoryOpen || MapOpen || DeployOpen || OpenStationId != StationId.None || Trading != null || _climbing || phase != GamePhase.Playing;
 
         public bool HasMapPing { get; private set; }
         public Vector3 MapPingWorld { get; private set; }
@@ -52,7 +53,7 @@ namespace Scrappaw.Core
         /// <summary>0 = clear, 1 = black. Covers the jump from the manhole to the bunker.</summary>
         public float ScreenFade { get; private set; }
         private bool _climbing;
-        private int _deployFrame;
+        private int _deployFrame, _tradeFrame;
 
         /// <summary>Set before the scene loads by automated tests, which start right in the bunker.</summary>
         public static bool SkipTitle;
@@ -269,7 +270,8 @@ namespace Scrappaw.Core
                     ToggleMap(!MapOpen);
                     AudioSynth.Play("reload", 0.35f, 0.12f);
                 }
-                else if (kb.escapeKey.wasPressedThisFrame && (InventoryOpen || MapOpen || OpenStationId != StationId.None)) CloseWindows();
+                else if (kb.escapeKey.wasPressedThisFrame && (InventoryOpen || MapOpen || OpenStationId != StationId.None || Trading != null)) CloseWindows();
+                else if (kb.eKey.wasPressedThisFrame && Trading != null && Time.frameCount > _tradeFrame + 1) CloseTrade(); // not the press that opened it
             }
 
             if (!_climbing && ScreenFade > 0f)
@@ -325,6 +327,47 @@ namespace Scrappaw.Core
         {
             InventoryOpen = MapOpen = DeployOpen = false;
             OpenStationId = StationId.None;
+            Trading = null;
+        }
+
+        public void OpenTrade(RaidMerchant merchant)
+        {
+            if (!IsRaidActive || _climbing || Time.frameCount <= _tradeFrame + 1) return; // the press that closed it
+            CloseWindows();
+            Trading = merchant;
+            _tradeFrame = Time.frameCount;
+            AudioSynth.Play("reload", 0.35f, 0.12f);
+        }
+
+        public void CloseTrade()
+        {
+            Trading = null;
+            _tradeFrame = Time.frameCount;
+        }
+
+        /// <summary>Through a hatch to somewhere else on the same map, behind a black screen.</summary>
+        public void TakePassage(Vector3 to, float yaw)
+        {
+            if (IsRaidActive && !_climbing) StartCoroutine(Passage(to, yaw));
+        }
+
+        private IEnumerator Passage(Vector3 to, float yaw)
+        {
+            _climbing = true;
+            CloseWindows();
+            ClearExtractStatus();
+            for (; ScreenFade < 1f; ScreenFade += Time.unscaledDeltaTime / 0.3f) yield return null;
+            ScreenFade = 1f;
+            var p = PlayerController.Instance;
+            if (IsRaidActive && p != null) // it may have been shot on the way
+            {
+                TeleportPlayer(p, to);
+                p.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                AudioSynth.Play("clang", 0.4f, 0.1f);
+                yield return null;
+                yield return null;
+            }
+            _climbing = false;
         }
 
         /// <summary>The window of a station in the bunker wings, built or not.</summary>
@@ -409,6 +452,7 @@ namespace Scrappaw.Core
             if (kb.digit1Key.wasPressedThisFrame) raidMood = RaidMood.Dusk;
             else if (kb.digit2Key.wasPressedThisFrame) raidMood = RaidMood.Night;
             else if (kb.digit3Key.wasPressedThisFrame) raidMood = RaidMood.Rain;
+            else if (kb.digit4Key.wasPressedThisFrame) raidMood = RaidMood.Storm;
             else if (kb.qKey.wasPressedThisFrame) ChooseMap((RaidMapId)(((int)raidMap + 1) % RaidMaps.All.Length));
             else if (kb.rKey.wasPressedThisFrame) NextStart();
             else if (kb.escapeKey.wasPressedThisFrame) DeployOpen = false;
@@ -621,6 +665,7 @@ namespace Scrappaw.Core
             // Enemies keep shooting behind the result screen: a finished raid must not turn into a death.
             if (!IsRaidActive) return;
             phase = GamePhase.Dead;
+            CloseWindows();
             ClearExtractStatus();
             InventorySystem.Instance?.OnPlayerDeathApplyLoss(difficulty == GameDifficulty.Chill);
             if (difficulty == GameDifficulty.Chill) InventorySystem.Instance?.UnloadScarceRounds();
@@ -744,6 +789,8 @@ namespace Scrappaw.Core
                 it.ResetForRaid();
             foreach (var barrel in FindObjectsByType<GasBarrel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 barrel.ResetForRaid();
+
+            CrowFlock.ResetAll();
 
             RandomizeExtracts();
             AirdropDirector.Instance?.ScheduleForNewRaid();

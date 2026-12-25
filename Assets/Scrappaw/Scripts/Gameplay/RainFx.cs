@@ -12,19 +12,22 @@ namespace Scrappaw.Gameplay
     {
         private const float DropsPerSecond = 1000f, RingsPerSecond = 480f, FallSeconds = 0.42f;
         private const float OpenVolume = 0.13f, CoveredVolume = 0.07f;
-        private static readonly Vector3 Fall = new Vector3(-3.2f, -21f, -1f);
+        private const float StormMore = 1.6f, StormLouder = 1.5f;
+        private static readonly Vector3 Shower = new Vector3(-3.2f, -21f, -1f), Gale = new Vector3(-11.5f, -22f, -2.4f);
 
         private ParticleSystem _drops, _rings;
         private AudioSource _sound;
         private float _level; // before the player's own setting
         private Camera _cam;
+        private RaidMapDef _map;
         private float _dropsDue, _ringsDue;
+        private static bool Storming => GameManager.Instance != null && GameManager.Instance.Mood.storm;
 
         private void Awake()
         {
             _cam = Camera.main;
-            _drops = Make("Drops", Streak(), 480, ParticleSystemRenderMode.Stretch);
-            _rings = Make("Rings", Ring(), 240, ParticleSystemRenderMode.HorizontalBillboard);
+            _drops = Make("Drops", Streak(), 800, ParticleSystemRenderMode.Stretch);
+            _rings = Make("Rings", Ring(), 380, ParticleSystemRenderMode.HorizontalBillboard);
             var r = _drops.GetComponent<ParticleSystemRenderer>();
             r.lengthScale = 1f;
             r.velocityScale = 0.036f;
@@ -39,7 +42,7 @@ namespace Scrappaw.Gameplay
             fade.color = g;
 
             _sound = gameObject.AddComponent<AudioSource>();
-            _sound.clip = Shower();
+            _sound.clip = ShowerSound();
             _sound.loop = true;
             _sound.spatialBlend = 0f;
             _sound.volume = 0f;
@@ -57,16 +60,31 @@ namespace Scrappaw.Gameplay
             _rings.Clear();
         }
 
+        private void OnDestroy()
+        {
+            foreach (ParticleSystem ps in new[] { _drops, _rings })
+            {
+                if (ps == null) continue;
+                Material m = ps.GetComponent<ParticleSystemRenderer>().sharedMaterial;
+                Destroy(m.mainTexture);
+                Destroy(m);
+            }
+            Destroy(_sound.clip);
+        }
+
         private void Update()
         {
+            _map = RaidMaps.Here; // asked for each drop below
             var p = PlayerController.Instance;
-            bool covered = p != null && RaidMaps.Here.IsCovered(p.transform.position);
-            _level = Mathf.MoveTowards(_level, covered ? CoveredVolume : OpenVolume, Time.unscaledDeltaTime * 0.12f);
+            bool covered = p != null && _map.IsCovered(p.transform.position);
+            _level = Mathf.MoveTowards(_level, (covered ? CoveredVolume : OpenVolume) * (Storming ? StormLouder : 1f), Time.unscaledDeltaTime * 0.12f);
             _sound.volume = _level * SoundSettings.Ambient;
 
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            _dropsDue += DropsPerSecond * dt;
-            _ringsDue += RingsPerSecond * dt;
+            float more = Storming ? StormMore : 1f;
+            Vector3 Fall = Storming ? Gale * (0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 0.6f, 0f)) : Shower;
+            _dropsDue += DropsPerSecond * more * dt;
+            _ringsDue += RingsPerSecond * more * dt;
             var e = new ParticleSystem.EmitParams();
             for (; _dropsDue >= 1f; _dropsDue--)
             {
@@ -94,8 +112,8 @@ namespace Scrappaw.Gameplay
         private bool GroundOnScreen(out Vector3 at)
         {
             Ray ray = _cam.ViewportPointToRay(new Vector3(Random.Range(-0.05f, 1.05f), Random.Range(-0.05f, 1.05f), 0f));
-            at = ray.direction.y < -0.05f ? RaidMaps.Here.RoughlyUnderRay(ray) : default;
-            return ray.direction.y < -0.05f && !RaidMaps.Here.IsCovered(at);
+            at = ray.direction.y < -0.05f ? _map.RoughlyUnderRay(ray) : default;
+            return ray.direction.y < -0.05f && !_map.IsCovered(at);
         }
 
         private ParticleSystem Make(string label, Texture2D tex, int most, ParticleSystemRenderMode mode)
@@ -137,7 +155,7 @@ namespace Scrappaw.Gameplay
         private static Color White(float a) => new Color(1f, 1f, 1f, a);
 
         /// <summary>Soft rush with single drops in it, five seconds that loop without a seam.</summary>
-        private static AudioClip Shower()
+        private static AudioClip ShowerSound()
         {
             const int rate = 22050, length = rate * 5;
             var rng = new System.Random(11);

@@ -44,6 +44,7 @@ namespace Scrappaw.Gameplay
         private static readonly Bounds EastWingView = new Bounds(new Vector3(19.5f,  0f, -74.7f), new Vector3(0f,  100f, 9f));
 
         private bool? _inside;
+        private bool _below; // in the cellar of a map: lamps instead of sky
         private BunkerZone _zone;
         private float _lastX;
         private RaidMood _mood;
@@ -57,6 +58,8 @@ namespace Scrappaw.Gameplay
         private float[] _lampAsBuilt;
         private readonly Cubemap[] _skies = new Cubemap[RaidMoodCatalog.All.Length];
         private RainFx _rain;
+        private StormFx _storm;
+        private float _sunNow;
         private GameObject _leaves;
         private Color _sunColor, _sky, _equator, _ground;
         private float _sunIntensity, _sunShadow, _farClip, _torchAsBuilt;
@@ -107,7 +110,9 @@ namespace Scrappaw.Gameplay
         {
             var gm = GameManager.Instance;
             if (gm == null) return;
-            if (_inside != gm.InBunker || (!gm.InBunker && _mood != gm.raidMood)) Apply(gm.InBunker, gm.Mood);
+            bool below = !gm.InBunker && PlayerController.Instance != null && RaidMaps.Here.Below(PlayerController.Instance.transform.position);
+            if (_inside != gm.InBunker || _below != below || (!gm.InBunker && _mood != gm.raidMood)) Apply(gm.InBunker, gm.Mood, below);
+            if (_storm != null && _storm.gameObject.activeSelf && !below) sun.intensity = _sunNow + StormFx.Flash * 3.4f;
             if (!gm.InBunker) return;
 
             UpdateZone();
@@ -173,11 +178,13 @@ namespace Scrappaw.Gameplay
         }
 
         /// <summary>The only place that changes the light: bunker, streets as built, or streets in another mood.</summary>
-        private void Apply(bool inside, RaidMoodDef mood)
+        private void Apply(bool inside, RaidMoodDef mood, bool below)
         {
             _inside = inside;
             _mood = mood.id;
-            MoodLight m = mood.light;
+            _below = below;
+            bool lamplit = inside || below;
+            MoodLight m = below ? null : mood.light;
             if (interior != null) interior.SetActive(inside);
             if (earthCutaway != null) earthCutaway.SetActive(inside);
             if (roof != null) roof.SetActive(!inside);
@@ -186,14 +193,14 @@ namespace Scrappaw.Gameplay
             if (wingColliders != null) wingColliders.SetActive(inside);
             if (doorBlockers != null) doorBlockers.SetActive(!inside);
 
-            sun.color = inside ? Palette.BunkerFill : m != null ? m.sun : _sunColor;
-            sun.intensity = inside ? 0.55f : m != null ? m.sunIntensity : _sunIntensity;
-            sun.shadows = inside ? LightShadows.None : _sunShadows;
+            sun.color = lamplit ? Palette.BunkerFill : m != null ? m.sun : _sunColor;
+            sun.intensity = inside ? 0.55f : below ? 1.05f : m != null ? m.sunIntensity : _sunIntensity;
+            sun.shadows = lamplit ? LightShadows.None : _sunShadows;
             sun.shadowStrength = m != null ? m.shadow : _sunShadow;
-            RenderSettings.ambientSkyColor = inside ? Palette.BunkerAmbientSky : m != null ? m.sky : _sky;
-            RenderSettings.ambientEquatorColor = inside ? Palette.BunkerAmbientMid : m != null ? m.equator : _equator;
-            RenderSettings.ambientGroundColor = inside ? Palette.BunkerAmbientGround : m != null ? m.ground : _ground;
-            RenderSettings.fog = !inside && _fog;
+            RenderSettings.ambientSkyColor = lamplit ? Palette.BunkerAmbientSky : m != null ? m.sky : _sky;
+            RenderSettings.ambientEquatorColor = lamplit ? Palette.BunkerAmbientMid : m != null ? m.equator : _equator;
+            RenderSettings.ambientGroundColor = lamplit ? Palette.BunkerAmbientGround : m != null ? m.ground : _ground;
+            RenderSettings.fog = !lamplit && _fog;
             RenderSettings.fogColor = m != null ? m.fog : _fogColor;
             RenderSettings.fogStartDistance = m != null ? m.fogStart : _fogStart;
             RenderSettings.fogEndDistance = m != null ? m.fogEnd : _fogEnd;
@@ -217,8 +224,17 @@ namespace Scrappaw.Gameplay
                 torch.intensity = _torchAsBuilt * (m != null ? m.torch : 1f);
             }
             if (mood.rain && _rain == null) _rain = new GameObject("Rain").AddComponent<RainFx>();
-            if (_rain != null) _rain.gameObject.SetActive(mood.rain);
-            if (_leaves != null) _leaves.SetActive(!mood.rain);
+            if (_rain != null) _rain.gameObject.SetActive(mood.rain && !below);
+            _sunNow = sun.intensity;
+            if (mood.storm && _storm == null) _storm = new GameObject("Storm").AddComponent<StormFx>();
+            if (_storm != null) _storm.gameObject.SetActive(mood.storm && !inside); // goes on above the cellar: one hears it
+            if (_leaves != null) _leaves.SetActive((!mood.rain || mood.storm) && !below);
+            if (_leaves != null)
+                foreach (ParticleSystem air in _leaves.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ParticleSystem.MainModule main = air.main;
+                    main.simulationSpeed = mood.storm ? 3.4f : 1f;
+                }
             if (_cam != null) _cam.farClipPlane = inside ? BunkerViewDistance : _farClip;
             _probeFrames = inside ? 3 : -1;
             _probeIndex = 0;

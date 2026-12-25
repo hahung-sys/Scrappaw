@@ -4,7 +4,7 @@ using Scrappaw.Core;
 namespace Scrappaw.Data
 {
     /// <summary>When and in what weather the player goes up. Saved as a number: only add at the end.</summary>
-    public enum RaidMood { Dusk, Night, Rain }
+    public enum RaidMood { Dusk, Night, Rain, Storm }
 
     /// <summary>Light of the streets in a mood that differs from the scene as it was built.</summary>
     public class MoodLight
@@ -25,6 +25,7 @@ namespace Scrappaw.Data
         public string name, picture, gain, cost;
         public MoodLight light;       // null: exactly as built
         public bool rain;
+        public bool storm;            // and wind and lightning on top of it
 
         // How far enemies that have not noticed the player yet can see, with the torch off and on
         public float sightDark = 1f, sightTorch = NormalTorch;
@@ -35,7 +36,7 @@ namespace Scrappaw.Data
         public const float NormalTorch = 1.15f;
     }
 
-    /// <summary>The three ways to go up. Dusk is the plain game; the other two each give something and take something.</summary>
+    /// <summary>The ways to go up. Dusk is the plain game; the others each give something and take something.</summary>
     public static class RaidMoodCatalog
     {
         public static readonly RaidMoodDef[] All =
@@ -74,6 +75,21 @@ namespace Scrappaw.Data
                     fog = Palette.RainFog, fogStart = 20f, fogEnd = 70f,
                     lamps = 1.4f, torch = 1.3f, bloom = 0.4f, saturation = 0f, contrast = 4f,
                     skyLow = Palette.RainHorizon, skyHigh = Palette.RainFog, skyCloud = Palette.RainSky, skyGlow = 0f
+                }
+            },
+            new RaidMoodDef
+            {
+                id = RaidMood.Storm, name = "Bão Rừng", picture = "storm", rain = true, storm = true,
+                gain = "Gió mưa át gần hết tiếng động. Địch chỉ thấy bạn khi rất gần.",
+                cost = "Bạn cũng nhìn rất gần, khó nghe địch. Sét lóe thì ai cũng thấy rõ.",
+                sightDark = 0.62f, sightTorch = 0.95f, softNoise = 0.6f, enemySound = 0.6f, secondRoll = 0.1f,
+                light = new MoodLight
+                {
+                    sun = Color.Lerp(Palette.RainLight, Palette.MoonLight, 0.45f), sunIntensity = 0.95f, shadow = 0.35f,
+                    sky = Color.Lerp(Palette.RainSky, Palette.NightSky, 0.45f), equator = Color.Lerp(Palette.RainHorizon, Palette.NightHorizon, 0.45f), ground = Color.Lerp(Palette.RainGround, Palette.NightGround, 0.45f),
+                    fog = Color.Lerp(Palette.RainFog, Palette.NightFog, 0.4f), fogStart = 15f, fogEnd = 44f,
+                    lamps = 2f, torch = 2f, bloom = 0.45f, saturation = -4f, contrast = 6f,
+                    skyLow = Palette.RainHorizon, skyHigh = Palette.NightFog, skyCloud = Palette.RainSky, skyGlow = 0f
                 }
             }
         };

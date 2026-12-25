@@ -10,14 +10,14 @@ namespace Scrappaw.UI
     {
         private static Texture2D[] _moodPictures;
 
-        /// <summary>Choice of the map and of dusk, night or rain before going up.</summary>
+        /// <summary>Choice of the map, the hour and the weather before going up.</summary>
         private static void DrawDeploy(GameManager gm)
         {
             if (_moodPictures == null || _moodPictures[0] == null)
                 _moodPictures = System.Array.ConvertAll(RaidMoodCatalog.All, m => Resources.Load<Texture2D>("RaidMoods/" + m.picture));
 
-            const float cardW = 316f, cardH = 312f, gap = 14f;
-            float w = cardW * 3f + gap * 2f + 48f;
+            const float cardW = 278f, cardH = 312f, gap = 12f;
+            float w = cardW * RaidMoodCatalog.All.Length + gap * (RaidMoodCatalog.All.Length - 1) + 48f;
             var r = new Rect((Ui.W - w) * 0.5f, Ui.H * 0.5f - 300f, w, 600f);
             Ui.Panel(r, 16f);
             Ui.Glyph(new Rect(r.x + 24f, r.y + 17f, 28f, 28f), Glyph.Door, Palette.UiAccent);
@@ -33,6 +33,7 @@ namespace Scrappaw.UI
 
             float y = r.yMax - 62f;
             if (Ui.Button(new Rect(r.x + 24f, y, 150f, 46f), "Ở lại", Glyph.ArrowLeft, UiButton.Quiet, true, 14f)) gm.CloseDeploy();
+            if (gm.raidMap == RaidMapId.RungCam) PouchRow(new Rect(r.x + 188f, y, 378f, 46f), InventorySystem.Instance);
             var go = new Rect(r.xMax - 24f - 300f, y, 300f, 46f);
             Ui.Keycap(new Rect(go.x - 38f, go.center.y - 13f, 26f, 26f), "E");
             bool fare = gm.raidStart != null;

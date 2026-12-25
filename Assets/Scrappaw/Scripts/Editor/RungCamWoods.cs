@@ -419,12 +419,12 @@ namespace Scrappaw.Editor
             for (int i = 0; i < 8; i++)
             {
                 float a = i * Mathf.PI / 4f, x = p.x + Mathf.Cos(a) * 3.5f, z = p.y + Mathf.Sin(a) * 3.5f;
-                if (Map.InStream(x, z) || Map.Top(x, z) != 0f) return false;
+                if (Map.InStream(x, z) || (Map.Top(x, z) != 0f && !RungCamLayout.LateRamp.Contains(new Vector2(x, z)))) return false;
             }
             foreach (MapZoneDef zone in Map.zones.Take(RungCamLayout.CoreZones))
                 if (zone.id != "lake" && zone.id != "outlet" && zone.Contains(new Vector3(p.x, 0f, p.y))) return false;
             if (Mathf.Abs(p.x) < 5f || new Vector2(p.x + 82f, p.y - 8f).sqrMagnitude < 170f || new Vector2(p.x + 16f, p.y + 78f).sqrMagnitude < 60f) return false;
-            if (Map.TrailDistance(p.x, p.y, outer ? int.MaxValue : RungCamLayout.CoreTrails) < 2.3f || !Calm(p.x, p.y, 1.6f)) return false;
+            if (Map.TrailDistance(p.x, p.y, outer ? RungCamLayout.PlantedTrails : RungCamLayout.CoreTrails) < 2.3f || !Calm(p.x, p.y, 1.6f)) return false;
             foreach (EnemySpawnDef e in Map.enemySpawns.Take(RungCamLayout.CoreEnemies))
                 foreach (Vector3 r in e.route)
                     if (new Vector2(p.x - r.x, p.y - r.z).sqrMagnitude < 9f) return false;

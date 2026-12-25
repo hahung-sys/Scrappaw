@@ -93,6 +93,7 @@ namespace Scrappaw.Gameplay
         public Rect lake;            // deep water, drawn on the map
         public string[] rolledExtracts; // two that take turns, at least one of them open
         public RelayDef[] relays = System.Array.Empty<RelayDef>();
+        public CellarDef cellar;     // null: none
         public string powerHint;     // where the extract without power gets it from
 
         // ---- ground
@@ -219,13 +220,24 @@ namespace Scrappaw.Gameplay
 
         public MapZoneDef GetZoneAt(Vector3 p)
         {
+            if (Below(p)) return cellar.zone;
             foreach (MapZoneDef zone in zones)
                 if (zone.Contains(p)) return zone;
             return openZone;
         }
 
+        /// <summary>In the cellar, not in the open.</summary>
+        public bool Below(Vector3 p) => cellar != null && cellar.Contains(p);
+
+        /// <summary>Where the map shows a spot: all of the cellar lies under its hatch.</summary>
+        public Vector3 OnMap(Vector3 p) => Below(p) ? cellar.hatch : p;
+
         /// <summary>World XZ → normalized [0..1] map coordinates (x right, y up).</summary>
-        public Vector2 WorldToMap01(Vector3 world) => new Vector2(Mathf.Clamp01((world.x - Area.center.x) / Span + 0.5f), Mathf.Clamp01((world.z - Area.center.y) / Span + 0.5f));
+        public Vector2 WorldToMap01(Vector3 spot)
+        {
+            Vector3 world = OnMap(spot);
+            return new Vector2(Mathf.Clamp01((world.x - Area.center.x) / Span + 0.5f), Mathf.Clamp01((world.z - Area.center.y) / Span + 0.5f));
+        }
 
         /// <summary>The way back.</summary>
         public Vector3 MapToWorld(Vector2 map01) => new Vector3((map01.x - 0.5f) * Span + Area.center.x, 0f, (map01.y - 0.5f) * Span + Area.center.y);
@@ -251,6 +263,8 @@ namespace Scrappaw.Gameplay
             var ai = go.AddComponent<EnemyAI>();
             ai.archetype = def.type;
             ai.gunId = def.gun;
+            ai.feuds = def.feuds;
+            ai.pack = def.pack;
             ai.patrolRoute = (Vector3[])def.route.Clone(); // the enemy moves its points onto the NavMesh
             return ai;
         }

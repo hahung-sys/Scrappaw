@@ -157,6 +157,9 @@ namespace Scrappaw.Data
             }
         }
 
+        /// <summary>Money that can be carried on a raid, and what keeps poison out.</summary>
+        public const string CoinPouch = "coin_pouch", GasMask = "gas_mask";
+
         public static ItemDef Get(string id)
         {
             return All.TryGetValue(id, out ItemDef def) ? def : null;
@@ -217,6 +220,9 @@ namespace Scrappaw.Data
 
             Add(new ItemDef { id = "boss_badge", displayName = "Huy Hiệu Chỉ Huy Chợ Đêm", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Legend, value = 900, weight = 0.2f, maxStack = 1, questTag = "boss" });
             Add(new ItemDef { id = CharmCatalog.FeatherId, displayName = "Lông Vũ Mờ Ảo", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, weight = 0.02f, maxStack = 99 });
+            Add(new ItemDef { id = "bear_trap", displayName = "Bẫy Kẹp", category = ItemCategory.Equipment, rarity = ItemRarity.Uncommon, value = 75, weight = 1.4f, maxStack = 2 });
+            Add(new ItemDef { id = "gas_mask", displayName = "Mặt Nạ Phòng Độc", category = ItemCategory.Equipment, rarity = ItemRarity.Rare, value = 180, weight = 0.8f });
+            Add(new ItemDef { id = CoinPouch, displayName = "Túi Xu", category = ItemCategory.Valuable, rarity = ItemRarity.Uncommon, value = 100, weight = 0.15f, maxStack = 10 });
             Add(new ItemDef { id = "key_backroom", displayName = "Chìa Khóa Phòng Két Kho Sau", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 420, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "backroom_vip" });
             Add(new ItemDef { id = "key_tech", displayName = "Thẻ Từ Phòng Máy Chủ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 340, weight = 0.05f, maxStack = 1, isKey = true, keyDoorId = "tech_room" });
             Add(new ItemDef { id = "key_station", displayName = "Chìa Khóa Kho Trạm Xăng", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 220, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "station_store" });
@@ -304,6 +310,8 @@ namespace Scrappaw.Data
                 "forge" => r < 0.20f ? Get("metal_pipe") : r < 0.38f ? Get("screw") : r < 0.54f ? Get("gunpowder") : r < 0.68f ? Get("spark_plug") : r < 0.82f ? Get("wire") : r < 0.96f ? Get("pcb") : Get("gpu_card"),
                 "depot" => r < 0.22f ? Get("screw") : r < 0.42f ? Get("wire") : r < 0.72f ? Get("pcb") : r < 0.96f ? Get("ssd_drive") : Get("gpu_card"),
                 "depot_vip" => r < 0.12f ? Get("pcb") : r < 0.71f ? Get("ssd_drive") : r < 0.91f ? Get("gpu_card") : Get("bitcoin_coin"),
+                // the fox of the timber yard: wires and gadgets, nothing priceless
+                "fox" => r < 0.22f ? Get("wire") : r < 0.42f ? Get("spark_plug") : r < 0.64f ? Get("pcb") : r < 0.84f ? Get("ssd_drive") : r < 0.94f ? Get("mil_radio") : Get("gold_ring"),
                 "buried" => r < 0.30f ? Get("screw") : r < 0.55f ? Get("cloth") : r < 0.75f ? Get("wire") : r < 0.90f ? Get("metal_pipe") : Get("old_watch"),
                 _ => r < 0.20f ? Get("wood") : r < 0.38f ? Get("screw") : r < 0.54f ? Get("cloth") : r < 0.68f ? Get("tape") : r < 0.80f ? Get("epoxy") : r < 0.92f ? Get("bandage") : Get("old_watch"),
             };

@@ -27,6 +27,8 @@ namespace Scrappaw.Gameplay
         public Vector3 home;
         public Vector3[] route;
         public string gun; // of the catalogue; null: fights as its kind does in the market
+        public bool feuds; // with those of the other side who do so too
+        public int pack;   // hounds and their master share a number, 0: none
 
         public EnemySpawnDef(EnemyArchetype type, Vector3 home, params Vector3[] route)
         {
@@ -34,11 +36,25 @@ namespace Scrappaw.Gameplay
             this.home = home;
             this.route = route;
             gun = null;
+            feuds = false;
+            pack = 0;
         }
 
         public EnemySpawnDef With(string gunId)
         {
             gun = gunId;
+            return this;
+        }
+
+        public EnemySpawnDef Feuding()
+        {
+            feuds = true;
+            return this;
+        }
+
+        public EnemySpawnDef Pack(int number)
+        {
+            pack = number;
             return this;
         }
     }

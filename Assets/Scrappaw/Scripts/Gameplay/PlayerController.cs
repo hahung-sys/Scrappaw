@@ -11,7 +11,7 @@ namespace Scrappaw.Gameplay
     public enum ActiveSlotType { PrimaryGun, SecondaryGun, Melee }
 
     [RequireComponent(typeof(CharacterController))]
-    public class PlayerController : MonoBehaviour, IDamageable
+    public partial class PlayerController : MonoBehaviour, IDamageable
     {
         public static PlayerController Instance { get; private set; }
 
@@ -226,6 +226,7 @@ namespace Scrappaw.Gameplay
             bool title = GameManager.Instance != null && GameManager.Instance.phase == GamePhase.Title;
             if (Torch != null) Torch.enabled = flashlightOn && !title; // would shine right into the title's camera
             ApplyWolfCharm();
+            TickAir();
             if (title && _rig.laserLine != null) _rig.laserLine.enabled = false;
             if (!IsAlive || GameManager.Instance == null || GameManager.Instance.IsUiBlocking)
             {
@@ -234,6 +235,7 @@ namespace Scrappaw.Gameplay
                 _throwArc.enabled = _blastRing.enabled = false;
                 _isChargingHeavy = false;
                 _burstLeft = 0;
+                _laying = false;
                 LetGo();
                 if (_rig != null) { _rig.Swing.CancelCharge(); _rig.AimThrow(null); }
                 return;
@@ -260,7 +262,7 @@ namespace Scrappaw.Gameplay
             if (_unhurt >= CharmCatalog.CatnipCalmSeconds)
                 hp = Mathf.Min(maxHp, hp + InventorySystem.CharmPower(CharmId.Catnip) * Time.deltaTime);
 
-            float stamRegen = (isCrouching ? 26f : 18f) * stamMult;
+            float stamRegen = (isCrouching ? 26f : 18f) * stamMult * (MaskOn ? MaskBreath : 1f);
             if (_dodgeTimer <= 0f) stamina = Mathf.Min(maxStamina, stamina + stamRegen * Time.deltaTime);
             spooked = Mathf.Max(0f, spooked - 5.0f * (1f + InventorySystem.Skill(SkillId.Calm)) * Time.deltaTime);
 
@@ -285,6 +287,8 @@ namespace Scrappaw.Gameplay
                 if (Torch != null) Torch.enabled = flashlightOn;
                 AudioSynth.Play("reload", 0.35f, 0.2f);
             }
+
+            if (kb.xKey.wasPressedThisFrame) ToggleMask();
 
             if (kb.hKey.wasPressedThisFrame)
             {
@@ -963,7 +967,7 @@ namespace Scrappaw.Gameplay
             currentInteractPrompt = "";
             currentInteractIcons = null;
             currentInteractItem = null;
-            if (TakeFoundGun(kb)) return;
+            if (LayTrap(kb) || TakeFoundGun(kb)) return;
 
             float bestCrate = 3.0f;
             float bestPickup = 2.6f, bestDropped = 2.6f;

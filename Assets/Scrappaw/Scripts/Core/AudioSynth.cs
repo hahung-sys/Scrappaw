@@ -101,6 +101,10 @@ namespace Scrappaw.Core
             { "bark",      new SoundProfile(30f,  PriorityMid) },
             { "mg",        new SoundProfile(48f,  PriorityLoud) },
             { "signal",    new SoundProfile(60f,  PriorityLoud) },
+            { "crows",     new SoundProfile(75f,  PriorityLoud) },
+            { "cans",      new SoundProfile(40f,  PriorityMid) },
+            { "foxzap",    new SoundProfile(34f,  PriorityMid) },
+            { "hiss",      new SoundProfile(12f,  PrioritySmall) },
         };
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
@@ -209,6 +213,11 @@ namespace Scrappaw.Core
             _clips["signal"]    = ForestSounds.Signal();
             _clips["growl"]     = ForestSounds.Growl();
             _clips["bark"]      = ForestSounds.Bark();
+            _clips["crows"]     = ForestSounds2.Crows();
+            _clips["cans"]      = ForestSounds2.Cans();
+            _clips["thunder"]   = ForestSounds2.Thunder();
+            _clips["hiss"]      = ForestSounds2.Hiss();
+            _clips["foxzap"]    = ForestSounds2.Zap2();
         }
 
         public static void Play(string key, float volume = 1f, float pitchJitter = 0.06f)

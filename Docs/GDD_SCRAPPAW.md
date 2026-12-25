@@ -45,7 +45,7 @@ Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống N
 - **Khám phá:** M67 hoặc M32 phá được tường nứt. Giữ `[E]` với Xà Beng hoặc Rìu Cứu Hỏa để đào mỗi chỗ một lần trong lượt. Đồ chưa vừa ba lô vẫn nằm dưới hố. Ghi chú, chỗ đào và tường nứt đã tìm thấy được lưu và hiện trên bản đồ lớn `[M]`.
 - **Nhiệm vụ:** Sau khi hạ Đại Ca Sẹo, nhận thêm nhiệm vụ 17–21: phá 1 tường nứt, đào 2 chỗ giấu đồ, sửa 1 cầu sang Hầm Kho Ngầm, hạ Lão Thợ Rèn và rút lui qua E5. Tiền thưởng theo thứ tự là 450, 360, 420, 1.200 và 500 Xu.
 
-## 4. Bản đồ 2 — Rừng Cấm Ngoại Ô (200 × 200m)
+## 4. Bản đồ 2 — Rừng Cấm Ngoại Ô (250 × 250m)
 Đi từ bảng Xuất Kích ở Căn cứ (`Q` đổi khu). Địa hình cao thấp: đồi 1.75m, đài quan sát 3.2m, lòng suối −1.1m; vách đất chắn đạn và tầm nhìn, nhảy xuống được nhưng không trèo ngược lên.
 1. **Miệng Cống Xả & Bìa Rừng Nam:** nơi bắt đầu, lán kiểm lâm.
 2. **Rừng Già & Khe Suối:** 3 cầu gỗ, lòng suối lội được.
@@ -54,17 +54,29 @@ Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống N
 5. **Trại Phỉ Đường Đèo:** hòm đạn, ắc quy, can xăng.
 6. **Tháp Viễn Thông Rỉ Sét:** linh kiện, cầu chì, tháp phát sóng.
 7. **Xưởng Cưa Hoang:** trùm *Thợ Săn Chột* và Phòng Két Quân Nhu.
+8. **Trạm Xăng & Gara Rừng (Đông Nam):** 2 trụ bơm nổ được, Cột Tín Hiệu thứ ba.
+9. **Kho Quân Nhu & Sân Cửa Hầm (Đông Bắc):** xạ thủ dắt hai chó săn; nắp hầm dẫn xuống **Hầm Quân Nhu**.
+10. **Bãi Gỗ & Hang Thú (Tây Bắc):** trùm nhỏ *Cáo Chớp*; Phỉ và Thú Hoang đánh nhau.
+11. **Bến Thuyền Cũ (Tây Nam):** chìa Kho Y Tế hay nằm trên bàn ở lán.
+12. **Hầm Quân Nhu:** phòng thang và quầy *Ông Ba Mũ Trùm*, kho có 2 lính, hành lang khí độc, phòng sạch với lối ra `F5`. Bốn phòng dựng cạnh bản đồ (tâm 260, 110) chứ không nằm chồng bên dưới, nên tiếng động, đạn và mưa không lọt qua lại giữa hai tầng.
 
 ### Cơ chế riêng
 - **Cầu gãy (`BrokenBridge`):** cả 3 cầu sập nhịp giữa lúc vào trận. Tốn 2 Gỗ, giữ `[E]` 4 giây (2.4 giây với Xà Beng hoặc Rìu), tiếng búa vang 14m. Sửa xong thì địch cũng đi qua được.
 - **Bụi rậm (`StealthBush`):** ngồi trong bụi, tầm nhìn của địch chưa giao chiến còn 42%, nhưng không dưới 3m.
 - **Bãi cành khô (`TwigPatch`):** chạy qua kêu xa 11m (bước thường 5.5m); đi ngồi thì êm. **Lội suối** chậm 14%.
 - **Tháp Viễn Thông (`SignalTower`):** cần Cầu chì hoặc Ắc quy, trụ 9 giây ồn ào. Xong thì mở `F4`, hiện mọi hòm chưa mở trên bản đồ và gọi thêm một thùng tiếp tế gần tháp. Trước đó bản đồ chỉ hiện các hòm ở gần.
-- **Bẫy kẹp (`ForestTrap`):** 6 cái. Đạp trúng bị giữ chân 1.2 giây, mất ít máu, kêu xa 12m. Giữ `[E]` 2 giây để gỡ lấy Ốc vít hoặc Ống thép.
+- **Bẫy kẹp (`ForestTrap`, `LaidTrap`):** 6 cái. Đạp trúng bị giữ chân 1.2 giây, mất ít máu, kêu xa 12m. Giữ `[E]` để gỡ và lấy bẫy, giữ `[T]` để đặt lại. Bẫy của mình giữ địch 4,5 giây, giữ trùm 0,9 giây, dùng một lần.
+- **Đàn quạ (`CrowFlock`):** 6 cây. Chạy hoặc bắn gần cây thì quạ bay lên và địch tới xem; đi khẽ thì không. Địch chạy ngang cũng làm quạ bay, người chơi được báo hướng. Khoảng 3 phút sau quạ mới đậu lại.
+- **Dây lon (`TinCanLine`):** 2 dây ở lối vào Trại Phỉ, kêu một lần mỗi lượt. Gỡ được trong im lặng, hoặc bắn cho kêu để dụ lính.
+- **Cổng chốt (`OneWayGate`):** cổng sau Trại Phỉ chỉ rút then được từ phía trong, mở tới hết lượt.
+- **Khám phá:** 1 lô cốt có tường nứt, 3 chỗ đào, 9 ghi chú (7 của người kiểm lâm, 2 dưới hầm).
+- **Khí độc (`ToxicZone`):** mất 15 máu mỗi giây nhân theo độ khó, giáp không đỡ. Nhịp thở đầu 0,7 giây không mất máu. Bấm `[X]` đeo Mặt Nạ Phòng Độc; đeo vào thì thể lực hồi chậm hơn và rìa màn hình tối đi.
+- **Thương nhân (`RaidMerchant`):** chỉ nhận Túi Xu có trong ba lô (100 Xu một túi, đổi ở bảng Xuất Kích). Hàng có hạn mỗi lượt, đắt nhất là 1 Lông Vũ giá 8 túi.
 - **Phòng Két Quân Nhu:** chỉ mở bằng chìa khóa rơi từ Thợ Săn Chột, không phá được.
-- **Rút lui:** `F1` và `F2` thay phiên mở; `F3` luôn mở nhưng cần Xà Beng/Rìu; `F4` cần Tháp Viễn Thông.
+- **Rút lui:** `F1` và `F2` thay phiên mở; `F3` (Cửa Cống Bến Thuyền, góc tây nam) luôn mở nhưng cần Xà Beng/Rìu; `F4` (tời cáp ở Bãi Gỗ, tây bắc) cần Tháp Viễn Thông; `F5` (Cống Ngầm, 8 giây) luôn mở nhưng nằm sau hành lang khí độc dưới hầm. Mỗi góc bản đồ một lối ra, hai lối gần nhất cách nhau hơn 100 m.
+- **Thời tiết Bão Rừng (cả hai khu):** địch chỉ thấy người chơi ở khoảng 60% tầm thường, bước chân nhỏ hơn, người chơi cũng nhìn gần và khó nghe. Sét lóe thì trong chớp mắt ai cũng thấy xa như ban chiều. Dưới hầm không có bão.
 
-### Địch (19)
+### Địch (34)
 Địch ở khu này cầm súng thật và rơi đúng loại đạn của súng đó (`EnemyGun.cs`).
 
 | Loại | Vũ khí |
@@ -74,7 +86,11 @@ Gồm **Hầm Trú Ẩn Bunker** phía Nam (ngăn cách bằng **Cửa Chống N
 | Mèo Côn Đồ | Gậy bóng chày hoặc Uzi |
 | Mèo Canh Gác | AK-74M, loạt 3 viên |
 | Trinh Sát Rừng (`ForestScout`), Mèo Mắt Cú | Súng ngắm, có tia laser báo trước |
+| Xạ thủ (`Marksman`) và chó săn (`Hound`) | Mosin bắn từ xa; hai chó đuổi cắn nhưng không rời chủ quá 26m |
+| Trùm nhỏ Cáo Chớp (`BossFox`) | Lướt thẳng theo vạch báo trước, hoặc phóng điện quanh mình; dưới 45% máu thì lướt hai lần |
 | Trùm Thợ Săn Chột (`BossHunter`) | PKM khi ở xa, shotgun M870 khi áp sát; vùng đỏ báo trước mỗi loạt |
+
+Phỉ và Thú Hoang ở Bãi Gỗ đánh nhau khi người chơi tới gần khu đó. Địch tự hạ nhau thì không rơi đồ và không tính nhiệm vụ, trừ khi người chơi đã gây ít nhất 1/3 sát thương.
 
 ### Nhiệm vụ 12–16
 Hiện ra sau khi hạ Đại Ca Sẹo: lấy đồ ăn ở nhà sàn, sửa một cây cầu, bật tháp, mở phòng két, hạ Thợ Săn Chột.
