@@ -18,6 +18,9 @@ namespace Scrappaw.Editor
     public static partial class DistrictBuilder
     {
         private const string MeshPath = "Assets/Scrappaw/Models/District_Meshes.asset";
+        private const string WestMeshPath = "Assets/Scrappaw/Models/District_Meshes_West.asset";
+        private const string NorthMeshPath = "Assets/Scrappaw/Models/District_Meshes_North.asset";
+        private const string EastMeshPath = "Assets/Scrappaw/Models/District_Meshes_East.asset";
         private const float CellSize = 46f;
 
         internal static Material _asphalt, _paving, _checker, _grass, _yard, _plaster, _ochre, _mint, _rose, _sea, _rustPaint;
@@ -34,9 +37,10 @@ namespace Scrappaw.Editor
         public static GameObject Build(Transform mapRoot)
         {
             LoadStreetMaterials();
-            AssetDatabase.DeleteAsset(MeshPath);
-            _meshes = new Mesh { name = "District_Meshes" };
-            AssetDatabase.CreateAsset(_meshes, MeshPath);
+            _meshes = MeshStore.Open(MeshPath);
+            Mesh west = MeshStore.Open(WestMeshPath);
+            Mesh north = MeshStore.Open(NorthMeshPath);
+            Mesh east = MeshStore.Open(EastMeshPath);
             _rng = new System.Random(2204);
             Cells.Clear();
             _keepClear = null;
@@ -75,11 +79,25 @@ namespace Scrappaw.Editor
             BuildScrapHill();
             BuildNorthNeighbours();
             BuildEast();
-            foreach (var pair in Cells) pair.Value.Build($"Cell_{pair.Key.x}_{pair.Key.y}", _room, _meshes);
+            foreach (var pair in Cells) pair.Value.Build($"Cell_{pair.Key.x}_{pair.Key.y}", _room, CellStore(pair.Key, west, north, east));
 
             DressGameplayObjects();
+            MeshStore.Close(_meshes);
+            MeshStore.Close(west);
+            MeshStore.Close(north);
+            MeshStore.Close(east);
             AssetDatabase.SaveAssets();
             return _room.gameObject;
+        }
+
+        private static Object CellStore(Vector2Int cell, Object west, Object north, Object east)
+        {
+            float x = (cell.x + 0.5f) * CellSize - 92f;
+            float z = (cell.y + 0.5f) * CellSize - 92f;
+            if (z > 88f) return north;
+            if (x < -88f) return west;
+            if (x > 88f) return east;
+            return _meshes;
         }
 
         /// <summary>Kit of the map cell at this point, with its frame reset.</summary>

@@ -402,7 +402,7 @@ namespace Scrappaw.Editor
                 mesh.RecalculateTangents();
                 Pack(mesh);
                 mesh.RecalculateBounds();
-                if (meshAsset != null) AssetDatabase.AddObjectToAsset(mesh, meshAsset);
+                if (meshAsset != null) mesh = MeshStore.Put(mesh, meshAsset);
 
                 var part = new GameObject(pair.Key.name);
                 part.transform.SetParent(root.transform, false);
@@ -443,7 +443,7 @@ namespace Scrappaw.Editor
             mesh.RecalculateTangents();
             Pack(mesh);
             mesh.RecalculateBounds();
-            AssetDatabase.AddObjectToAsset(mesh, meshAsset);
+            mesh = MeshStore.Put(mesh, meshAsset);
             return mesh;
         }
 

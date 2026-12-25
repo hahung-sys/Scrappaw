@@ -217,8 +217,7 @@ namespace Scrappaw.Editor
                 }
             tex.SetPixels(pixels);
             tex.Apply(true, true);
-            AssetDatabase.AddObjectToAsset(tex, _meshes);
-            return tex;
+            return MeshStore.Put(tex, _meshes);
         }
 
         private static void CanalRail(float x, float a, float b)
