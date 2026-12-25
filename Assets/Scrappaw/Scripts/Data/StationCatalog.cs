@@ -50,7 +50,7 @@ namespace Scrappaw.Data
         // Gate
         public const int GateFare = 50; // each raid that begins at a relay
         // Miner
-        public const int CardSlots = 4, SafeLimit = 2000, CoinsPerRaid = 50, CoinsPerCard = 120;
+        public const int CardSlots = 4, SafeLimit = 2000, CoinsPerRaid = 200, CoinsPerCard = 100;
         public const string CardId = "gpu_card";
         // Black market
         public const int MarketRefreshCost = 120, MarketMost = 5;
@@ -61,8 +61,8 @@ namespace Scrappaw.Data
             new StationDef
             {
                 id = StationId.Miner, name = "Máy Đào Bitcoin", label = "Máy Đào Bitcoin", buildLabel = "Xây Máy Đào Bitcoin", wing = "Cánh Đông",
-                pitch = "Cắm tối đa 4 card RTX để kiếm 50–530 Xu sau mỗi trận từ 3 phút trở lên.",
-                perLevel = new[] { "50 Xu/trận + 120 Xu mỗi card RTX (tối đa 530 Xu/trận, két chứa 2000 Xu)." },
+                pitch = "Cắm tối đa 4 card RTX để kiếm 200–600 Xu sau mỗi trận từ 3 phút trở lên.",
+                perLevel = new[] { "200 Xu/trận + 100 Xu mỗi card RTX (tối đa 600 Xu/trận, két chứa 2000 Xu)." },
                 steps = new[] { new StationUpgrade(600, new Need("pcb", 2), new Need("wire", 3), new Need("ssd_drive", 1), new Need("car_battery", 1)) }
             },
             new StationDef

@@ -170,7 +170,7 @@ namespace Scrappaw.Inventory
 
         /// <summary>Everything picked up since the last deploy, for the in-raid backpack screen.</summary>
         public readonly List<ItemStack> raidFinds = new List<ItemStack>();
-        public int RaidFindCount { get { int n = 0; foreach (var s in raidFinds) n += s.count / s.def.bundle; return n; } }
+        public int RaidFindCount { get { int n = 0; foreach (var s in raidFinds) n += (s.count + s.def.bundle - 1) / s.def.bundle; return n; } }
         public int RaidFindValue { get { int v = 0; foreach (var s in raidFinds) v += s.TotalValue; return v; } }
         public void ClearRaidFinds()
         {
@@ -283,13 +283,14 @@ namespace Scrappaw.Inventory
                 {
                     unlockedWeapons.Add(def.unlocksGunId);
                     AudioSynth.Play("rare", 0.85f);
-                    GameManager.Instance?.PushToast("★ NHẶT ĐƯỢC SÚNG MỚI! (Đổi ở tab Độ Súng)", def.unlocksGunId);
+                    GameManager.Instance?.PushToast("★ NHẶT ĐƯỢC SÚNG MỚI! Giữ [E] để cầm luôn, hoặc đổi ở tab Độ Súng", def.unlocksGunId);
                 }
                 else
                 {
                     cash += def.value;
                     GameManager.Instance?.PushToast($"Đã có súng này → Quy đổi +{def.value} Xu!", def.unlocksGunId);
                 }
+                PlayerController.Instance?.OfferGun(def.unlocksGunId);
                 return true;
             }
 
@@ -604,6 +605,8 @@ namespace Scrappaw.Inventory
                 _roundsLeft.TryGetValue(gun.id, out int left);
                 _roundsLeft.Remove(gun.id);
                 mag = Mathf.Min(left, mag);
+                ItemDef rounds = ItemCatalog.Get(gun.AmmoId); // a smaller magazine in this slot: the rest stays with the cat
+                if (left > mag && !AddToBags(rounds, left - mag)) GroundPickup.Drop(rounds, left - mag, 0, p.transform.position);
             }
             if (asPrimary)
             {

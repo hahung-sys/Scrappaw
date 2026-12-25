@@ -231,6 +231,8 @@ namespace Scrappaw.UI
                 bool room = inv.FitsInTurtle(_selected);
                 if (gm.InBunker && Ui.Button(new Rect(bx, by, bw, bh), "Cất vào kho", Glyph.Package, UiButton.Primary)) inv.DepositStack(bag);
                 else if (Ui.Button(gm.InBunker ? new Rect(bx - bw - 8f, by, bw, bh) : new Rect(bx, by, bw, bh), "Giấu vào rùa", Glyph.Shield, gm.InBunker ? UiButton.Normal : UiButton.Primary, room)) inv.MoveBackpackToTurtle(bag);
+                else if (!gm.InBunker && Ui.Button(new Rect(bx - bw - 8f, by, bw, bh), _selected.count > 1 ? "Vứt hết" : "Vứt", Glyph.Trash, UiButton.Normal, !_selected.locked)) inv.DropStack(bag, _selected.count);
+                else if (!gm.InBunker && _selected.count > 1 && Ui.Button(new Rect(bx - bw - 8f, by + bh + 5f, bw, bh), "Vứt 1", Glyph.Trash, UiButton.Normal, !_selected.locked)) inv.DropStack(bag, 1);
                 else if (Ui.Button(new Rect(bx, by + bh + 5f, bw, bh), _selected.locked ? "Mở khóa ô" : "Khóa ô", _selected.locked ? Glyph.LockOpen : Glyph.Lock)) inv.ToggleLockSlot(bag);
             }
             else if (turtle >= 0)

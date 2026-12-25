@@ -91,6 +91,10 @@ namespace Scrappaw.Gameplay
         private MapInteractable _nearbyMapInteractable;
         private MapInteractable _holdingTarget;
         private float _holdTimer;
+        private GunDef _foundGun;                 // just picked up, can still be taken in hand by holding [E]
+        private float _foundUntil, _foundHold;
+        private bool _foundHeld;
+        private const float FoundSeconds = 8f, FoundHoldSeconds = 0.45f;
 
         public GunDef ActiveGun => activeSlot == ActiveSlotType.PrimaryGun ? primaryGun : secondaryGun;
         public GunModState ActiveMods => activeSlot == ActiveSlotType.PrimaryGun ? primaryMods : secondaryMods;
@@ -904,7 +908,50 @@ namespace Scrappaw.Gameplay
         {
             _holdingTarget = null;
             _holdTimer = 0f;
+            _foundHeld = false;
+            _foundHold = 0f;
             interactHoldProgress = 0f;
+        }
+
+        private bool Carries(GunDef gun) => gun != null && (gun == primaryGun || gun == secondaryGun);
+
+        /// <summary>A gun was just found in the streets: for a moment it can be taken in hand without opening the bags.</summary>
+        public void OfferGun(string gunId)
+        {
+            GunDef gun = ArsenalCatalog.GetGun(gunId);
+            if (gun == null || Carries(gun) || GameManager.Instance == null || !GameManager.Instance.IsRaidActive) return;
+            _foundGun = gun;
+            _foundUntil = Time.time + FoundSeconds;
+            _foundHold = 0f;
+            _foundHeld = false;
+        }
+
+        /// <summary>True while [E] is being held for the found gun, nothing else reacts to the key then.</summary>
+        private bool TakeFoundGun(Keyboard kb)
+        {
+            if (_foundGun == null) return false;
+            // A hold that was begun in time may be finished; at home or with the gun in hand already there is nothing to take
+            bool over = Carries(_foundGun) || GameManager.Instance == null || !GameManager.Instance.IsRaidActive || (!_foundHeld && Time.time > _foundUntil);
+            if (over || !kb.eKey.isPressed)
+            {
+                if (_foundHeld) LetGo();
+                if (over) _foundGun = null;
+                return false;
+            }
+            if (!_foundHeld) return false;
+            currentInteractPrompt = "[Giữ E] Cầm luôn";
+            currentInteractIcons = new[] { _foundGun.id };
+            _foundHold += Time.deltaTime;
+            interactHoldProgress = Mathf.Clamp01(_foundHold / FoundHoldSeconds);
+            if (_foundHold < FoundHoldSeconds) return true;
+
+            GunDef gun = _foundGun;
+            _foundGun = null;
+            _foundHeld = false;
+            interactHoldProgress = 0f;
+            InventorySystem.Instance.BuyOrEquipGun(gun, activeSlot != ActiveSlotType.SecondaryGun); // the old one stays in the owned list
+            GameManager.Instance?.PushToast(ActiveAmmo > 0 ? "Đã cầm súng mới! Súng cũ vẫn còn ở tab Độ Súng." : "Đã cầm súng mới, băng đang trống: bấm [R] nạp đạn! Súng cũ vẫn còn ở tab Độ Súng.", gun.id);
+            return true;
         }
 
         private void HandleInteract(Keyboard kb)
@@ -916,9 +963,11 @@ namespace Scrappaw.Gameplay
             currentInteractPrompt = "";
             currentInteractIcons = null;
             currentInteractItem = null;
+            if (TakeFoundGun(kb)) return;
 
             float bestCrate = 3.0f;
-            float bestPickup = 2.6f;
+            float bestPickup = 2.6f, bestDropped = 2.6f;
+            GroundPickup dropped = null; // left behind to make room for something: only when nothing else lies here
             float bestMapInt = 3.4f;
             float bestStation = 3.0f;
             foreach (var col in Physics.OverlapSphere(transform.position, 3.3f))
@@ -927,7 +976,8 @@ namespace Scrappaw.Gameplay
                 if (pickup != null && !pickup.IsPickedUp && !SealedRoom.Bars(pickup.transform.position, transform.position))
                 {
                     float d = Vector3.Distance(transform.position, pickup.transform.position);
-                    if (d < bestPickup) { bestPickup = d; _nearbyPickup = pickup; }
+                    if (pickup.JustDropped) { if (d < bestDropped) { bestDropped = d; dropped = pickup; } }
+                    else if (d < bestPickup) { bestPickup = d; _nearbyPickup = pickup; }
                 }
 
                 var crate = col.GetComponentInParent<LootCrate>();
@@ -952,17 +1002,28 @@ namespace Scrappaw.Gameplay
                 }
             }
 
+            if (_nearbyPickup == null) _nearbyPickup = dropped;
             // A letter can always be read again and some things cannot be used yet: neither gets in the way of a crate that is nearer
             if (_nearbyCrate != null && bestCrate < bestMapInt && _nearbyMapInteractable != null
                 && (_nearbyMapInteractable is LoreNote ? LoreNote.Reading != _nearbyMapInteractable : !_nearbyMapInteractable.CanInteract(this))) _nearbyMapInteractable = null;
             if (_nearbyMapInteractable != _holdingTarget) LetGo();
+            // Something was left behind to make room for what is in reach here: that comes first until the cat has walked away
+            if (_nearbyPickup != null && _nearbyPickup.JustDropped
+                && ((_nearbyCrate != null && (!_nearbyCrate.NeedsUnlock || _nearbyCrate.CanUnlock(this)))
+                    || (_nearbyMapInteractable != null && !(_nearbyMapInteractable is LoreNote) && _nearbyMapInteractable.CanInteract(this)))) _nearbyPickup = null;
 
             if (_nearbyPickup != null)
             {
-                currentInteractPrompt = "[E] Nhặt";
-                currentInteractItem = _nearbyPickup.Item;
+                LetGo();
+                ItemDef item = _nearbyPickup.Item;
+                bool gun = item != null && !string.IsNullOrEmpty(item.unlocksGunId) && !Carries(ArsenalCatalog.GetGun(item.unlocksGunId));
+                currentInteractPrompt = gun ? "[E] Nhặt, giữ để cầm luôn" : _nearbyPickup.Count > 1 ? $"[E] Nhặt ×{_nearbyPickup.Count}" : "[E] Nhặt";
+                currentInteractItem = item;
                 if (kb.eKey.wasPressedThisFrame)
+                {
                     _nearbyPickup.PickUp();
+                    _foundHeld = gun && _foundGun != null; // still holding the key takes it in hand
+                }
             }
             else if (_nearbyMapInteractable != null)
             {
@@ -1009,7 +1070,11 @@ namespace Scrappaw.Gameplay
                         ? $"[E] Lấy nốt {_nearbyCrate.RemainingCount} món trong {_nearbyCrate.crateName}"
                         : $"[E] Mở {_nearbyCrate.crateName}");
                 if (kb.eKey.wasPressedThisFrame)
+                {
+                    GunDef before = _foundGun;
                     _nearbyCrate.OpenCrate(this);
+                    _foundHeld = _foundGun != null && _foundGun != before; // still holding the key takes it in hand
+                }
             }
             else if (_nearbyStation != null)
             {
@@ -1020,6 +1085,12 @@ namespace Scrappaw.Gameplay
                     if (_nearbyStation.station != StationId.None) GameManager.Instance.OpenStation(_nearbyStation.station);
                     else GameManager.Instance.OpenBunkerTab(_nearbyStation.targetTabIndex);
                 }
+            }
+            else if (_foundGun != null)
+            {
+                currentInteractPrompt = "[Giữ E] Cầm luôn";
+                currentInteractIcons = new[] { _foundGun.id };
+                if (kb.eKey.wasPressedThisFrame) _foundHeld = true;
             }
         }
 
