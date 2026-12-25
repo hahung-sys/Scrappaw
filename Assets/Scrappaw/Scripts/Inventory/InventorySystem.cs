@@ -90,6 +90,7 @@ namespace Scrappaw.Inventory
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("screw"), 3));
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("tape"), 2));
             bunkerStash.Add(new ItemStack(ItemCatalog.Get("warm_milk"), 2));
+            SortStash();
         }
 
         private void SeedQuests()
@@ -442,7 +443,9 @@ namespace Scrappaw.Inventory
                     if (stack.count <= 0) return;
                 }
             }
-            if (stack.count > 0) bunkerStash.Add(stack);
+            if (stack.count <= 0) return;
+            bunkerStash.Add(stack);
+            SortStash();
         }
 
         /// <summary>Moves up to <paramref name="amount"/> of a stash stack into the backpack; what does not fit stays.</summary>

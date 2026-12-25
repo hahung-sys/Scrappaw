@@ -145,22 +145,66 @@ namespace Scrappaw.UI
             return c;
         }
 
+        private static readonly (Glyph glyph, string name)[] StashSections =
+        {
+            (Glyph.Shield, "Trang bị"), (Glyph.Crosshair, "Đạn"), (Glyph.FirstAid, "Thuốc men"), (Glyph.ForkKnife, "Đồ ăn"),
+            (Glyph.Wrench, "Vật liệu"), (Glyph.Sparkle, "Đồ giá trị"), (Glyph.Key, "Chìa khóa & đồ hiếm")
+        };
+        private StashGroup? _stashOnly; // null = every section
+
+        /// <summary>The stash in sections, one for each kind of thing, and a button above for looking at only one of them.</summary>
         private void DrawStash(Rect r, InventorySystem inv)
         {
-            float y = SectionTitle(r.x, r.y - 1f, r.width, Glyph.Package, "Kho căn cứ", $"{inv.bunkerStash.Count} loại");
-            var view = new Rect(r.x, y, r.width, r.yMax - y - 42f);
-            int rows = Mathf.Max(6, Mathf.CeilToInt(inv.bunkerStash.Count / 8f));
-            _scrollStash = Ui.BeginScroll(view, _scrollStash, rows * 61f - 5f);
-            for (int i = 0; i < rows * 8; i++)
+            const int perRow = 8;
+            const float step = 61f, head = 25f, gap = 6f;
+            float y = SectionTitle(r.x, r.y - 1f, r.width, Glyph.Package, "Kho căn cứ", $"{inv.bunkerStash.Count} ô đồ");
+            var held = new int[StashSections.Length];
+            foreach (ItemStack st in inv.bunkerStash) held[(int)InventorySystem.GroupOf(st.def)]++;
+
+            float w = (r.width - 7f * 5f) / 8f;
+            for (int i = -1; i < StashSections.Length; i++)
             {
-                var cell = new Rect(i % 8 * 60.5f, i / 8 * 61f, 55f, 56f);
-                if (i >= inv.bunkerStash.Count) { Ui.EmptySlot(cell); continue; }
-                ItemStack st = inv.bunkerStash[i];
-                UiClick c = StackCell(cell, st, inv, "Nhấp đúp: lấy hết", "Chuột phải: lấy 1");
-                if (c == UiClick.Right) { inv.WithdrawFromStash(i, 1); break; }
-                if (c == UiClick.Double) { inv.WithdrawFromStash(i, st.count); break; }
+                var b = new Rect(r.x + (i + 1) * (w + 5f), y, w, 30f);
+                bool on = i < 0 ? _stashOnly == null : _stashOnly == (StashGroup)i;
+                if (Ui.Button(b, i < 0 ? "Tất cả" : held[i].ToString(), i < 0 ? Glyph.None : StashSections[i].glyph, on ? UiButton.Primary : UiButton.Quiet, true, 12.5f))
+                {
+                    _stashOnly = i < 0 ? null : (StashGroup?)i;
+                    _scrollStash = 0f;
+                }
+                if (Ui.Hover(b)) Ui.TipText(i < 0 ? "Xem tất cả các mục" : "Chỉ xem: " + StashSections[i].name);
+            }
+            y += 37f;
+
+            bool Shown(int section) => _stashOnly == null ? held[section] > 0 : (int)_stashOnly == section;
+            float tall = 0f;
+            for (int i = 0; i < held.Length; i++)
+                if (Shown(i)) tall += head + Mathf.Max(1, Mathf.CeilToInt(held[i] / (float)perRow)) * step + gap;
+
+            var view = new Rect(r.x, y, r.width, r.yMax - y - 42f);
+            _scrollStash = Ui.BeginScroll(view, _scrollStash, Mathf.Max(0f, tall - gap - 5f));
+            float top = 0f;
+            int first = 0, take = -1, amount = 0; // the stash is sorted, so every section is one stretch of it
+            for (int i = 0; i < held.Length; first += held[i], i++)
+            {
+                if (!Shown(i)) continue;
+                Ui.Glyph(new Rect(1f, top + 2f, 15f, 15f), StashSections[i].glyph, Palette.UiAccent);
+                Ui.Text(new Rect(22f, top, 260f, 19f), StashSections[i].name, 13f, Palette.UiTextLight, UiFont.Bold);
+                float line = 22f + Ui.TextWidth(StashSections[i].name, 13f, UiFont.Bold) + 10f;
+                Ui.Fill(new Rect(line, top + 9f, perRow * 60.5f - 5.5f - line, 1.5f), Palette.UiLine);
+                top += head;
+                int rows = Mathf.Max(1, Mathf.CeilToInt(held[i] / (float)perRow));
+                for (int k = 0; k < rows * perRow; k++)
+                {
+                    var cell = new Rect(k % perRow * 60.5f, top + k / perRow * step, 55f, 56f);
+                    if (k >= held[i]) { Ui.EmptySlot(cell); continue; }
+                    ItemStack st = inv.bunkerStash[first + k];
+                    UiClick c = StackCell(cell, st, inv, "Nhấp đúp: lấy hết", "Chuột phải: lấy 1");
+                    if (c == UiClick.Right || c == UiClick.Double) { take = first + k; amount = c == UiClick.Right ? 1 : st.count; }
+                }
+                top += rows * step + gap;
             }
             Ui.EndScroll();
+            if (take >= 0) inv.WithdrawFromStash(take, amount);
             float half = (r.width - 8f) * 0.5f;
             if (Ui.Button(new Rect(r.x, r.yMax - 34f, half, 34f), "Cất hết ba lô vào kho", Glyph.Package, UiButton.Primary)) inv.DepositEverythingToStash();
             if (Ui.Button(new Rect(r.x + half + 8f, r.yMax - 34f, half, 34f), "Bán hết đồ giá trị", Glyph.Scales)) inv.SellValuables();

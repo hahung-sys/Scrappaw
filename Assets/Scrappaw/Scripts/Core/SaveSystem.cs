@@ -302,6 +302,7 @@ namespace Scrappaw.Core
             Restore(inv.backpack, d.backpack);
             Restore(inv.turtleSafe, d.turtleSafe);
             Restore(inv.bunkerStash, d.bunkerStash);
+            inv.SortStash();
             inv.registeredKeys.UnionWith(d.keys);
             inv.unlockedAttachments.UnionWith(d.attachments);
             inv.unlockedWeapons.UnionWith(d.weapons);
