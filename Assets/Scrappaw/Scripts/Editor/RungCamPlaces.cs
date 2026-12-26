@@ -512,6 +512,7 @@ namespace Scrappaw.Editor
             "F3" => ("Grate", GrateLid, GrateCollar, GrateScenery, 0.05f),
             "F5" => ("Sewer", SewerLid, SewerCollar, SewerScenery, 0.05f),
             "F4" => ("Winch", WinchLid, WinchCollar, WinchScenery, 0.05f),
+            "G4" => ("Truck", BenSatBuilder.TruckLid, BenSatBuilder.TruckCollar, BenSatBuilder.TruckScenery, 0.05f),
             _ => ("Manhole", null, null, null, 0.05f)
         };
 

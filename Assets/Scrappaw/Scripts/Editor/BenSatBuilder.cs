@@ -40,7 +40,7 @@ namespace Scrappaw.Editor
         private static Material _amber => DistrictBuilder._amber;
         private static Material _olive => DistrictBuilder._olive;
         private static Material _black => DistrictBuilder._black;
-        private static Material _ballast, _platformBoard, _townBoard, _waitingBoard, _luggageBoard, _toStation, _toMart, _timetable;
+        private static Material _ballast, _platformBoard, _townBoard, _waitingBoard, _quarryBoard, _checkBoard, _libraryBoard, _teachersBoard, _toPower, _toQuarry, _toWorks, _noEntry, _luggageBoard, _toStation, _toMart, _timetable;
 
         [MenuItem("SCRAPPAW/3. Build Map 3 Scene (Thi Tran Ben Sat)")]
         public static void BuildScene()
@@ -97,6 +97,20 @@ namespace Scrappaw.Editor
             BuildYard();
             BuildSpur();
             Flush("Goods");
+            Part("Streets", 1200, BuildFarStreets);
+            Part("Mart", 1201, BuildMartHall);
+            Part("Quarry", 1202, BuildQuarry);
+            Part("Site", 1203, BuildSite);
+            Part("School", 1204, BuildSchool);
+            Part("Tubes", 1205, BuildTubes);
+            Part("Power", 1206, BuildPower);
+            Part("Market", 1207, BuildMarket);
+            Part("Works", 1208, BuildWorks);
+            Part("RedHouse", 1209, BuildRedHouse);
+            Part("Breaker", 1210, BuildBreaker);
+            Part("Secrets", 1211, BuildSecrets);
+            Part("VestibuleRooms", 1212, BuildVestibuleRooms);
+            Part("VestibuleEnds", 1213, BuildVestibuleEnds);
             NewMeshFile("Houses");
             BuildEdges();
             Flush("Houses");
@@ -104,6 +118,10 @@ namespace Scrappaw.Editor
             DressGameplayObjects();
             BuildDriftingAir();
             MeshStore.Close(_meshes);
+
+            // This town has far more street lamps than the market quarter, and every one costs time for each spot it reaches.
+            // Beyond 14 m their light is too faint to see, so it ends there.
+            foreach (Light l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.name == "Lantern") l.range = Mathf.Min(l.range, 14f);
 
             var see = new GameObject("SeeThrough").AddComponent<SeeThrough>();
             see.covers = Covers.ToArray();
@@ -135,6 +153,18 @@ namespace Scrappaw.Editor
             _meshes = MeshStore.Open(ModelPath + name + ".asset");
         }
 
+        /// <summary>A part with its own file and its own dice, so that changes in it move nothing elsewhere.</summary>
+        private static void Part(string name, int seed, System.Action build)
+        {
+            System.Random was = _rng;
+            _rng = new System.Random(seed);
+            NewMeshFile(name);
+            build();
+            _base = 0f;
+            Flush(name);
+            _rng = was;
+        }
+
         private static void Flush(string name)
         {
             foreach (var pair in Cells) pair.Value.Build($"{name}_{pair.Key.x}_{pair.Key.y}", _room, _meshes);
@@ -152,6 +182,14 @@ namespace Scrappaw.Editor
             _toStation = Board("ToStation");
             _toMart = Board("ToMart");
             _timetable = Board("Timetable");
+            _quarryBoard = Board("Quarry");
+            _checkBoard = Board("Checkpoint");
+            _libraryBoard = Board("Library");
+            _teachersBoard = Board("Teachers");
+            _toPower = Board("ToPower");
+            _toQuarry = Board("ToQuarry");
+            _toWorks = Board("ToWorkshop");
+            _noEntry = Board("NoEntry");
         }
 
         // ------------------------------------------------------------------ ground
@@ -160,35 +198,38 @@ namespace Scrappaw.Editor
         private static float FloorY(float x, float z)
         {
             var p = new Vector2(x, z);
+            float top = Map.Top(x, z);
+            if (top < -0.1f || top > 0.1f) return top + 0.006f;
             foreach (Rect r in Pads) if (r.Contains(p)) return PadTop + 0.006f;
-            return Map.Top(x, z) + 0.006f;
+            return top + 0.006f;
         }
 
         private static void BuildGround()
         {
-            const float w = BenSatLayout.WestWall, e = BenSatLayout.EastWall, s = BenSatLayout.SouthWall, n = BenSatLayout.NorthWall, edge = BenSatLayout.PlatformEdge, bed = BenSatLayout.TrackBed;
+            const float w = BenSatLayout.WestWall, e = BenSatLayout.EastWall, s = BenSatLayout.SouthWall, n = BenSatLayout.NorthWall, edge = BenSatLayout.PlatformEdge, bed = BenSatLayout.TrackBed, west = BenSatLayout.TrackWest;
             const float inland = edge + BenSatLayout.RampRun;
             // Asphalt from wall to wall, with the ramps cut out of its southern edge
-            Level(_asphalt, w, e, inland, n + 1f, 0f);
-            float from = w;
-            foreach (TerrainPiece ramp in System.Array.FindAll(Map.sunken, p => p.low != p.high))
+            Level(_asphalt, west, e, inland, n + 1f, 0f);
+            LevelAround(_asphalt, Rect.MinMaxRect(w, s - 1f, west, n + 1f), 0f, BenSatLayout.QuarryRim, Outline("QuarryRampNorth"), Outline("QuarryRampEast"));
+            float from = west;
+            foreach (TerrainPiece ramp in System.Array.FindAll(Map.sunken, p => p.name == "TrackRamp"))
             {
                 float left = ramp.center.x - ramp.size.x * 0.5f, right = left + ramp.size.x;
                 Level(_asphalt, from, left, edge, inland, 0f);
-                BuildRamp(ramp);
+                CutRamp(ramp, _yard);
                 from = right;
             }
             Level(_asphalt, from, e, edge, inland, 0f);
-            Level(_ballast, w, e, s - 1f, edge, bed);
+            Level(_ballast, west, e, s - 1f, edge, bed);
             // The dark land under the houses around
             void Land(float x0, float x1, float z0, float z1, float top)
             {
                 var p = new Vector3((x0 + x1) * 0.5f, top - 0.5f, (z0 + z1) * 0.5f);
                 K(p).Box(_earth, p, new Vector3(x1 - x0, 1f, z1 - z0), 0f);
             }
-            Land(w - 60f, w, -190f, 80f, -0.2f);
-            Land(e, e + 60f, -190f, 80f, -0.2f);
-            Land(w, e, n, 80f, -0.2f);
+            Land(w - 60f, w, -190f, n + 60f, -0.2f);
+            Land(e, e + 60f, -190f, n + 60f, -0.2f);
+            Land(w, e, n, n + 60f, -0.2f);
             Land(w, e, -190f, s, -0.2f);
 
             // Station and square share one pavement, the garden and the yard lie beside it
@@ -209,8 +250,17 @@ namespace Scrappaw.Editor
             Pad(-64f, -49.5f, -6.6f, 8f, _paving);
             Pad(50f, 85.5f, 4.2f, 8f, _paving);
 
+            GroundMart();
+            GroundQuarry();
+            GroundSite();
+            GroundSchool();
+            GroundTubes();
+            GroundPower();
+            GroundMarket();
+            GroundWorks();
+
             // Facing of the edge above the tracks
-            foreach (var (x0, x1) in new[] { (w, -52.5f), (-47.5f, 44.5f), (49.5f, 101f), (107f, e) })
+            foreach (var (x0, x1) in new[] { (west, -52.5f), (-47.5f, 44.5f), (49.5f, 101f), (107f, e) })
                 for (float x = x0; x < x1 - 0.1f;)
                 {
                     float to = Mathf.Min(x + 12f, x1), mid = (x + to) * 0.5f;
@@ -235,6 +285,37 @@ namespace Scrappaw.Editor
             }
             foreach (var (x, z) in new[] { (-30f, -58f), (18f, -66f), (72f, -58f), (4.2f, -40f), (-24f, -20f), (46f, -12f), (84f, -20f) }) DrainGrate(x, z);
             foreach (var (x, z, a, b) in new[] { (-20f, -60f, 5f, 3f), (40f, -64f, 4f, 3.4f), (70f, -13f, 6f, 3f), (-44f, -14f, 4.6f, 3f), (2f, -30f, 3f, 5f) }) Mark(_patch, x, z, a, b, 0f, -0.002f);
+        }
+
+        private static TerrainPiece Terrain(string name) => System.Array.Find(Map.sunken, p => p.name == name).name != null ? System.Array.Find(Map.sunken, p => p.name == name) : System.Array.Find(Map.pieces, p => p.name == name);
+
+        /// <summary>Outline of a piece that is turned by quarters only.</summary>
+        private static Rect Outline(string name)
+        {
+            TerrainPiece p = Terrain(name);
+            Vector2 size = Mathf.Abs(p.yaw) % 180f > 45f ? new Vector2(p.size.y, p.size.x) : p.size;
+            return new Rect(p.center - size * 0.5f, size);
+        }
+
+        /// <summary>Level floor with rectangular holes in it.</summary>
+        private static void LevelAround(Material mat, Rect all, float top, params Rect[] holes)
+        {
+            var xs = new SortedSet<float> { all.xMin, all.xMax };
+            var zs = new SortedSet<float> { all.yMin, all.yMax };
+            foreach (Rect h in holes)
+            {
+                xs.UnionWith(new[] { h.xMin, h.xMax });
+                zs.UnionWith(new[] { h.yMin, h.yMax });
+            }
+            float[] x = System.Linq.Enumerable.ToArray(xs), z = System.Linq.Enumerable.ToArray(zs);
+            for (int j = 1; j < z.Length; j++)
+                for (int i = 1, start = 0; i <= x.Length; i++)
+                {
+                    bool hole = i == x.Length || System.Array.Exists(holes, h => h.Contains(new Vector2((x[i - 1] + x[i]) * 0.5f, (z[j - 1] + z[j]) * 0.5f)));
+                    if (!hole) continue;
+                    if (i - 1 > start) Level(mat, x[start], x[i - 1], z[j - 1], z[j], top);
+                    start = i;
+                }
         }
 
         /// <summary>Level floor: solid, and drawn in tiles whose pattern hangs on the world, so no seam shows.</summary>
@@ -291,24 +372,26 @@ namespace Scrappaw.Editor
             Solid(new Vector3((x0 + x1) * 0.5f, PadTop - 0.05f, (z0 + z1) * 0.5f), new Vector3(x1 - x0, 0.1f, z1 - z0), "Pavement");
         }
 
-        /// <summary>Concrete slope between two cheeks.</summary>
-        private static void BuildRamp(TerrainPiece p)
+        /// <summary>Slope between two cheeks, cut into the floor it climbs to.</summary>
+        private static void CutRamp(TerrainPiece p, Material floor)
         {
             float rise = p.high - p.low, run = p.size.y, length = Mathf.Sqrt(run * run + rise * rise);
-            Quaternion slope = Quaternion.Euler(-Mathf.Atan2(rise, run) * Mathf.Rad2Deg, 0f, 0f);
+            Quaternion turn = Quaternion.Euler(0f, p.yaw, 0f), slope = turn * Quaternion.Euler(-Mathf.Atan2(rise, run) * Mathf.Rad2Deg, 0f, 0f);
             var mid = new Vector3(p.center.x, (p.low + p.high) * 0.5f, p.center.y);
             var size = new Vector3(p.size.x, 0.3f, length + 0.06f);
             Vector3 c = mid + slope * Vector3.down * 0.15f;
-            Solid(c, size, "TrackRamp").transform.rotation = slope;
+            Solid(c, size, p.name).transform.rotation = slope;
             PropKit k = K(mid).At(c, slope);
-            k.Box(_yard, Vector3.zero, size, 0f);
-            for (int i = 0; i < 7; i++) k.Box(_joint, new Vector3(0f, 0.152f, (i - 3) * 0.56f), new Vector3(size.x - 0.5f, 0.006f, 0.07f), 0f);
+            k.Box(floor, Vector3.zero, size, 0f);
+            int joints = Mathf.RoundToInt(length / 0.56f);
+            for (int i = 0; i < joints; i++) k.Box(_joint, new Vector3(0f, 0.152f, (i - (joints - 1) * 0.5f) * 0.56f), new Vector3(size.x - 0.5f, 0.006f, 0.07f), 0f);
             foreach (float s in new[] { -1f, 1f }) // hazard line at the foot of each cheek, brick below the pavement
             {
-                k.Box(_hazard, new Vector3(s * (size.x * 0.5f - 0.14f), 0.155f, 0f), new Vector3(0.16f, 0.01f, length - 0.2f), 0f);
-                Put(p.center.x + s * (p.size.x * 0.5f + 0.1f), p.center.y).Box(_brick, new Vector3(0f, -0.42f, 0f), new Vector3(0.2f, 0.84f, run), 0.01f);
-                Put(p.center.x + s * (p.size.x * 0.5f + 0.1f), p.center.y).Box(_wall, new Vector3(0f, 0.03f, 0f), new Vector3(0.36f, 0.12f, run + 0.1f), 0.03f);
-                k = K(mid).At(c, slope);
+                k.At(c, slope).Box(_hazard, new Vector3(s * (size.x * 0.5f - 0.14f), 0.155f, 0f), new Vector3(0.16f, 0.01f, length - 0.2f), 0f);
+                Vector3 side = mid + turn * new Vector3(s * (p.size.x * 0.5f + 0.1f), 0f, 0f);
+                k.At(new Vector3(side.x, p.high, side.z), turn);
+                k.Box(_brick, new Vector3(0f, -rise * 0.5f - 0.02f, 0f), new Vector3(0.2f, rise + 0.04f, run), 0.01f);
+                k.Box(_wall, new Vector3(0f, 0.03f, 0f), new Vector3(0.36f, 0.12f, run + 0.1f), 0.03f);
             }
         }
 
@@ -316,7 +399,7 @@ namespace Scrappaw.Editor
 
         private static void BuildEdges()
         {
-            const float w = BenSatLayout.WestWall, e = BenSatLayout.EastWall, s = BenSatLayout.SouthWall, n = BenSatLayout.NorthWall;
+            const float w = BenSatLayout.WestWall, e = BenSatLayout.EastWall, s = BenSatLayout.SouthWall, n = BenSatLayout.NorthWall, west = BenSatLayout.TrackWest;
             const float high = 3.6f;
             void Long(float x0, float x1, float z0, float z1, Material body)
             {
@@ -325,13 +408,13 @@ namespace Scrappaw.Editor
                 Wall(c, size, body, _wall, 6f);
                 Solid(c, size, "Perimeter");
             }
-            Long(w - 1f, w + 1f, BenSatLayout.PlatformEdge, n - 1f, _ochre);
+            Long(w - 1f, w + 1f, s - 1f, n - 1f, _ochre);
             Long(e - 1f, e + 1f, BenSatLayout.PlatformEdge, n - 1f, _brick);
-            Long(w - 1f, -37.4f, n - 1f, n + 1f, _ochre);
-            Long(37.4f, e + 1f, n - 1f, n + 1f, _ochre);
+            Long(w - 1f, e + 1f, n - 1f, n + 1f, _ochre);
+            Long(w - 1f, west - 1f, s - 1f, s + 0.6f, _brick);
 
             // The cutting: a stone wall along the tracks, tunnel mouths at both ends
-            for (float x = w; x < e - 1f;)
+            for (float x = west; x < e - 1f;)
             {
                 float to = Mathf.Min(x + 9f, e), mid = (x + to) * 0.5f;
                 PropKit k = Put(mid, s);
@@ -340,10 +423,10 @@ namespace Scrappaw.Editor
                 k.Box(_wall, new Vector3((x - to) * 0.5f + 0.3f, 0.14f, 0.1f), new Vector3(0.6f, 2f, 0.8f), 0.03f);
                 x = to;
             }
-            Solid(new Vector3((w + e) * 0.5f, 0.4f, s), new Vector3(e - w, 4f, 0.7f), "Perimeter").gameObject.layer = 2; // nobody climbs out over it
+            Solid(new Vector3((west + e) * 0.5f, 0.4f, s), new Vector3(e - west, 4f, 0.7f), "Perimeter").gameObject.layer = 2; // nobody climbs out over it
             foreach (float side in new[] { -1f, 1f })
             {
-                float x = side < 0f ? w : e, mid = (s + BenSatLayout.PlatformEdge) * 0.5f, deep = BenSatLayout.PlatformEdge - s;
+                float x = side < 0f ? west : e, mid = (s + BenSatLayout.PlatformEdge) * 0.5f, deep = BenSatLayout.PlatformEdge - s;
                 PropKit k = Put(x - side * 0.6f, mid, side * 90f); // seen from the bed: two dark arches in a brick front
                 k.Box(_brick, new Vector3(0f, 2f, 0.9f), new Vector3(deep, 5.6f, 1f), 0.03f);
                 k.Box(_wall, new Vector3(0f, 4.86f, 0.7f), new Vector3(deep + 0.3f, 0.2f, 1.7f), 0.04f);
@@ -363,39 +446,44 @@ namespace Scrappaw.Editor
                 Solid(new Vector3(x, 1.6f, mid), new Vector3(1.4f, 4.8f, deep), "Perimeter");
             }
 
-            HouseRow(w - 6f, -37.4f, 16f, 11f, 6.5f, 10f);
-            HouseRow(37.4f, e + 6f, 16f, 11f, 6.5f, 11f);
-            HouseRow(w - 6f, -37.4f, 28.5f, 11f, 9f, 13f);
-            HouseRow(37.4f, e + 6f, 28.5f, 11f, 9f, 13f);
+            HouseRow(w - 6f, e + 6f, n + 7f, 11f, 6.5f, 11f);
             HouseRow(w, e, s - 9.5f, 11f, 3.4f, 4.6f); // far enough not to hide a cat behind the last track
             Tiles(_grass, w - 2.5f, e + 2.5f, s - 5f, s - 0.3f, 1f, 0.1f);
-            foreach (float side in new[] { -1f, 1f })
-                for (float z = -150f; z < 16f;)
-                {
-                    float d = Rand(5.5f, 8.5f), x = side < 0f ? w - 7f : e + 7f;
-                    House(x, z + d * 0.5f, 11f, d - 0.7f, Rand(5.5f, 9.5f), true);
-                    House(x + side * 12.5f, z + d * 0.5f, 11.5f, d - 0.5f, Rand(7f, 12f));
-                    House(x + side * 25f, z + d * 0.5f, 12f, d - 0.5f, Rand(9f, 13f));
-                    z += d;
-                }
             // Life on the walls
-            for (int i = 0; i < 14; i++)
+            for (int i = 0; i < 28; i++)
             {
                 float z = -112f + i * 8.8f;
                 WallLife(Put(w + 1.02f, z, -90f), i);
                 WallLife(Put(e - 1.02f, z + 3f, 90f), i + 1);
             }
-            for (int i = 0; i < 3; i++) WallLife(Put(-60f + i * 8.6f, n - 1.02f), i);
-            for (int i = 0; i < 10; i++) WallLife(Put(43f + i * 9f, n - 1.02f), i + 2);
+            for (int i = 0; i < 29; i++) WallLife(Put(-130f + i * 9f, n - 1.02f), i + 2);
+            Flush("Houses");
+
+            NewMeshFile("Houses_Sides");
+            foreach (float side in new[] { -1f, 1f })
+                for (float z = -150f; z < n + 7f;)
+                {
+                    float d = Rand(5.5f, 8.5f), x = side < 0f ? w - 7f : e + 7f;
+                    House(x, z + d * 0.5f, 11f, d - 0.7f, Rand(5.5f, 9.5f), true);
+                    House(x + side * 12.5f, z + d * 0.5f, 11.5f, d - 0.5f, Rand(7f, 12f));
+                    z += d;
+                }
         }
 
         // ------------------------------------------------------------------ loot
 
+        /// <summary>A crate on the floor of that spot.</summary>
+        private static void Chest(Transform root, string name, float x, float z, string pool, int count, Color color, bool weapon = false)
+            => ScrappawSetupEditor.MakeStyledCrate(root, name, BenSatLayout.At(x, z, Mathf.Abs(BenSatLayout.At(x, z, 0f).y) < 0.05f ? PadTop : 0f), pool, count, false, color, weapon);
+
+        /// <summary>Something that lies about, so high above the floor.</summary>
+        private static void Find(Transform root, string id, float x, float z, string pool, float y = 0.2f, float chance = 0.78f)
+            => ScrappawSetupEditor.MakeLoosePickup(root, BenSatLayout.At(x, z, y), id, pool, chance);
+
         private static void BuildLootAndExtracts()
         {
             var root = new GameObject("Loot_Pickups_And_Extracts").transform;
-            void Crate(string name, float x, float z, string pool, int count, Color color, bool weapon = false)
-                => ScrappawSetupEditor.MakeStyledCrate(root, name, BenSatLayout.At(x, z, PadTop), pool, count, false, color, weapon);
+            void Crate(string name, float x, float z, string pool, int count, Color color, bool weapon = false) => Chest(root, name, x, z, pool, count, color, weapon);
             // station
             Crate("Kiện Hành Lý Thất Lạc", -28.3f, -93.6f, "motel", 3, Palette.PropCrateWood);
             Crate("Tủ Hồ Sơ Trưởng Ga", 28.2f, -93.6f, "motel", 2, Palette.PropContainer);
@@ -425,8 +513,7 @@ namespace Scrappaw.Editor
             Crate("Hàng Khuyến Mãi Quên Dọn", -30f, 5.6f, "food", 2, Palette.PropAwningWarm);
             Crate("Thùng Hàng Trước Cửa Cuốn", 22f, 5.6f, "general", 2, Palette.PropCrateWood);
 
-            void Loose(string id, float x, float z, string pool, float y = 0.2f, float chance = 0.78f)
-                => ScrappawSetupEditor.MakeLoosePickup(root, BenSatLayout.At(x, z, y), id, pool, chance);
+            void Loose(string id, float x, float z, string pool, float y = 0.2f, float chance = 0.78f) => Find(root, id, x, z, pool, y, chance);
             Loose("cloth", -40f, -109f, "general");
             Loose("old_watch", 14.1f, -101.5f, "motel", 1.24f);
             Loose("energy_drink", -9f, -94.4f, "food");
@@ -452,10 +539,22 @@ namespace Scrappaw.Editor
             Loose("warm_milk", -8f, 5f, "food");
             Loose("tape", 109f, -30f, "garage");
 
-            void Extract(string id, string name, float x, float z)
-                => ScrappawSetupEditor.MakeExtract(root, id, name, BenSatLayout.At(x, z, 0.05f), 10f, false, false, false);
+            LootMart(root);
+            LootQuarry(root);
+            LootSite(root);
+            LootSchool(root);
+            LootTubes(root);
+            LootPower(root);
+            LootMarket(root);
+            LootWorks(root);
+
+            void Extract(string id, string name, float x, float z, float time = 10f, bool crowbar = false)
+                => ScrappawSetupEditor.MakeExtract(root, id, name, BenSatLayout.At(x, z, 0.05f), time, crowbar, false, crowbar);
             Extract("G1", "G1: Cống Bãi Hàng Ga", 121f, -100f);
-            Extract("G2", "G2: Cống Cuối Đường Ray", 123f, 0f);
+            Extract("G2", "G2: Cống Đường Ray Đông Bắc", 124f, 128f);
+            Extract("G3", "G3: Cống Đáy Mỏ Đá", -127f, -121f, 7f, true);
+            ScrappawSetupEditor.MakeExtract(root, "G4", "G4: Xe Tải Chợ Ngầm", BenSatLayout.At(BenSatLayout.TruckExit.x, BenSatLayout.TruckExit.y, 0.05f), 9f, false, true, true);
+            MakeSecrets(root);
         }
 
         // ------------------------------------------------------------------ tools

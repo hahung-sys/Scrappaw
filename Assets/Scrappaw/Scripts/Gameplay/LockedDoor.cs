@@ -26,9 +26,11 @@ namespace Scrappaw.Gameplay
             StationStore => "Kho trạm xăng",
             Motel204 => "Phòng 204",
             MedRoom => "Kho y tế",
+            RedCross => "Nhà Dấu X Đỏ",
+            Vestibule => "Hầm K-09",
             _ => "Cửa khóa"
         };
-        public const string StationStore = "station_store", Motel204 = "motel_204", MedRoom = "lake_medroom";
+        public const string StationStore = "station_store", Motel204 = "motel_204", MedRoom = "lake_medroom", RedCross = "red_x", Vestibule = "k09_vestibule";
 
         private Transform _panel;
         private Vector3 _closedLocal;

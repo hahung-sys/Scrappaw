@@ -203,34 +203,9 @@ namespace Scrappaw.Editor
         private static void BuildSpur()
         {
             const float x = BenSatLayout.Spur, from = -58f, to = 2.4f;
-            for (float z = from; z < to; z += 8.4f) // rails between setts, level with the street
-            {
-                float len = Mathf.Min(8.4f, to - z), mid = z + len * 0.5f;
-                PropKit k = Put(x, mid);
-                k.Box(_patch, new Vector3(0f, 0.004f, 0f), new Vector3(2.6f, 0.012f, len), 0f);
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    k.Box(_void, new Vector3(s * 0.46f, 0.012f, 0f), new Vector3(0.08f, 0.012f, len), 0f);
-                    k.Box(_steel, new Vector3(s * 0.53f, 0.016f, 0f), new Vector3(0.08f, 0.024f, len), 0f);
-                    k.Box(_wall, new Vector3(s * 1.36f, 0.012f, 0f), new Vector3(0.16f, 0.028f, len), 0f);
-                }
-                for (int i = 0; i < 4; i++) GrassTuft(x + Rand(-1.2f, 1.2f), mid + Rand(-4f, 4f));
-            }
+            StreetRails(x, from, to); // the wagon works build the rest of it
             for (int i = 0; i < 5; i++) // hazard paint where the street crosses
                 foreach (float s in new[] { -2.4f, 2.4f }) Mark(_zebra, x + s, South - 4.4f + i * 2.2f, 1.3f, 0.3f, 90f);
-
-            // Buffer stop
-            PropKit b = Put(x, 3.2f);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                b.Box(_dark, new Vector3(s * 0.6f, 0.6f, 0f), new Vector3(0.18f, 1.3f, 0.18f), 0.03f);
-                b.Box(_dark, new Vector3(s * 0.6f, 0.5f, 0.66f), new Vector3(0.14f, 1.5f, 0.14f), 0.03f, Quaternion.Euler(-46f, 0f, 0f));
-                b.Cyl(_steel, new Vector3(s * 0.8f, 1.02f, -0.12f), new Vector3(s * 0.8f, 1.02f, -0.44f), 0.2f, -1f, 14);
-            }
-            b.Box(_red, new Vector3(0f, 1.02f, 0f), new Vector3(2.5f, 0.44f, 0.24f), 0.04f);
-            b.Box(_hazard, new Vector3(0f, 1.02f, -0.13f), new Vector3(1.2f, 0.36f, 0.02f), 0f);
-            b.Ball(_tail, new Vector3(0f, 1.42f, 0f), Vector3.one * 0.26f, 10);
-            Block(x, 3.4f, 2.5f, 1.3f, 1.4f);
 
             _rails = 0.02f;
             _turn = 90f;
@@ -248,7 +223,6 @@ namespace Scrappaw.Editor
             TyrePile(109.2f, 5.8f, 2);
             ScrapHeap(128f, -53f, 1.8f);
             Block(128f, -53f, 2.6f, 0.8f, 2.5f);
-            Barrier(112.4f, 1.4f, 24f);
             Barrier(108.4f, -33f, 86f);
             Bin(129f, 5f, 90f, _rustPaint);
             Mark(_stencilCargo, 111.4f, -26f, 4.6f, 1.44f, 90f);

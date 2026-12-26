@@ -7,7 +7,7 @@ namespace Scrappaw.Gameplay
     // cat never comes through here.
     public partial class EnemyAI
     {
-        [Tooltip("Fights those of the other side who do so too: bandits against beasts")]
+        [Tooltip("Fights those of another side who do so too: bandits, beasts and the recovery squad")]
         public bool feuds;
         [Tooltip("Hounds stay with the marksman of the same number")]
         public int pack;
@@ -25,7 +25,7 @@ namespace Scrappaw.Gameplay
         public EnemyAI Foe => _foe;
 
         /// <summary>Those two hurt each other. Bosses take no part, their keys are for the cat alone.</summary>
-        public bool IsFoe(EnemyAI other) => other != null && other != this && feuds && other.feuds && !IsBoss && !other.IsBoss && IsBeast != other.IsBeast;
+        public bool IsFoe(EnemyAI other) => other != null && other != this && feuds && other.feuds && !IsBoss && !other.IsBoss && Party != other.Party;
 
         /// <summary>The cat did a good part of the work, even if somebody else finished it.</summary>
         private bool EarnedByPlayer => _byPlayer >= maxHp / 3f;

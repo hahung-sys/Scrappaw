@@ -93,6 +93,8 @@ namespace Scrappaw.Editor
                     LockedDoor.StationStore => Template("StoreDoor", StoreDoor),
                     LockedDoor.Motel204 => Template("RoomDoor", RoomDoor),
                     LockedDoor.MedRoom => Template("MedDoor", RungCamBuilder.MedDoor),
+                    LockedDoor.RedCross => Template("CrossDoor", BenSatBuilder.CrossDoor),
+                    LockedDoor.Vestibule => Template("SteelRoomDoor", BenSatBuilder.SteelRoomDoor),
                     _ => Template("VaultDoor", VaultDoor)
                 };
                 Attach(look, panel, Vector3.zero);
@@ -102,6 +104,7 @@ namespace Scrappaw.Editor
 
             foreach (var gen in Object.FindObjectsByType<PowerGenerator>(FindObjectsSortMode.None))
             {
+                if (gen is MasterBreaker) continue; // BenSatBuilder made its looks
                 Transform rotor = gen.transform.Find("Rotor");
                 Strip(rotor);
                 Strip(gen.transform.Find("Housing"));
@@ -153,7 +156,7 @@ namespace Scrappaw.Editor
                 case "weapon": return _olive;
                 case "smuggler": return _rustPaint;
                 case "safe": return _dark;
-                case "motel": return _woodDark;
+                case "motel": case "redx": return _woodDark;
                 case "scrap": return _rust;
                 default: return _woodLight;
             }
@@ -292,6 +295,10 @@ namespace Scrappaw.Editor
                     k.Tube(_steel, 0.026f, top + new Vector3(-0.3f, 0f, 0f), top + new Vector3(-0.3f, 0.12f, 0f), top + new Vector3(0.3f, 0.12f, 0f), top + new Vector3(0.3f, 0f, 0f));
                     k.Box(_steel, new Vector3(0f, 0.02f, f - 0.02f), new Vector3(0.14f, 0.16f, 0.04f), 0.01f);
                     break;
+                case "redx": // nailed up with two irons and marked like the door of the house
+                    for (int e = -1; e <= 1; e += 2) k.Box(_dark, c + new Vector3(e * w * 0.36f, 0f, 0f), new Vector3(0.13f, h + 0.03f, d + 0.09f), 0.015f);
+                    for (int e = -1; e <= 1; e += 2) k.Box(_red, top + new Vector3(0f, 0.002f + (e + 1) * 0.003f, 0f), new Vector3(0.74f, 0.012f, 0.13f), 0f, Quaternion.Euler(0f, e * 42f, 0f));
+                    break;
                 case "motel": // folded clothes on a runner
                     k.Box(_fabricCream, top + Vector3.up * 0.004f, new Vector3(w * 0.5f, 0.02f, d + 0.02f), 0.005f);
                     k.Box(_fabricBlue, top + new Vector3(-0.14f, 0.07f, 0.1f), new Vector3(0.4f, 0.12f, 0.34f), 0.05f, Quaternion.Euler(0f, 8f, 0f));
@@ -338,7 +345,7 @@ namespace Scrappaw.Editor
             k.Cyl(_brass, new Vector3(0f, 1.1f, 0f), new Vector3(0f, 1.26f, 0f), 0.05f, -1f, 10);
         }
 
-        private static void VaultDoor(PropKit k)
+        internal static void VaultDoor(PropKit k)
         {
             k.Box(_steel, Vector3.zero, new Vector3(3.1f, 3.2f, 0.46f), 0.05f);
             foreach (float f in new[] { -1f, 1f })

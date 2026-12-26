@@ -86,7 +86,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Concrete ramp with walls on both sides, worked out from its piece in the layout.</summary>
-        private static void BuildRamp(TerrainPiece p, float cheek)
+        internal static void BuildRamp(TerrainPiece p, float cheek)
         {
             float rise = p.high - p.low, run = p.size.y, w = p.size.x, angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg, len = Mathf.Sqrt(rise * rise + run * run);
             Quaternion turn = Quaternion.Euler(0f, p.yaw, 0f), slope = turn * Quaternion.Euler(-angle, 0f, 0f);
@@ -184,7 +184,7 @@ namespace Scrappaw.Editor
         }
 
         /// <summary>Steel rail between two points on one floor.</summary>
-        private static void Railing(Vector3 a, Vector3 b)
+        internal static void Railing(Vector3 a, Vector3 b)
         {
             float len = Vector3.Distance(a, b);
             Quaternion turn = Quaternion.LookRotation(b - a) * Quaternion.Euler(0f, -90f, 0f);

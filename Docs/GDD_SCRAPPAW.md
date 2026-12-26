@@ -95,32 +95,61 @@ Phỉ và Thú Hoang ở Bãi Gỗ đánh nhau khi người chơi tới gần kh
 ### Nhiệm vụ 12–16
 Hiện ra sau khi hạ Đại Ca Sẹo: lấy đồ ăn ở nhà sàn, sửa một cây cầu, bật tháp, mở phòng két, hạ Thợ Săn Chột.
 
-## 5. Bản đồ 3 — Thị Trấn Bến Sắt (đang mở 200 × 145 m)
-Mở sau khi hạ Đại Ca Sẹo (Khu 1), rồi Thợ Săn Chột (Khu 2, nhiệm vụ 16), chọn ở bảng Xuất Kích (`Q` đổi khu, bỏ qua khu chưa mở). Cả thị trấn rộng 280 × 280 m; hiện vào được phần phía nam và đông nam, phần còn lại mở ở các đợt sau. Người chơi bắt đầu ở đầu tây sân ga. Mỗi trận 16 phút.
+## 5. Bản đồ 3 — Thị Trấn Bến Sắt (270 × 272 m)
+Mở sau khi hạ Đại Ca Sẹo (Khu 1), rồi Thợ Săn Chột (Khu 2, nhiệm vụ 16), chọn ở bảng Xuất Kích (`Q` đổi khu, bỏ qua khu chưa mở). Ba phố ngang và ba ngõ dọc chia thị trấn thành các khối, ga tàu nằm ở phía nam. Người chơi bắt đầu ở đầu tây sân ga. Mỗi trận 16 phút.
 1. **Ga Tàu Nam:** phòng chờ, quầy vé, kho hành lý, sân ga có mái che, một toa khách đi xuyên qua được.
 2. **Quảng Trường Ga:** tượng mèo, trạm xe buýt, bãi xe máy.
 3. **Phố Thuốc & Tạp Hóa:** hiệu thuốc và tiệm tạp hóa, vào trong được.
 4. **Dãy Kim Khí & Quán Ăn:** đồ nghề, phụ tùng, đồ ăn.
 5. **Kho Hàng Ga (☠☠☠):** 2 hòm súng, 1 tủ linh kiện, lính gác và robot.
 6. **Bãi Hàng Ga:** container, cần trục, lối ra `G1`.
-7. **Bãi Xe Siêu Thị Mèo Vàng:** khoảng trống lớn có lính bắn tỉa. Siêu thị còn đóng cửa cuốn, mở ở đợt 2.
-8. **Cuối Đường Ray:** toa hàng, lối ra `G2`.
+7. **Siêu Thị Mèo Vàng (☠☠):** bãi xe trống có lính bắn tỉa; bên trong có dãy kệ, quầy hàng và kho sau.
+8. **Đường Ray Nhánh (☠☠):** toa hàng bỏ lại, đường ray chạy lên Xưởng.
+9. **Trường Học Cũ:** lớp học, thư viện, phòng giáo viên, sân trường.
+10. **Khu Nhà Ống & Dấu X Đỏ (☠☠):** hẻm nhỏ, năm căn nhà ống vào được, Nhà Dấu X Đỏ khóa kín.
+11. **Công Trường (☠☠):** sàn bê tông cao 1,8 m, giàn giáo 3,4 m có lính bắn tỉa, cần cẩu.
+12. **Mỏ Đá Lộ Thiên (☠☠):** hố hai tầng sâu 1,1 m và 2,2 m, Kho Mìn xây kín, lối ra `G3`.
+13. **Nhà Máy Điện (☠☠☠):** gian tua-bin có Cầu Dao Tổng, phòng điều khiển, trạm biến áp, bãi than.
+14. **Xưởng & Bãi Toa Tàu (☠☠):** nhà xưởng, toa hỏng, lối ra `G2`.
+15. **Trạm Gác & Chợ Ngầm (☠☠☠):** chốt chặn, sạp hàng lậu trong nhà kho, xe tải ở lối ra `G4`.
 
 ### Cơ chế riêng
 - **Điều kiện mở (`GameManager.CanGoTo`):** khu chưa mở hiện hình ổ khóa và cách mở trên bảng Xuất Kích. Xong nhiệm vụ 16 thì có thông báo. Bản lưu nào đã xong nhiệm vụ này thì vào được ngay.
 - **Đường ray:** thấp hơn sân ga 0,8 m, bờ sân ga che được người. Đi lên lại bằng 3 dốc: hai đầu sân ga và cạnh Bãi Hàng Ga.
-- **Đồ đạc:** 23 hòm cố định và 24 chỗ đồ rời.
-- **Rút lui:** `G1` (Cống Bãi Hàng Ga, đông nam) và `G2` (Cống Cuối Đường Ray), mỗi lối 10 giây. Hai lối bốc thăm mỗi lượt, luôn có ít nhất một lối mở, có khi cả hai. `G2` đang ở chỗ tạm, chỗ chính thức ở góc đông bắc xa sẽ có ở đợt sau.
-- **Thùng tiếp tế:** mỗi lượt một thùng thả dù xuống 1 trong 6 bãi trống.
+- **Tầng cao thấp:** Công Trường và Mỏ Đá có dốc đi bộ lên xuống, tầng nào cũng quay lại được.
+- **Đồ đạc:** 66 hòm cố định và 77 chỗ đồ rời, kể cả trong hầm.
+- **Rút lui:** `G1` (Cống Bãi Hàng Ga, đông nam) và `G2` (Cống Đường Ray Đông Bắc), mỗi lối 10 giây. Hai lối bốc thăm mỗi lượt, luôn có ít nhất một lối mở, có khi cả hai. `G3` (Cống Đáy Mỏ Đá, tây nam) mở mỗi lượt, 7 giây, phải cầm Xà Beng hoặc Rìu. `G4` (Xe Tải, tây bắc), 9 giây, chỉ dùng được sau khi đóng Cầu Dao Tổng. `G5` (Cống Tiền Sảnh, trong hầm) luôn mở, 8 giây, không cần đi qua khí độc.
+- **Cầu Dao Tổng (`MasterBreaker`):** ở gian tua-bin, cần Cầu Chì hoặc Ắc Quy, chờ 9 giây. Có điện thì mở `G4`, gian tua-bin sáng đèn và đoạn cáp rò hết điện.
+- **Cáp rò điện (`LiveWire`):** vũng nước trên lối ngắn tới cầu dao. Tắt 1,9 giây, lóe báo 0,6 giây, có điện 1,5 giây (16 máu mỗi nửa giây). Chạy qua ngay lúc vừa tắt thì không sao; có hai đường vòng. Địch tự đi vòng.
+- **Nhà Dấu X Đỏ:** 3 hòm (bảng đồ `redx`, có GPU và Bitcoin), chỉ mở bằng *Chìa X Đỏ*. Chìa nằm ở chốt gác hoặc dưới chỗ đào; mang về căn cứ thì được giữ vĩnh viễn.
+- **Hầm Tiền Sảnh K-09:** phòng thép ở góc Chợ Ngầm, mở bằng *Chìa Tiền Sảnh K-09* do Đại Tá Sắt giữ; mang về căn cứ thì được giữ vĩnh viễn. Dưới hầm có sảnh thang, phòng camera, đại sảnh, hành lang khí độc (cần Mặt Nạ) dẫn tới Kho Mẫu, và phòng cống có `G5`. Dựng lệch ở tâm (280, 110) như Hầm Quân Nhu. Cửa Áp Suất chưa mở được.
+- **Camera báo động (`SecurityCamera`):** quét qua lại, vùng sáng trên sàn là vùng nhìn. Đứng trong đó khoảng 0,9 giây thì còi hú và lính trong hầm kéo tới. Tủ, giá máy và khói che được. Bắn, lựu đạn hoặc EMP làm hỏng camera đến hết trận.
+- **Cò Mũ Phớt (`RaidMerchant`):** thương nhân dưới chân thang, nhận Túi Xu như Ông Ba Mũ Trùm.
+- **Nhiệm vụ 22–24:** mở Nhà Dấu X Đỏ, hạ Đại Tá Sắt, xuống hầm rồi rút lui qua `G5`.
+- **Khám phá:** Kho Mìn có tường nứt (phá bằng M67 hoặc M32), 3 chỗ đào, 7 ghi chú kể tiếp chuyện Kiểm lâm Vằn, 3 Cột Tín Hiệu cho Cổng Dịch Chuyển.
+- **Thùng tiếp tế:** mỗi lượt một thùng thả dù xuống 1 trong 11 bãi trống.
 - **Thời tiết:** dùng được cả bốn loại: Chiều Tạnh Mưa, Đêm Khuya, Mưa Rào, Bão Rừng.
 
-### Địch (16)
-Đều là loại đã có ở hai khu trước. Súng giao theo mã trong danh mục vũ khí (`EnemySpawnDef.With`), địch rơi đúng loại đạn của súng đó.
+### Địch (43)
+Súng giao theo mã trong danh mục vũ khí (`EnemySpawnDef.With`), địch rơi đúng loại đạn của súng đó. Cách đánh của các loại mới nằm ở `EnemyAI.Town.cs`, ngoại hình ở `TownFoeModels.cs`, đòn báo trước trên mặt đất ở `GroundStrike.cs`.
 
-| Loại | Số lượng | Vũ khí |
+| Loại | Số lượng | Vũ khí, cách đánh |
 |---|---|---|
-| Mèo Mướp | 6 | 3 con cầm Glock 19, 3 con cầm shotgun hai nòng cưa ngắn |
-| Mèo Côn Đồ | 4 | 2 con cầm Uzi, 2 con cầm gậy bóng chày |
-| Mèo Canh Gác | 4 | 3 con cầm AK-74M, 1 con cầm shotgun M870 |
-| Mèo Mắt Cú | 1 | Mosin, có tia laser báo trước |
-| Robot Hút Bụi Mk-II | 1 | Không cầm súng, đuổi áp sát |
+| Mèo Mướp | 10 | 5 con cầm Glock 19, 5 con cầm shotgun hai nòng cưa ngắn |
+| Mèo Côn Đồ | 6 | 4 con cầm Uzi, 2 con cầm gậy bóng chày |
+| Mèo Canh Gác | 7 | 5 con cầm AK-74M, 1 con cầm shotgun M870, 1 con cầm Uzi |
+| Mèo Mắt Cú | 2 | Mosin, có tia laser báo trước |
+| Robot Hút Bụi Mk-II | 2 | Không cầm súng, đuổi áp sát |
+| Đội Tốc Độ (`Speeder`) | 3 | Uzi; trượt vòng quanh mèo, chỉ bắn khi dừng lại |
+| Lính Khiên (`Shielder`) | 4 | Glock 19; khiên chặn đạn phía trước, quay chậm. Vòng ra sau, hoặc bắn vỡ khiên thì nó choáng |
+| Đội Thu Hồi K-09 (`Recovery`) | 5 | AK-74M, Uzi, M870; phe thứ ba, 3 con đi dọc phố bắc, 2 con canh hầm; đánh cả Phỉ lẫn người chơi |
+
+**Bốn trùm**, mỗi trùm có bảng đồ rơi riêng:
+
+| Trùm | Nơi ở | Cách đánh |
+|---|---|---|
+| Đại Tá Sắt (`BossColonel`, 460 máu) | Nhà Máy Điện, đi cùng Đội Tốc Độ | AK-74M xen kẽ loạt pháo có vòng đỏ báo trước; dưới nửa máu thì rơi giáp và thêm một quả mỗi loạt |
+| Lão Pháo Dây (`BossCrackers`, 280 máu) | Công Trường | Dây pháo chạy thẳng tới mèo, ném bó pháo, thả pháo dưới chân khi bị áp sát |
+| Quản Đốc Mỏ (`BossForeman`, 340 máu) | Mỏ Đá | Quét cuốc khi gần, bổ đất tạo ba vết nứt; dưới 40% máu thì đánh hai lần liền |
+| Đầu Gấu Trường Cũ (`BossBully`, 250 máu) | Trường Học | Ba đòn gậy, lao thẳng theo vạch báo trước; đâm vào tường thì choáng |
+

@@ -68,7 +68,7 @@ namespace Scrappaw.Data
                 goals = new[]
                 {
                     new GunGoal { id = "blast_kills", kind = GoalKind.BlastKill, target = 10, text = "Hạ địch bằng lựu đạn, bom xăng hoặc bình gas" },
-                    new GunGoal { id = "generator", kind = GoalKind.StartGenerator, target = 1, text = "Khởi động Máy Phát ở Trạm Biến Áp hoặc Tháp Viễn Thông" }
+                    new GunGoal { id = "generator", kind = GoalKind.StartGenerator, target = 1, text = "Khởi động Máy Phát, Tháp Viễn Thông hoặc Cầu Dao Tổng" }
                 },
                 partIds = new[] { "blueprint_m32" }
             }

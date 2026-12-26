@@ -382,78 +382,10 @@ namespace Scrappaw.Editor
             Block(x, z, 3.2f, 0.98f, 1.8f);
         }
 
-        // ------------------------------------------------------------------ supermarket and its parking lot
+        // ------------------------------------------------------------------ parking lot of the supermarket
 
         private static void BuildMart()
         {
-            const float face = 8f, high = 5.2f, half = 37.4f;
-            Solid(new Vector3(0f, high * 0.5f, face + 0.6f), new Vector3(half * 2f, high, 1.2f), "Perimeter");
-            const int bays = 10;
-            float bay = half * 2f / bays;
-            for (int i = 0; i < bays; i++)
-            {
-                float x = -half + (i + 0.5f) * bay;
-                PropKit k = Put(x, face);
-                k.Box(_cream, new Vector3(0f, high * 0.5f, 0.6f), new Vector3(bay, high, 1.1f), 0.01f);
-                k.Box(_wall, new Vector3(0f, 0.3f, 0.02f), new Vector3(bay, 0.6f, 0.12f), 0.02f);
-                k.Box(_red, new Vector3(0f, high - 0.7f, -0.12f), new Vector3(bay, 1.2f, 0.34f), 0.03f); // painted board over the whole front
-                k.Box(_amber, new Vector3(0f, high - 1.24f, -0.3f), new Vector3(bay, 0.12f, 0.04f), 0f);
-                k.Box(_wall, new Vector3(0f, high + 0.05f, 0.4f), new Vector3(bay + 0.04f, 0.16f, 1.6f), 0.03f);
-                foreach (float s in new[] { -1f, 1f }) k.Box(_ochre, new Vector3(s * (bay * 0.5f - 0.14f), 2f, -0.06f), new Vector3(0.44f, 4f, 0.4f), 0.03f);
-                if (i % 3 == 1 || i == 5) // roller shutter, down and chained
-                {
-                    float w = bay - 1.6f;
-                    for (int l = 0; l < 14; l++) k.Box(l % 6 == 4 ? _rustPaint : _steel, new Vector3(0f, 0.16f + l * 0.24f, -0.04f), new Vector3(w, 0.22f, 0.07f), 0.03f);
-                    k.Box(_dark, new Vector3(0f, 3.6f, -0.12f), new Vector3(w + 0.4f, 0.36f, 0.3f), 0.05f);
-                    foreach (float s in new[] { -1f, 1f }) k.Box(_dark, new Vector3(s * (w * 0.5f + 0.08f), 1.8f, -0.06f), new Vector3(0.16f, 3.5f, 0.16f), 0.02f);
-                    k.Box(_hazard, new Vector3(0f, 1.5f, -0.1f), new Vector3(w * 0.8f, 0.34f, 0.04f), 0f);
-                    k.Box(_brass, new Vector3(0f, 0.36f, -0.14f), new Vector3(0.3f, 0.34f, 0.12f), 0.03f);
-                    k.Picture(_stencilPaw, new Vector3(0f, 2.6f, -0.085f), 1.1f, 1.1f);
-                }
-                else // shop window, boarded up here and there
-                {
-                    float w = bay - 1.8f;
-                    k.Box(_dark, new Vector3(0f, 2.1f, 0f), new Vector3(w + 0.2f, 2.9f, 0.12f), 0.03f);
-                    k.Picture(i % 2 == 0 ? _winDark : _winCat, new Vector3(0f, 2.1f, -0.066f), w, 2.7f);
-                    k.Box(_dark, new Vector3(0f, 2.1f, -0.08f), new Vector3(0.1f, 2.7f, 0.06f), 0.01f);
-                    k.Picture(_posters[i % 3], new Vector3(-w * 0.27f, 2.2f, -0.09f), 1.1f, 1.54f, Quaternion.Euler(0f, 0f, i * 3f - 9f));
-                    if (i % 4 == 2)
-                        for (int b = 0; b < 3; b++) k.Box(_woodLight, new Vector3(w * 0.2f, 1.2f + b * 0.8f, -0.12f), new Vector3(w * 0.7f, 0.34f, 0.06f), 0.02f, Quaternion.Euler(0f, 0f, b * 7f - 8f));
-                }
-            }
-            Neon("MeoVang", new Vector3(0f, high + 0.45f, face - 0.7f), 14f, 2.625f, 1.6f, high - 0.8f, Palette.LanternAmber, 14f, 18f);
-            foreach (float x in new[] { -26f, 26f })
-            {
-                PropKit k = Put(x, face);
-                foreach (float s in new[] { -2f, 0f, 2f }) PaperLantern(k, new Vector3(s, 3.2f, -0.9f), 0.34f);
-                k.Cyl(_dark, new Vector3(-2.6f, 3.8f, -0.9f), new Vector3(2.6f, 3.8f, -0.9f), 0.03f, -1f, 6);
-                foreach (float s in new[] { -2.4f, 2.4f }) k.Cyl(_dark, new Vector3(s, 3.8f, 0f), new Vector3(s, 3.8f, -0.9f), 0.03f, -1f, 6);
-            }
-
-            // Its roof, for the camera: gravel, sky lights, air plant, tanks
-            for (int i = 0; i < 4; i++)
-                for (int j = 0; j < 2; j++)
-                {
-                    float x = -half + (i + 0.5f) * half * 0.5f, z = face + 1.2f + (j + 0.5f) * 17f;
-                    PropKit k = Put(x, z, 0f, high);
-                    k.Box(_yard, new Vector3(0f, -0.3f, 0f), new Vector3(half * 0.5f, 0.6f, 17f), 0f);
-                    foreach (float s in new[] { -5f, 0f, 5f })
-                    {
-                        if ((i + j) % 2 == 0)
-                        {
-                            k.Box(_dark, new Vector3(s, 0.2f, 1f), new Vector3(3f, 0.4f, 4.6f), 0.04f);
-                            for (int g = 0; g < 3; g++) k.Box(_carGlass, new Vector3(s, 0.44f, -0.5f + g * 1.5f), new Vector3(2.7f, 0.08f, 1.36f), 0.01f, Quaternion.Euler(-6f, 0f, 0f));
-                        }
-                        else
-                        {
-                            k.Box(_cream, new Vector3(s, 0.7f, 0.6f), new Vector3(3.2f, 1.3f, 2.4f), 0.06f);
-                            k.Cyl(_dark, new Vector3(s, 1.34f, 0.6f), new Vector3(s, 1.44f, 0.6f), 0.9f, -1f, 24);
-                            for (int b = 0; b < 4; b++) k.Box(_steel, new Vector3(s, 1.46f, 0.6f), new Vector3(1.7f, 0.02f, 0.08f), 0f, Quaternion.Euler(0f, b * 45f, 0f));
-                        }
-                    }
-                    k.Tube(_steel, 0.22f, new Vector3(-8f, 0.4f, -4.6f), new Vector3(8f, 0.4f, -4.6f));
-                }
-
             LuckyCat(0f, 5f);
 
             // Bays, cars and what blew over the lot

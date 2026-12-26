@@ -29,6 +29,7 @@ namespace Scrappaw.Gameplay
         private bool TickForestCombat(Vector3 toP, float dist)
         {
             if (IsDog) { TickFeral(toP, dist); return true; }
+            if (TickTownCombat(toP, dist)) return true;
             if (archetype == EnemyArchetype.BossFox) { TickFox(toP, dist); return true; }
             if (archetype == EnemyArchetype.BossHunter) { TickHunter(toP, dist); return true; }
             if (archetype == EnemyArchetype.Blacksmith) { TickBlacksmith(toP, dist); return true; }

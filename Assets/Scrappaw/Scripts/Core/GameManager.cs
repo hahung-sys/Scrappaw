@@ -557,6 +557,8 @@ namespace Scrappaw.Core
                 InventorySystem.Instance?.AddQuestProgress("q16_hunter", 1);
             if (enemy.archetype == EnemyArchetype.Blacksmith)
                 InventorySystem.Instance?.AddQuestProgress("q20_smith", 1);
+            if (enemy.archetype == EnemyArchetype.BossColonel)
+                InventorySystem.Instance?.AddQuestProgress("q23_colonel", 1);
         }
 
         public void RecordMeleeKillCheck(EnemyAI enemy)

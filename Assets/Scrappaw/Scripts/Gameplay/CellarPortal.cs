@@ -16,12 +16,13 @@ namespace Scrappaw.Gameplay
         public bool Contains(Vector3 p) => area.Contains(new Vector2(p.x, p.z));
     }
 
-    /// <summary>One end of the ladder between the forest and the cellar.</summary>
+    /// <summary>One end of the ladder between a map and its cellar.</summary>
     public class CellarPortal : MapInteractable
     {
         public bool down; // leads down
+        public string prompt = ""; // where it leads; empty: the forest
 
-        public override string GetPrompt(PlayerController p) => down ? "[Giữ E] Mở nắp xuống Hầm Quân Nhu" : "[Giữ E] Leo thang lên sân Kho Quân Nhu";
+        public override string GetPrompt(PlayerController p) => prompt != "" ? prompt : down ? "[Giữ E] Mở nắp xuống Hầm Quân Nhu" : "[Giữ E] Leo thang lên sân Kho Quân Nhu";
         public override bool CanInteract(PlayerController p) => RaidMaps.Here.cellar != null;
         public override float GetHoldDuration(PlayerController p) => 1.3f;
         public override void OnHoldStart(PlayerController p) => AudioSynth.PlayAt("door", transform.position, 0.4f, 0.1f);

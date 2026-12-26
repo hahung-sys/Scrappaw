@@ -16,7 +16,7 @@ namespace Scrappaw.Editor
 
         private static void BuildTracks()
         {
-            const float w = BenSatLayout.WestWall + 0.4f, e = BenSatLayout.EastWall - 0.4f;
+            const float w = BenSatLayout.TrackWest + 0.4f, e = BenSatLayout.EastWall - 0.4f;
             foreach (float z in new[] { Near, Far })
                 for (float x = w; x < e - 0.1f; x += 8.4f) TrackPiece(x, Mathf.Min(x + 8.4f, e), z);
             // Between them: puddles, tufts of grass, old sleepers, a signal

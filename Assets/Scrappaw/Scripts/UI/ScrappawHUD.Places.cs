@@ -10,35 +10,36 @@ namespace Scrappaw.UI
     public partial class ScrappawHUD
     {
         // ---------------------------------------------------------------- portal
-        /// <summary>All signal relays. The way on leads through the same window as every other raid.</summary>
+        /// <summary>All signal relays, a row for each map. The way on leads through the same window as every other raid.</summary>
         private static void DrawGate(Rect body, GameManager gm, InventorySystem inv)
         {
-            const float row = 60f, gap = 7f;
-            float y = body.y;
+            const float card = 104f, gap = 9f;
+            const int across = 3;
+            float y = body.y, w = (body.width - gap * (across - 1)) / across;
             foreach (RaidMapDef map in RaidMaps.All)
             {
                 if (map.relays.Length == 0) continue;
                 y = SectionTitle(body.x + 4f, y, body.width - 8f, Glyph.Map, $"{map.number}  •  {map.name}");
-                foreach (RelayDef relay in map.relays)
+                for (int i = 0; i < map.relays.Length; i++)
                 {
-                    var r = new Rect(body.x, y, body.width, row);
+                    RelayDef relay = map.relays[i];
+                    var r = new Rect(body.x + i % across * (w + gap), y + i / across * (card + gap), w, card);
                     bool on = inv.RelayActive(relay.id);
                     Ui.Card(r);
-                    Ui.Glyph(new Rect(r.x + 14f, r.center.y - 15f, 30f, 30f), Glyph.Target, on ? Palette.ArmorBlue : Palette.UiLine);
-                    Ui.FitText(new Rect(r.x + 58f, r.y + 8f, r.width - 270f, 24f), relay.name, 16f, on ? Palette.UiTextLight : Palette.UiTextMuted, UiFont.Title);
-                    Ui.FitText(new Rect(r.x + 58f, r.y + 32f, r.width - 270f, 19f), on ? "Đang phát sóng" : $"Chưa kích hoạt  •  {relay.where}", 12.5f, on ? Color.Lerp(Palette.ArmorBlue, Palette.UiTextLight, 0.3f) : Palette.UiTextMuted, UiFont.Bold);
-                    var act = new Rect(r.xMax - 192f, r.y + 10f, 180f, 40f);
+                    Ui.Glyph(new Rect(r.x + 12f, r.y + 14f, 26f, 26f), Glyph.Target, on ? Palette.ArmorBlue : Palette.UiLine);
+                    Ui.FitText(new Rect(r.x + 48f, r.y + 7f, w - 84f, 24f), relay.name, 15.5f, on ? Palette.UiTextLight : Palette.UiTextMuted, UiFont.Title);
+                    Ui.FitText(new Rect(r.x + 48f, r.y + 30f, w - 60f, 18f), on ? "Đang phát sóng" : "Chưa kích hoạt", 12.5f, on ? Color.Lerp(Palette.ArmorBlue, Palette.UiTextLight, 0.35f) : Palette.UiTextMuted, UiFont.Bold);
                     if (on)
                     {
-                        if (Ui.Button(act, $"Tới đây: {StationCatalog.GateFare}", Glyph.Play, UiButton.Primary, inv.cash >= StationCatalog.GateFare, 14.5f, "ui_cash")) gm.OpenDeploy(relay.id);
+                        if (Ui.Button(new Rect(r.x + 12f, r.yMax - 48f, w - 24f, 38f), $"Tới đây: {StationCatalog.GateFare}", Glyph.Play, UiButton.Primary, inv.cash >= StationCatalog.GateFare, 14.5f, "ui_cash")) gm.OpenDeploy(relay.id);
                     }
                     else
                     {
-                        Ui.Glyph(new Rect(act.xMax - 26f, act.center.y - 9f, 18f, 18f), Glyph.Lock, Palette.UiTextMuted);
+                        Ui.Glyph(new Rect(r.xMax - 30f, r.y + 12f, 18f, 18f), Glyph.Lock, Palette.UiTextMuted);
+                        Ui.Text(new Rect(r.x + 14f, r.yMax - 48f, w - 28f, 40f), relay.where, 12.5f, Palette.UiTextMuted, UiFont.Text, TextAnchor.UpperLeft, true);
                     }
-                    y += row + gap;
                 }
-                y += 4f;
+                y += ((map.relays.Length - 1) / across + 1) * (card + gap) + 4f;
             }
             NoteLine(body.x + 4f, body.yMax - 22f, body.width - 8f, "Vào trận, tới cột rồi giữ [E] 3 giây để kích hoạt vĩnh viễn. Chỉ trừ Xu khi trận bắt đầu.");
         }

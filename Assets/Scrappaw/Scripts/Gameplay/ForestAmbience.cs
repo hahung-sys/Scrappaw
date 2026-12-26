@@ -7,6 +7,7 @@ namespace Scrappaw.Gameplay
     /// <summary>Wind and birds at dusk, crickets at night. In the rain only the shower is heard, in the cellar only pipes and drops.</summary>
     public class ForestAmbience : MonoBehaviour
     {
+        public bool cellarOnly; // the town has no woods around it
         private const float Loudness = 0.32f, HumLoudness = 0.3f;
         private AudioSource _sound, _hum; // the second is the cellar
         private float _level, _under;
@@ -38,7 +39,7 @@ namespace Scrappaw.Gameplay
         {
             // The choice comes along from the bunker a moment after the scene has started
             GameManager gm = GameManager.Instance;
-            if (gm != null && gm.IsRaidActive && _mood != gm.raidMood) Listen(gm.raidMood);
+            if (!cellarOnly && gm != null && gm.IsRaidActive && _mood != gm.raidMood) Listen(gm.raidMood);
             var p = PlayerController.Instance;
             bool below = p != null && RaidMaps.Here.Below(p.transform.position);
             _under = Mathf.MoveTowards(_under, below ? HumLoudness : 0f, Time.unscaledDeltaTime * 0.4f);

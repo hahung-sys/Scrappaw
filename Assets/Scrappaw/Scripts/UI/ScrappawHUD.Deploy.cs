@@ -34,7 +34,7 @@ namespace Scrappaw.UI
 
             float y = r.yMax - 62f;
             if (Ui.Button(new Rect(r.x + 24f, y, 150f, 46f), "Ở lại", Glyph.ArrowLeft, UiButton.Quiet, true, 14f)) gm.CloseDeploy();
-            if (RaidMaps.Get(gm.raidMap).cellar != null) PouchRow(new Rect(r.x + 188f, y, 378f, 46f), InventorySystem.Instance);
+            if (RaidMaps.Get(gm.raidMap).cellar != null) PouchRow(new Rect(r.x + 188f, y, 378f, 46f), InventorySystem.Instance, RaidMaps.Get(gm.raidMap).number);
             var go = new Rect(r.xMax - 24f - 300f, y, 300f, 46f);
             Ui.Keycap(new Rect(go.x - 38f, go.center.y - 13f, 26f, 26f), "E");
             bool fare = gm.raidStart != null;

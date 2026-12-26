@@ -15,7 +15,7 @@ namespace Scrappaw.UI
             const float row = 66f, w = 660f;
             float h = 68f + 62f + m.stock.Count * (row + 6f) + 44f;
             var win = new Rect((Ui.W - w) * 0.5f, Mathf.Max(56f, (Ui.H - h) * 0.5f), w, h);
-            WindowFrame(win, Glyph.Storefront, RaidMerchant.Name.ToUpper());
+            WindowFrame(win, Glyph.Storefront, m.Name.ToUpper());
             if (CloseButton(win, "Esc")) { gm.CloseTrade(); return; }
             int own = inv.CountInRaidBags(ItemCatalog.CoinPouch);
             var purse = new Rect(win.xMax - 262f, win.y + 15f, 116f, 34f);
@@ -40,17 +40,17 @@ namespace Scrappaw.UI
                 Ui.Text(new Rect(r.x + 78f, r.y + 35f, 290f, 20f), gone ? "Hết hàng" : $"Còn {o.left}", 12.5f, Palette.UiTextMuted, UiFont.Bold);
                 if (Ui.Button(new Rect(r.xMax - 190f, r.y + 11f, 180f, 44f), $"Mua: {o.price}", Glyph.Cart, UiButton.Primary, !gone && own >= o.price, 16f, ItemCatalog.CoinPouch)) { m.Buy(i); break; }
             }
-            Ui.Text(new Rect(x, y + 2f, inner, 28f), "Chỉ nhận Túi Xu trong ba lô. Lấy Túi Xu ở bảng Xuất Kích, hoặc nhặt trong rừng.", 12.5f, Palette.UiTextMuted, UiFont.Text, TextAnchor.MiddleCenter);
+            Ui.Text(new Rect(x, y + 2f, inner, 28f), "Chỉ nhận Túi Xu trong ba lô. Lấy Túi Xu ở bảng Xuất Kích, hoặc nhặt khi đi raid.", 12.5f, Palette.UiTextMuted, UiFont.Text, TextAnchor.MiddleCenter);
         }
 
-        /// <summary>Pouches for the merchant under the forest, exchanged one for one at the way out.</summary>
-        private static void PouchRow(Rect r, InventorySystem inv)
+        /// <summary>Pouches for the merchant in the cellar of a map, exchanged one for one at the way out.</summary>
+        private static void PouchRow(Rect r, InventorySystem inv, string where)
         {
             int own = inv.CountInRaidBags(ItemCatalog.CoinPouch), worth = ItemCatalog.Get(ItemCatalog.CoinPouch).value;
             Ui.Card(r, 10f);
             Ui.Icon(new Rect(r.x + 8f, r.y + 4f, 38f, 38f), ItemCatalog.CoinPouch);
             Ui.Text(new Rect(r.x + 52f, r.y + 4f, r.width - 140f, 21f), $"Túi Xu: {own}", 14.5f, Palette.UiTextLight, UiFont.Title);
-            Ui.FitText(new Rect(r.x + 52f, r.y + 24f, r.width - 140f, 17f), $"{worth} Xu một túi, trả cho thương nhân ở Khu 2", 11.5f, Palette.UiTextMuted);
+            Ui.FitText(new Rect(r.x + 52f, r.y + 24f, r.width - 140f, 17f), $"{worth} Xu một túi, trả cho thương nhân ở {where}", 11.5f, Palette.UiTextMuted);
             if (Ui.Button(new Rect(r.xMax - 82f, r.y + 6f, 36f, 34f), "", Glyph.Minus, UiButton.Quiet, own > 0)) inv.UnpackPouch();
             if (Ui.Button(new Rect(r.xMax - 42f, r.y + 6f, 36f, 34f), "", Glyph.Plus, UiButton.Normal, inv.cash >= worth)) inv.PackPouch();
         }

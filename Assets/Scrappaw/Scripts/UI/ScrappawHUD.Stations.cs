@@ -45,7 +45,7 @@ namespace Scrappaw.UI
                 StationId.Market => new Vector2(920f, 392f),
                 StationId.Medic => new Vector2(648f, 470f),
                 StationId.Altar => new Vector2(880f, 480f),
-                StationId.Gate => new Vector2(720f, 454f),
+                StationId.Gate => new Vector2(880f, 540f),
                 StationId.Range => new Vector2(760f, 330f),
                 StationId.Trophies => new Vector2(840f, 330f),
                 StationId.Rack => new Vector2(860f, 360f),

@@ -775,6 +775,57 @@ namespace Scrappaw.Editor
                 k.At(0f, 0f, 0f);
                 return new View { yaw = -16f, pitch = 14f, roll = -14f };
             };
+            _makers["key_redx"] = k =>
+            {
+                // Dark old key with a square bow, on a string with a paper tag. The red cross on it was painted in a hurry
+                P(Iron, 0f, 0.13f, RoundRect(0f, 0.74f, 0.7f, 0.16f, 0.06f), 0.025f);
+                P(Iron, 0f, 0.13f, RoundRect(0f, 1.2f, 0.7f, 0.16f, 0.06f), 0.025f);
+                foreach (float x in new[] { -0.27f, 0.27f }) P(Iron, 0f, 0.13f, RoundRect(x, 0.97f, 0.16f, 0.6f, 0.06f), 0.025f);
+                C(Iron, 0f, -1.05f, 0f, 0f, 0.7f, 0f, 0.1f);
+                C(Gunmetal, 0f, 0.46f, 0f, 0f, 0.6f, 0f, 0.17f);
+                C(Gunmetal, 0f, 0.3f, 0f, 0f, 0.36f, 0f, 0.14f);
+                P(Iron, 0f, 0.12f, 0.05f, -1f, 0.46f, -1f, 0.46f, -0.86f, 0.3f, -0.86f, 0.3f, -0.76f, 0.46f, -0.76f, 0.46f, -0.5f, 0.32f, -0.5f, 0.32f, -0.62f, 0.05f, -0.62f);
+                k.Ring(TanDark, new Vector3(0.36f, 0.94f, 0f), Vector3.forward, 0.2f, 0.035f, 28);
+                P(Cream, -0.02f, 0.06f, 0.42f, 0.86f, 0.24f, 0.62f, 0.24f, -0.28f, 1.02f, -0.28f, 1.02f, 0.62f, 0.84f, 0.86f);
+                k.Ring(Iron, new Vector3(0.6f, 0.68f, -0.05f), Vector3.forward, 0.08f, 0.03f, 20);
+                B(Red, 0.63f, 0.14f, -0.065f, 0.82f, 0.15f, 0.03f, 0.01f, 47f);
+                B(Red, 0.63f, 0.14f, -0.075f, 0.78f, 0.14f, 0.03f, 0.01f, -44f);
+                B(Red, 0.4f, -0.17f, -0.07f, 0.08f, 0.2f, 0.03f, 0.01f); // the paint has run
+                B(Red, 0.87f, -0.15f, -0.07f, 0.07f, 0.15f, 0.03f, 0.01f);
+                return new View { yaw = -16f, pitch = 14f, roll = -36f };
+            };
+            _makers["key_vestibule"] = k =>
+            {
+                // Heavy key of a strong room, bits on both sides, its bow cast into blue rubber. The steel tag carries the number of the institute
+                P(Iron, 0f, 0.14f, RoundRect(0f, 0.98f, 0.86f, 0.74f, 0.2f), 0.03f);
+                P(Blue, -0.02f, 0.22f, RoundRect(0f, 1.02f, 0.98f, 0.72f, 0.24f), 0.05f);
+                P(Navy, -0.14f, 0.03f, RoundRect(0f, 1.02f, 0.66f, 0.42f, 0.14f), 0.01f);
+                foreach (float x in new[] { -0.2f, 0f, 0.2f }) B(Blue, x, 1.02f, -0.165f, 0.09f, 0.34f, 0.03f, 0.01f);
+                C(Steel, 0f, -1.05f, 0f, 0f, 0.64f, 0f, 0.115f);
+                C(Gunmetal, 0f, 0.44f, 0f, 0f, 0.62f, 0f, 0.2f);
+                C(Gunmetal, 0f, 0.28f, 0f, 0f, 0.34f, 0f, 0.16f);
+                foreach (float s in new[] { -1f, 1f }) P(Steel, 0f, 0.12f, s * 0.05f, -0.98f, s * 0.4f, -0.98f, s * 0.4f, -0.84f, s * 0.26f, -0.84f, s * 0.26f, -0.74f, s * 0.4f, -0.74f, s * 0.4f, -0.46f, s * 0.3f, -0.46f, s * 0.3f, -0.56f, s * 0.05f, -0.56f);
+                k.Ring(Steel, new Vector3(0.52f, 0.86f, -0.02f), Vector3.forward, 0.2f, 0.035f, 28);
+                k.At(new Vector3(0.86f, 0.12f, -0.04f), Quaternion.Euler(0f, 0f, 24f));
+                P(Steel, 0f, 0.07f, RoundRect(0f, 0f, 0.92f, 1.06f, 0.12f), 0.02f);
+                P(Cream, -0.04f, 0.02f, RoundRect(0f, -0.1f, 0.78f, 0.56f, 0.06f), 0f);
+                k.Ring(Iron, new Vector3(0f, 0.36f, -0.04f), Vector3.forward, 0.08f, 0.028f, 20);
+                foreach (float x in new[] { -0.33f, -0.11f, 0.11f, 0.33f }) B(x * x > 0.1f ? Black : Amber, x, -0.45f, -0.05f, 0.18f, 0.07f, 0.02f, 0f, 24f);
+                void Bar(float x, float y, float w, float h, float turn = 0f) => B(Black, x, y - 0.1f, -0.06f, w, h, 0.02f, 0f, turn);
+                Bar(-0.31f, 0f, 0.055f, 0.32f); // K
+                Bar(-0.23f, 0.08f, 0.2f, 0.055f, 45f);
+                Bar(-0.23f, -0.08f, 0.2f, 0.055f, -45f);
+                Bar(-0.08f, 0f, 0.09f, 0.055f);
+                foreach (float x in new[] { 0.09f, 0.29f }) // 0 and 9
+                {
+                    foreach (float y in new[] { -0.135f, 0.135f }) Bar(x, y, 0.15f, 0.05f);
+                    Bar(x + 0.055f, 0f, 0.05f, 0.3f);
+                    Bar(x - 0.055f, x > 0.2f ? 0.07f : 0f, 0.05f, x > 0.2f ? 0.16f : 0.3f);
+                }
+                Bar(0.29f, 0f, 0.15f, 0.05f);
+                k.At(0f, 0f, 0f);
+                return new View { yaw = -16f, pitch = 14f, roll = -30f };
+            };
             _makers["key_tech"] = k =>
             {
                 P(Navy, 0f, 0.07f, RoundRect(0f, 0f, 1.8f, 1.16f, 0.12f), 0.015f);

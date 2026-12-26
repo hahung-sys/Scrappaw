@@ -229,6 +229,8 @@ namespace Scrappaw.Data
             Add(new ItemDef { id = "key_medroom", displayName = "Chìa Khóa Kho Y Tế", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 220, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "lake_medroom" });
             Add(new ItemDef { id = "key_motel", displayName = "Chìa Khóa Phòng 204", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Rare, value = 200, weight = 0.08f, maxStack = 1, isKey = true, keyDoorId = "motel_204" });
             Add(new ItemDef { id = "key_sawmill", displayName = "Chìa Khóa Két Quân Nhu Xưởng Cưa", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 460, weight = 0.12f, maxStack = 1, isKey = true, keyDoorId = "sawmill_vault" });
+            Add(new ItemDef { id = "key_redx", displayName = "Chìa X Đỏ", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 440, weight = 0.1f, maxStack = 1, isKey = true, keyDoorId = "red_x" });
+            Add(new ItemDef { id = "key_vestibule", displayName = "Chìa Tiền Sảnh K-09", category = ItemCategory.KeyOrQuest, rarity = ItemRarity.Epic, value = 480, weight = 0.1f, maxStack = 1, isKey = true, keyDoorId = "k09_vestibule" });
 
             // 5. Rounds: carried loose in the bags, reloading takes them from there
             Add(new ItemDef { id = "rounds_pistol", displayName = "Đạn 9mm", category = ItemCategory.Ammo, rarity = ItemRarity.Common, value = 1, weight = 0.01f, maxStack = 120, bundle = 30 });
@@ -312,6 +314,15 @@ namespace Scrappaw.Data
                 "depot_vip" => r < 0.12f ? Get("pcb") : r < 0.71f ? Get("ssd_drive") : r < 0.91f ? Get("gpu_card") : Get("bitcoin_coin"),
                 // the fox of the timber yard: wires and gadgets, nothing priceless
                 "fox" => r < 0.22f ? Get("wire") : r < 0.42f ? Get("spark_plug") : r < 0.64f ? Get("pcb") : r < 0.84f ? Get("ssd_drive") : r < 0.94f ? Get("mil_radio") : Get("gold_ring"),
+                // the marked house in the town: what its people had to leave behind
+                "redx" => r < 0.24f ? Get("ssd_drive") : r < 0.42f ? Get("gold_ring") : r < 0.58f ? Get("vintage_cam") : r < 0.74f ? Get("mil_radio") : r < 0.90f ? Get("gpu_card") : Get("bitcoin_coin"),
+                // the store of the vestibule under the black market: what the institute keeps for itself
+                "k09" => r < 0.26f ? Get("ssd_drive") : r < 0.46f ? Get("mil_radio") : r < 0.62f ? Get("adrenaline") : r < 0.76f ? Get("pcb") : r < 0.86f ? Get("gold_ring") : r < 0.95f ? Get("gpu_card") : Get("bitcoin_coin"),
+                // the four bosses of the town, each with what he is after
+                "colonel" => r < 0.22f ? Get("drop_ak74m") : r < 0.42f ? Get("mil_radio") : r < 0.60f ? Get("drop_supp") : r < 0.76f ? Get("ssd_drive") : r < 0.90f ? Get("gold_ring") : r < 0.95f ? Get("drop_svd") : Get("gpu_card"),
+                "crackers" => r < 0.30f ? Get("gunpowder") : r < 0.48f ? Get("spark_plug") : r < 0.64f ? Get("fuel_can") : r < 0.80f ? Get("wire") : r < 0.92f ? Get("mil_radio") : Get("gold_ring"),
+                "foreman" => r < 0.22f ? Get("metal_pipe") : r < 0.40f ? Get("gunpowder") : r < 0.56f ? Get("wrench") : r < 0.72f ? Get("car_battery") : r < 0.88f ? Get("old_watch") : Get("gold_ring"),
+                "bully" => r < 0.22f ? Get("energy_drink") : r < 0.42f ? Get("tape") : r < 0.58f ? Get("aa_battery") : r < 0.74f ? Get("old_watch") : r < 0.90f ? Get("vintage_cam") : Get("gold_ring"),
                 "buried" => r < 0.30f ? Get("screw") : r < 0.55f ? Get("cloth") : r < 0.75f ? Get("wire") : r < 0.90f ? Get("metal_pipe") : Get("old_watch"),
                 _ => r < 0.20f ? Get("wood") : r < 0.38f ? Get("screw") : r < 0.54f ? Get("cloth") : r < 0.68f ? Get("tape") : r < 0.80f ? Get("epoxy") : r < 0.92f ? Get("bandage") : Get("old_watch"),
             };

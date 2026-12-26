@@ -111,13 +111,13 @@ namespace Scrappaw.Gameplay
     public static class DigLoot
     {
         public const float Key = 0.10f, Drive = 0.25f, Feather = 0.50f;
-        private static readonly string[] Doors = { "motel_204", "station_store", "tech_room", "backroom_vip" }, ForestDoors = { LockedDoor.MedRoom };
+        private static readonly string[] Doors = { "motel_204", "station_store", "tech_room", "backroom_vip" }, ForestDoors = { LockedDoor.MedRoom }, TownDoors = { LockedDoor.RedCross };
 
         /// <summary>A key of this map that is neither in the bag nor noted down at home.</summary>
         public static ItemDef MissingKey(InventorySystem inv)
         {
             var missing = new List<ItemDef>();
-            foreach (string door in RaidMaps.Here.id == RaidMapId.RungCam ? ForestDoors : Doors)
+            foreach (string door in RaidMaps.Here.id == RaidMapId.RungCam ? ForestDoors : RaidMaps.Here.id == RaidMapId.BenSat ? TownDoors : Doors)
                 if (!inv.HasKeyFor(door)) missing.Add(ItemCatalog.KeyFor(door));
             return missing.Count > 0 ? missing[Random.Range(0, missing.Count)] : null;
         }

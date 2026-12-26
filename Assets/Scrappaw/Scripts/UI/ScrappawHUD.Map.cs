@@ -164,7 +164,7 @@ namespace Scrappaw.UI
 
             _mapTaken.Clear();
             foreach (var gen in _cachedGenerators)
-                if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? (gen is SignalTower ? "Tháp sóng" : "Máy phát") : null);
+                if (gen != null) MapSymbol(map, gen.transform.position, big ? 24f : 13f, Glyph.Lightning, gen.State == PowerGenerator.GenState.Running ? Palette.UiGood : Palette.ArmorBlue, big ? (gen is SignalTower ? "Tháp sóng" : gen is MasterBreaker ? gen.MapLabel : "Máy phát") : null);
             foreach (RelayDef relay in here.relays)
                 if (InventorySystem.Instance.RelayActive(relay.id)) MapSymbol(map, relay.pos, big ? 24f : 13f, Glyph.Target, Palette.ArmorBlue, big ? "Cột Tín Hiệu" : null);
             foreach (var door in _cachedDoors)

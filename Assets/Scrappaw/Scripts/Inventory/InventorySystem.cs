@@ -119,6 +119,11 @@ namespace Scrappaw.Inventory
             quests.Add(new QuestState { id = "q19_canal", after = first, npcName = "Tí (Kỹ thuật)", title = "19. Nối nhịp qua kênh", description = "Sửa 1 trong 2 cây cầu sang Hầm Kho Ngầm ở Hẻm Chợ Cũ", itemIds = new[] { "wood", "metal_pipe" }, target = 1, rewardCash = 420 });
             quests.Add(new QuestState { id = "q20_smith", after = first, npcName = "Sói (Vũ khí)", title = "20. Búa ở Bãi Phế Liệu", description = "Hạ Lão Thợ Rèn trên gò Bãi Phế Liệu, Hẻm Chợ Cũ", target = 1, rewardCash = 1200 });
             quests.Add(new QuestState { id = "q21_drain", after = first, npcName = "Tí (Kỹ thuật)", title = "21. Đường về qua kênh", description = "Rút lui qua cửa cống E5 ở Hẻm Chợ Cũ", target = 1, rewardCash = 500 });
+            // The town: offered once the hunter is beaten, which also opens the way there
+            const string town = "q16_hunter";
+            quests.Add(new QuestState { id = "q22_redx", after = town, npcName = "Bơ (Bếp)", title = "22. Sau cánh cửa dấu X", description = "Mở Nhà Dấu X Đỏ ở Khu Nhà Ống, Bến Sắt. Chìa ở Trạm Gác phía bắc", itemIds = new[] { "key_redx" }, target = 1, rewardCash = 600 });
+            quests.Add(new QuestState { id = "q23_colonel", after = town, npcName = "Sói (Vũ khí)", title = "23. Người giữ chìa", description = "Hạ Đại Tá Sắt ở Nhà Máy Điện, Bến Sắt. Hắn giữ", itemIds = new[] { "key_vestibule" }, target = 1, rewardCash = 1300 });
+            quests.Add(new QuestState { id = "q24_vestibule", after = town, npcName = "Tí (Kỹ thuật)", title = "24. Tiền Sảnh K-09", description = "Xuống hầm trong Chợ Ngầm, Bến Sắt, rồi rút lui qua G5", itemIds = new[] { "key_vestibule" }, target = 1, rewardCash = 900 });
         }
 
         /// <summary>Quests that have been offered; the others are not shown and do not count yet.</summary>

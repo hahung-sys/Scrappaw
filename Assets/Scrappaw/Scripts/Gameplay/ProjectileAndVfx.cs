@@ -597,6 +597,7 @@ namespace Scrappaw.Gameplay
 
                 case ThrowableType.Emp:
                     Blast.Pulse(pos, _def.radius);
+                    SecurityCamera.Shock(pos, _def.radius, _owner);
                     foreach (var col in Physics.OverlapSphere(pos, _def.radius))
                     {
                         var ai = col.GetComponentInParent<EnemyAI>();

@@ -25,6 +25,7 @@ namespace Scrappaw.Gameplay
             Add(new EnemyGun { gunId = "gun_ak74m", sound = "rifle", damage = 5f, burst = 3, gap = 0.12f, spread = 7f, cooldown = 1.55f, speed = 25f, range = 24f, armorPen = 2 });
             Add(new EnemyGun { gunId = "gun_mosin" }); // fired like the sniper's rifle, laser first
             Add(new EnemyGun { gunId = "gun_pkm", sound = "mg", damage = 6f, burst = 6, gap = 0.11f, spread = 5f, cooldown = 1.8f, speed = 25f, range = 24f, armorPen = 2 });
+            All["colonel"] = new EnemyGun { gunId = "gun_ak74m", sound = "rifle", damage = 6f, burst = 6, gap = 0.12f, spread = 4.5f, cooldown = 1.7f, speed = 25f, range = 24f, armorPen = 2 };
             Add(new EnemyGun { gunId = "gun_m870", sound = "shotgun", damage = 9f, pellets = 6, cone = 15f, cooldown = 1.9f, range = 12f, armorPen = 2 });
         }
 

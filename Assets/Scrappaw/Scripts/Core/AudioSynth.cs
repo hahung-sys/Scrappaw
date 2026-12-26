@@ -105,6 +105,8 @@ namespace Scrappaw.Core
             { "cans",      new SoundProfile(40f,  PriorityMid) },
             { "foxzap",    new SoundProfile(34f,  PriorityMid) },
             { "hiss",      new SoundProfile(12f,  PrioritySmall) },
+            // Vestibule
+            { "siren",     new SoundProfile(60f,  PriorityLoud) },
         };
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
@@ -218,6 +220,8 @@ namespace Scrappaw.Core
             _clips["thunder"]   = ForestSounds2.Thunder();
             _clips["hiss"]      = ForestSounds2.Hiss();
             _clips["foxzap"]    = ForestSounds2.Zap2();
+            _clips["siren"]     = TownSounds.Siren();
+            for (int i = 0; i < TownSounds.Beeps.Length; i++) _clips[TownSounds.Beeps[i]] = TownSounds.Beep(i);
         }
 
         public static void Play(string key, float volume = 1f, float pitchJitter = 0.06f)

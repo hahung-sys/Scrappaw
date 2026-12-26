@@ -14,7 +14,7 @@ namespace Scrappaw.Gameplay
     {
         public static readonly List<ExtractZone> All = new List<ExtractZone>();
 
-        public const string DrainId = "E5";
+        public const string DrainId = "E5", VestibuleId = "G5";
         public const string DrainBlockedText = "Đường tới E5 đang bị chặn: sửa cầu";
 
         public static bool DrainRouteBlocked => All.Exists(e => e.RouteBlocked);
@@ -105,7 +105,7 @@ namespace Scrappaw.Gameplay
             {
                 if (RouteBlocked) return DrainBlockedText;
                 if (!isOpenThisRaid) return "ĐÓNG lượt này";
-                if (requiresPower && !isPowered) return "Cần điện (Máy Phát)";
+                if (requiresPower && !isPowered) return "Chưa có điện";
                 if (requiresCrowbar) return "Mở • phải cạy nắp";
                 return "MỞ";
             }
@@ -186,6 +186,7 @@ namespace Scrappaw.Gameplay
                 AudioSynth.Play("extract", 0.85f);
                 if (extractId == DrainId && RaidMaps.Here.id == RaidMapId.HemChoCu)
                     InventorySystem.Instance?.AddQuestProgress("q21_drain", 1);
+                if (extractId == VestibuleId) InventorySystem.Instance?.AddQuestProgress("q24_vestibule", 1);
                 GameManager.Instance.OnPlayerExtracted(this);
             }
         }

@@ -8,7 +8,7 @@ namespace Scrappaw.Data
         public string title, body, signed;
     }
 
-    /// <summary>What the papers around the market and in the forest say. Several tell where to look, none is needed to go on.</summary>
+    /// <summary>What the papers around the market, in the forest and in the town say. Several tell where to look, none is needed to go on.</summary>
     public static class LoreCatalog
     {
         private static readonly Dictionary<string, LoreText> Texts = new Dictionary<string, LoreText>
@@ -114,6 +114,48 @@ namespace Scrappaw.Data
                 kind = "sổ trực hầm", title = "Báo cáo rò khí kho ngầm",
                 body = "Ống hóa chất bên hành lang phía đông vừa nứt toác, khí xanh xì ra mù mịt, đứng gần thôi đã muốn rớt phổi. Mấy chiếc Mặt Nạ Phòng Độc lại bị dời hết lên kho mặt đất từ sáng. Ai muốn băng qua thì nhớ lên lấy mặt nạ trước. Hết đoạn khí độc là phòng sạch, bên trong có nắp cống ngầm rút thẳng ra ngoài.",
                 signed = "Lính kho ca đêm"
+            },
+            ["town_station"] = new LoreText
+            {
+                kind = "giấy nhắn", title = "Giấy nhắn trong phòng chờ",
+                body = "Tôi bám vệt xe tải của lão Chột từ Rừng Cấm xuống tận đây. Xe không dừng ở ga mà chạy thẳng lên phía tây bắc, qua Trạm Gác rồi mất hút trong Chợ Ngầm.\n\nNhà nào có người bị đưa đi thì cửa bị quét dấu X đỏ. Hỏi khắp phố không ai dám nói. Tôi sẽ ghé Trường Học Cũ, cô giáo ở đó từng đếm từng chuyến xe.",
+                signed = "Kiểm lâm Vằn"
+            },
+            ["town_school"] = new LoreText
+            {
+                kind = "trang vở", title = "Trang vở của cô giáo",
+                body = "Mười một chuyến xe trong một tháng, chuyến nào cũng đi đêm. Bác kiểm lâm chép lại hết rồi hỏi về căn nhà có dấu X ở cuối Khu Nhà Ống.\n\nCăn đó khóa cửa sắt, rìu cũng không ăn thua. Chìa thì lính ở Trạm Gác phía bắc giữ, hay vứt trên bàn trực. Tôi đã can, bác vẫn đi.",
+                signed = "Cô Mướp, lớp 1A"
+            },
+            ["town_power"] = new LoreText
+            {
+                kind = "sổ vận hành", title = "Sổ vận hành Nhà Máy Điện",
+                body = "Cáp dự phòng đứt giữa gian tua-bin, nước đọng thành vũng. Điện giật theo nhịp: hết tia lửa mới được chạy qua. Chắc ăn thì vòng ra sau hai tổ máy, hoặc đi qua phòng điều khiển.\n\nCầu Dao Tổng cháy cầu chì, có ắc quy cũng tạm đóng được. Đóng xong là hết rò, và cổng chỗ Xe Tải tây bắc có điện trở lại.",
+                signed = "Thợ điện Khoang"
+            },
+            ["town_redhouse"] = new LoreText
+            {
+                kind = "sổ tay", title = "Sổ tay kiểm lâm, trang cuối",
+                body = "Đây không phải nhà ở. Họ đưa người tới đây, lấy máu, ghi số, rồi chở đi trước khi trời sáng. Trên mọi tờ giấy đều đóng một dấu: K-09.\n\nXe tải chở họ xuống một cửa hầm bên dưới Chợ Ngầm. Tôi chưa mở được, nhưng tôi biết ai giữ chìa. Nếu cậu đọc được trang này thì tôi đã xuống dưới đó rồi.",
+                signed = "Kiểm lâm Vằn"
+            },
+            ["k09_market"] = new LoreText
+            {
+                kind = "giấy nợ", title = "Giấy nợ kẹp sau quầy tiền",
+                body = "Phòng thép góc đông bắc là chỗ người ta thuê, cấm hỏi. Đêm nào xe về là nắp hầm trong đó lại mở.\n\nChìa chỉ có một chiếc, Đại Tá Sắt giữ bên mình ở Nhà Máy Điện. Đừng mang rìu tới, cửa đó dày hơn cả két của tôi.",
+                signed = "Chủ quầy đổi tiền"
+            },
+            ["k09_watch"] = new LoreText
+            {
+                kind = "lệnh trực", title = "Lệnh trực phòng camera",
+                body = "Camera quét hết phòng rồi quay lại, ai đứng trong quầng sáng là còi hú. Còi hú thì cả tổ phải chạy tới.\n\nHàng rào thép và mấy tủ máy che khuất được ống kính, nhớ dọn đi. Tuần trước có kẻ bắn vỡ camera mà không ai hay.",
+                signed = "Tổ trưởng trực, K-09"
+            },
+            ["k09_ranger"] = new LoreText
+            {
+                kind = "mẩu giấy", title = "Mẩu giấy trước Cửa Áp Suất",
+                body = "Họ dẫn từng nhóm qua cánh cửa này. Mỗi lần mở là một luồng gió lạnh và mùi thuốc sát trùng. Tôi nghe có tiếng mèo gọi ở bên trong.\n\nTôi đi theo nhóm cuối cùng trong đêm nay. Nếu cậu tới được đây thì quay về trước đã, qua cống G5 phía nam, và nhớ lấy chỗ này.",
+                signed = "Kiểm lâm Vằn"
             },
         };
 

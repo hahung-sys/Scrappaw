@@ -7,7 +7,7 @@ using Scrappaw.Inventory;
 
 namespace Scrappaw.Gameplay
 {
-    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter, Blacksmith, BossFox, Marksman, Hound }
+    public enum EnemyArchetype { Scav, Rusher, Guard, Sniper, RoboVacuum, BossScar, Feral, ForestScout, BossHunter, Blacksmith, BossFox, Marksman, Hound, Speeder, Shielder, Recovery, BossColonel, BossCrackers, BossForeman, BossBully }
     public enum AiState { Patrol, Suspicious, Combat, Search, Retreat, Stunned, Catnip, Feud }
 
     /// <summary>
@@ -55,7 +55,8 @@ namespace Scrappaw.Gameplay
         public bool IsSnared => _snared > 0f;
         public bool IsRobotic => archetype == EnemyArchetype.RoboVacuum;
         /// <summary>Bosses shrug off stuns and catnip, have a health bar on top of the screen and drop the best loot.</summary>
-        public bool IsBoss => archetype == EnemyArchetype.BossScar || archetype == EnemyArchetype.BossHunter || archetype == EnemyArchetype.Blacksmith || archetype == EnemyArchetype.BossFox;
+        public bool IsBoss => archetype is EnemyArchetype.BossScar or EnemyArchetype.BossHunter or EnemyArchetype.Blacksmith or EnemyArchetype.BossFox || IsTownBoss;
+        private bool IsTownBoss => archetype is EnemyArchetype.BossColonel or EnemyArchetype.BossCrackers or EnemyArchetype.BossForeman or EnemyArchetype.BossBully;
         private bool IsSniper => archetype == EnemyArchetype.Sniper || archetype == EnemyArchetype.ForestScout || archetype == EnemyArchetype.Marksman;
 
         private CharacterController _cc;
@@ -171,6 +172,28 @@ namespace Scrappaw.Gameplay
                 case EnemyArchetype.Hound:
                     maxHp = 50f; armorTier = 0; moveSpeed = 5.4f; sightRange = 11f; sightAngle = 140f; displayName = "Chó Săn";
                     break;
+                case EnemyArchetype.Speeder:
+                    maxHp = 60f; armorTier = 0; moveSpeed = 5.6f; sightRange = 14f; sightAngle = 110f; displayName = "Đội Tốc Độ";
+                    break;
+                case EnemyArchetype.Shielder:
+                    maxHp = 95f; armorTier = 1; moveSpeed = 2.5f; sightRange = 14f; displayName = "Lính Khiên";
+                    _shield = ShieldFull;
+                    break;
+                case EnemyArchetype.Recovery:
+                    maxHp = 90f; armorTier = 2; moveSpeed = 3.2f; sightRange = 15f; displayName = "Đội Thu Hồi K-09";
+                    break;
+                case EnemyArchetype.BossColonel:
+                    maxHp = 460f; armorTier = 3; moveSpeed = 2.9f; sightRange = 17f; displayName = "Đại Tá Sắt";
+                    break;
+                case EnemyArchetype.BossCrackers:
+                    maxHp = 280f; armorTier = 1; moveSpeed = 3.6f; sightRange = 16f; sightAngle = 110f; displayName = "Lão Pháo Dây";
+                    break;
+                case EnemyArchetype.BossForeman:
+                    maxHp = 340f; armorTier = 2; moveSpeed = 3.8f; sightRange = 15f; sightAngle = 110f; displayName = "Quản Đốc Mỏ";
+                    break;
+                case EnemyArchetype.BossBully:
+                    maxHp = 250f; armorTier = 1; moveSpeed = 4.3f; sightRange = 14f; sightAngle = 110f; displayName = "Đầu Gấu Trường Cũ";
+                    break;
             }
             hp = maxHp;
 
@@ -201,6 +224,11 @@ namespace Scrappaw.Gameplay
                     CatRigRefs smith = CatModelBuilder.BuildCat(transform, Palette.WallTrim, Palette.SmokeGray, Palette.PropContainer2, 1.32f, false);
                     smith.RefreshLoadoutVisuals(null, null, SmithHammer, null, true);
                     BlacksmithModel.Dress(smith);
+                }
+                else if (archetype >= EnemyArchetype.Speeder)
+                {
+                    if (archetype == EnemyArchetype.BossBully) _bat = ArsenalCatalog.Melees.Find(m => m.id == "melee_bat");
+                    _shieldPart = TownFoeModels.Build(transform, archetype, ForemanPick, _bat);
                 }
                 else
                 {
@@ -411,7 +439,7 @@ namespace Scrappaw.Gameplay
             toP.y = 0f;
             float dist = toP.magnitude;
             if (!_bossWindingUp && _pounce <= 0f && toP.sqrMagnitude > 0.01f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toP), 9f * Time.deltaTime);
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(toP), TurnRate * Time.deltaTime);
 
             if (_reactionTimer > 0f) { _reactionTimer -= Time.deltaTime; return; }
 
@@ -548,7 +576,7 @@ namespace Scrappaw.Gameplay
             diff.y = 0f;
             if (diff.sqrMagnitude < 0.08f) return;
             Vector3 dir = diff.normalized;
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 7f * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Mathf.Min(7f, TurnRate) * Time.deltaTime);
             _cc.Move((dir * speed + Vector3.down * 9.8f) * Time.deltaTime);
 
             // Simple stuck recovery: force a re-path if we barely moved for a while. Against the way it should have made in
@@ -700,16 +728,17 @@ namespace Scrappaw.Gameplay
             if (!IsAlive) return;
             bool pierced = armorPen >= armorTier;
             float armorMult = pierced ? 1f : 0.60f;
-            float dealt = amount * armorMult;
+            float dealt = BehindShield(amount, armorPen, pushDir, hitPoint, out bool blocked) * armorMult;
             hp -= dealt;
 
             Color numCol = !pierced ? Palette.ArmorBlue : (dealt >= 55f ? Palette.UiAccent : Palette.HeroCream);
-            FloatingCombatText.Spawn(transform.position, Mathf.Max(1, Mathf.RoundToInt(dealt)).ToString(), numCol, 0.65f);
+            if (blocked && dealt <= 0f) FloatingCombatText.Spawn(transform.position, "CHẶN", Palette.SmokeGray, 0.6f);
+            else FloatingCombatText.Spawn(transform.position, Mathf.Max(1, Mathf.RoundToInt(dealt)).ToString(), numCol, 0.65f);
 
             if (_rig != null && pushDir.sqrMagnitude > 0.01f)
                 _rig.Flinch(new Vector3(pushDir.x, 0f, pushDir.z).normalized, Mathf.Clamp(knockback * 1.6f + dealt * 0.12f, 3f, 20f) * (IsBoss ? 0.4f : 1f));
 
-            if (knockback > 0f && !IsBoss)
+            if (knockback > 0f && !IsBoss && !blocked)
                 _cc.Move(pushDir * (knockback * 0.25f));
 
             bool byCat = attacker != null && attacker.GetComponent<PlayerController>() != null;
@@ -760,11 +789,11 @@ namespace Scrappaw.Gameplay
             crate.crateName = "Túi của " + displayName;
             bool smith = archetype == EnemyArchetype.Blacksmith;
             bool fox = archetype == EnemyArchetype.BossFox;
-            crate.lootPool = smith ? "forge" : fox ? "fox" : IsBoss ? "vip" : (IsRobotic ? "tech" : "general");
+            crate.lootPool = smith ? "forge" : fox ? "fox" : IsTownBoss ? TownPool : IsBoss ? "vip" : IsRobotic || archetype == EnemyArchetype.Recovery ? "tech" : "general";
             crate.guaranteedItemId = archetype == EnemyArchetype.BossScar ? "boss_badge" : (IsRobotic || smith ? "robo_core" : null);
-            crate.lootCount = fox ? 3 : IsBoss ? 4 : IsDog ? 1 : 2;
+            crate.lootCount = fox || (IsTownBoss && archetype != EnemyArchetype.BossColonel) ? 3 : IsBoss ? 4 : IsDog ? 1 : 2;
             crate.ammoChance = IsBoss ? 1f : IsRobotic ? 0.2f : IsDog ? 0f : 0.65f;
-            crate.feathers = smith || fox ? 1 : IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
+            crate.feathers = smith || fox || (IsTownBoss && archetype != EnemyArchetype.BossColonel) ? 1 : IsBoss ? CharmCatalog.BossFeathers : Random.value < CharmCatalog.KillChance ? 1 : 0;
             if (_gun != null) crate.ammoId = archetype == EnemyArchetype.BossHunter ? EnemyGun.Get("gun_pkm").Model.AmmoId : _gun.Model.AmmoId;
             if (archetype == EnemyArchetype.BossHunter)
             {
@@ -772,12 +801,13 @@ namespace Scrappaw.Gameplay
                 crate.guaranteedItemId = hasKey ? "gold_salmon" : "key_sawmill";
                 crate.partOfGun = "gun_pkm";
             }
+            if (IsTownBoss) crate.guaranteedItemId = TownPrize;
 
             var vis = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Destroy(vis.GetComponent<Collider>());
             vis.transform.SetParent(dropGo.transform, false);
             vis.transform.localScale = new Vector3(0.75f, 0.48f, 0.6f);
-            Color bagCol = IsBoss ? Palette.BossGold : (IsRobotic ? Palette.ArmorBlue : Palette.PropCrateWood);
+            Color bagCol = IsBoss ? Palette.BossGold : (IsRobotic || archetype == EnemyArchetype.Recovery ? Palette.ArmorBlue : Palette.PropCrateWood);
             vis.GetComponent<Renderer>().sharedMaterial = Palette.MakeToyMaterial(bagCol, 0.3f, 0.1f);
 
             Destroy(gameObject);
